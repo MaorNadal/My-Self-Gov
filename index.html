@@ -14,8 +14,8 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.24.1"></script>
-    <script src="gov-nav.js?v=0.24.1"></script>
+    <script src="gov-core.js?v=0.29.0"></script>
+    <script src="gov-nav.js?v=0.29.0"></script>
 
     <header class="max-w-6xl mx-auto px-4 pt-8 pb-4">
         <div class="text-[11px] font-bold text-amber-400 tracking-wider">☀️ לוח הבקרה של הממשלה</div>
@@ -282,7 +282,7 @@
                 : `<div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"><label class="g-lab">כתובת ה-Web App (מסתיימת ב-/exec)<input id="cUrl" type="password" class="g-inp" dir="ltr" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
                     <label class="g-lab">מפתח (GOV_TOKEN)<input id="cTok" type="password" class="g-inp" dir="ltr" autocomplete="off"></label></div>
                 <div class="flex flex-wrap gap-2 mt-3"><button class="g-btn pri" onclick="cloudSave()">💾 שמור ובדוק חיבור</button></div><p class="text-[10px] text-slate-500 mt-1">לאחר השמירה השדות מתרוקנים והערכים לא יוצגו שוב.</p>`}
-                ${!sm && conn ? `<details class="mt-3 text-xs"><summary class="cursor-pointer text-emerald-300 font-bold">🔐 הצפנת התוכן בענן ${c.enc ? '(פעילה ✅)' : '(כבויה)'}</summary>
+                ${!sm && conn ? `<details class="mt-3 text-xs" ${c.enc ? '' : 'open'}><summary class="cursor-pointer ${c.enc ? 'text-emerald-300' : 'text-amber-300'} font-bold">🔐 הצפנת התוכן בענן ${c.enc ? '(פעילה ✅)' : '(כבויה ⚠️ מומלץ להפעיל)'}</summary>
                     <p class="text-[11px] text-slate-400 my-2 leading-relaxed">${c.enc ? 'כל הערכים נשלחים לדרייב מוצפנים (AES-256) בסיסמה שרק אתה מכיר. שמות הקבצים הפנימיים (כמו gov_tasks) עדיין גלויים, התוכן לא. במכשיר חדש יש להזין את אותה סיסמה. <b>אם תשכח אותה, לא ניתן לשחזר את הנתונים מהענן.</b>' : 'כרגע קובץ הנתונים בדרייב אינו מוצפן: מי שיש לו גישה לחשבון ה-Google שלך יכול לקרוא אותו. הפעלת הצפנה מצפינה את הכול ומוחקת את הגיבויים הישנים בדרייב (דורש Code.gs מעודכן). הסיסמה נשמרת רק בכספת המקומית, והיא לא נכללת בקישור חיבור מכשיר.'}</p>
                     <div class="flex flex-wrap gap-2"><input id="encPw" type="password" class="g-inp" style="margin:0;max-width:16rem" placeholder="סיסמת הצפנה (10+ תווים)" autocomplete="new-password">${c.enc ? '<button class="g-btn" onclick="encSet()">עדכן סיסמה במכשיר הזה</button><button class="g-btn" onclick="encOff()">בטל הצפנה</button>' : '<button class="g-btn pri" onclick="encOn()">🔐 הפעל הצפנה</button>'}</div></details>` : ''}
                 <div class="text-[11px] mt-2" style="color:${st[2]}">${h(c.msg)}${c.last ? ' • סנכרון אחרון: ' + new Date(c.last).toLocaleString('he-IL') : ''}</div>`;
@@ -317,7 +317,7 @@
         window.addEventListener('gov:sync', () => { if (!document.activeElement || !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) renderCloud(); });
 
         function renderScore() {
-            const sc = G.score(MK), names = { promises: 'הבטחות', daily: 'עקביות יומית', self: 'הערכה עצמית', issues: 'סוגיות ומבצעים', learn: 'יציבות בלימוד שפות' };
+            const sc = G.score(MK), names = { promises: 'הבטחות', daily: 'עקביות יומית', self: 'הערכה עצמית', issues: 'סוגיות ומבצעים', learn: 'יציבות בלימוד שפות', tasks: 'ביצוע משימות', plan: 'עמידה בתכנון שבועי' };
             const g = sc.total != null ? G.gradeFor(sc.total) : null, day = Number(TODAY.slice(8)), dim = G.daysInMonth(MK);
             $('scoreBox').innerHTML = `<div class="flex items-center justify-between mb-3"><h2 class="font-bold text-white text-sm">📊 ציון הממשלה (עד כה)</h2><a href="review.html" class="text-[11px] text-amber-400 hover:underline">פירוט ←</a></div>
                 <div class="text-center mb-3">${g ? ring(sc.total, g) + `<div class="text-xs text-slate-400 -mt-1">${sc.total} מתוך 100</div>` : '<div class="text-sm text-slate-400 py-3">אין עדיין מספיק נתונים לציון</div>'}</div>

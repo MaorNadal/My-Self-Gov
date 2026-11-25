@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>משאל עם והצבעות - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .np { background: #f5efe0; color: #1c1917; border-radius: 10px; padding: 18px; font-family: Georgia, 'Times New Roman', serif; }
+        .np h2 { font-weight: 900; } .np .rule { border-top: 3px double #1c1917; margin: 6px 0 10px; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.29.0"></script>
+    <script src="gov-nav.js?v=0.29.0"></script>
+    <header class="max-w-4xl mx-auto px-4 pt-6 pb-2 text-center">
+        <h1 class="text-3xl font-black text-white">🗳️ משאל עם והצבעות</h1>
+        <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">שואלים שאלה, אוספים קולות מאנשים אמיתיים (ספירה ידנית) ואפשר גם פאנל דמויות מדומות מ-Gemini. <b class="text-amber-300">ההצבעה היא קלט לדיון, לא החלטה:</b> הפאנל משקף מה מודל חושב שהיה כדאי, לא ציבור אמיתי, וההחלטה תמיד שלך ונרשמת בסגירה.</p>
+    </header>
+    <main class="max-w-4xl mx-auto px-4 space-y-5 mt-4">
+        <section id="v-new" class="g-card"></section>
+        <section id="v-list" class="space-y-4"></section>
+    </main>
+    <script>
+        const G = window.GOV, h = G.esc, $ = id => document.getElementById(id);
+        let busy = '', msg = {}, draft = { q: '', o: '', kind: 'question' };
+        const parseJ = t => { try { const x = String(t || '').replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim(), i = x.indexOf('{'), j = x.lastIndexOf('}'); return JSON.parse(x.slice(i, j + 1)); } catch (e) { return null; } };
+        function preset() { draft = { kind: 'system', q: 'האם לשנות את שיטת הממשל שלי?', o: 'להמשיך בשיטה הנוכחית\nמלוכה: כהונה רציפה בלי בחירה חודשית\nרוטציה קבועה בין תפקידים' }; renderNew(); }
+        function renderNew() {
+            $('v-new').innerHTML = `<h2 class="font-bold text-white text-sm mb-2">➕ משאל חדש</h2><div class="space-y-2"><input id="nq" class="g-inp" maxlength="300" placeholder="השאלה, למשל: האם לעבור לעבוד מהבית?" value="${h(draft.q)}">
+                <textarea id="no" class="g-inp" rows="3" maxlength="900" placeholder="אפשרויות, אחת בכל שורה (2 עד 6)">${h(draft.o)}</textarea>
+                <div class="flex flex-wrap gap-2"><button class="g-btn" onclick="create()">צור משאל</button><button class="g-btn" onclick="preset()">⚖️ שינוי שיטת ממשל (תבנית)</button></div>${msg.new ? `<div class="text-xs text-amber-300">${h(msg.new)}</div>` : ''}</div>`;
+        }
+        function create() {
+            draft = { q: $('nq').value, o: $('no').value, kind: draft.kind };
+            const r = G.refs.create({ question: draft.q, options: draft.o.split('\n').map(x => x.trim()).filter(Boolean), kind: draft.kind });
+            if (!r.ok) { msg.new = r.error; renderNew(); return; } draft = { q: '', o: '', kind: 'question' }; msg.new = ''; renderAll();
+        }
+        function vote(id, o, d) { const r = G.refs.vote(id, o, d); if (!r.ok) alert(r.error); renderList(); }
+        async function panel(id) {
+            const r0 = G.refs.get(id); if (!r0 || busy) return; busy = id; msg[id] = ''; renderList();
+            const opts = r0.options.map(o => o.id + ': ' + o.text).join('\n');
+            const r = await window.GOVAI.ask({ title: 'פאנל מצביעים מדומה', names: [G.profile.get().name], json: true, temperature: 0.8, data: 'שאלה: ' + r0.question + '\nאפשרויות:\n' + opts,
+                task: 'הצג פאנל של 7 דמויות פיקטיביות עם נקודות מבט וערכים שונים באמת (למשל זהיר, שאפתן, פרקטי, ספקן), שמצביעות על השאלה שבנתונים. לכל דמות: persona = תיאור קצר של נקודת המבט (לא שם אמיתי), optId = המזהה המדויק של האפשרות שבחרה, reason = משפט אחד. אל תטה לאפשרות מועדפת, ותן לכל עמדה ממשית נציגות הוגנת. אין בכך "דעת הציבור". החזר JSON בלבד: {"votes":[{"persona":"...","optId":"o0","reason":"..."}]}' });
+            busy = ''; if (!r.ok) { msg[id] = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderList(); return; }
+            const j = parseJ(r.text); if (!j || !Array.isArray(j.votes)) { msg[id] = '⚠️ ה-AI לא החזיר פאנל תקין.'; renderList(); return; }
+            const a = G.refs.setPanel(id, j.votes, r.model || ''); msg[id] = a.ok ? 'הפאנל התקבל (' + a.n + ' דמויות). זו הערכת מודל ולא ציבור.' : '⚠️ ' + a.error; renderList();
+        }
+        function closeR(id) { const el = document.getElementById('dec-' + id); const r = G.refs.close(id, el ? el.value : ''); if (!r.ok) { msg[id] = r.error; } renderList(); }
+        function reopenR(id) { G.refs.reopen(id); renderList(); }
+        function delR(id) { if (confirm('למחוק את המשאל?')) { G.refs.remove(id); renderList(); } }
+        const bar = (n, tot, c) => `<div class="g-bar"><i style="width:${tot ? Math.round(n / tot * 100) : 0}%;background:${c}"></i></div>`;
+        function card(r) {
+            const res = G.refs.result(r.id), mt = res.manual.total, pt = res.panel.total, closed = r.status === 'closed', key = window.GOVAI && window.GOVAI.hasKey();
+            return `<div class="g-card" style="border-right:4px solid ${closed ? '#a78bfa' : '#38bdf8'}"><div class="flex justify-between text-[11px] text-slate-500"><span>${r.kind === 'system' ? '⚖️ שינוי שיטת ממשל' : '🗳️ משאל'} · ${h(r.created)}</span><span>${closed ? '🔒 נסגר ' + h(r.decidedAt) : 'פתוח'}</span></div>
+                <div class="font-bold text-white mt-1">${h(r.question)}</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                  <div><div class="text-[11px] font-bold text-emerald-300 mb-1">👥 קולות אמיתיים (ספירה ידנית) · ${mt}</div>${r.options.map(o => `<div class="mb-1.5"><div class="flex items-center justify-between text-xs"><span>${h(o.text)}</span><span class="flex items-center gap-1"><b>${res.manual.counts[o.id]}</b>${closed ? '' : `<button class="g-btn" style="padding:0 8px" onclick="vote('${h(r.id)}','${o.id}',-1)">−</button><button class="g-btn" style="padding:0 8px" onclick="vote('${h(r.id)}','${o.id}',1)">+</button>`}</span></div>${bar(res.manual.counts[o.id], mt, '#34d399')}</div>`).join('')}</div>
+                  <div><div class="text-[11px] font-bold text-violet-300 mb-1">🤖 פאנל מדומה (לא ציבור) · ${pt}</div>${pt ? r.options.map(o => `<div class="mb-1.5"><div class="flex justify-between text-xs"><span>${h(o.text)}</span><b>${res.panel.counts[o.id]}</b></div>${bar(res.panel.counts[o.id], pt, '#a78bfa')}</div>`).join('') + `<details class="text-[11px] text-slate-400"><summary class="cursor-pointer">נימוקי הדמויות</summary>${r.panel.map(x => `<div class="mt-1"><b>${h(x.persona)}</b>: ${h((r.options.find(o => o.id === x.optId) || {}).text)} - ${h(x.reason)}</div>`).join('')}</details>` : '<div class="text-xs text-slate-500">עוד אין פאנל.</div>'}${closed ? '' : `<button class="g-btn mt-1" ${busy ? 'disabled' : ''} onclick="panel('${h(r.id)}')">${busy === r.id ? '⏳ …' : '🤖 הפעל פאנל'}</button>${key ? '' : ' <span class="text-[11px] text-amber-300">אין מפתח Gemini</span>'}`}</div></div>
+                ${closed ? `<div class="mt-3 text-sm bg-violet-500/10 border border-violet-500/30 rounded-lg p-2.5">📌 <b>ההחלטה שלי:</b> ${h(r.decision)} <button class="text-xs text-slate-400 underline mr-2" onclick="reopenR('${h(r.id)}')">פתח מחדש</button></div>` : `<div class="mt-3 flex flex-wrap gap-2"><input id="dec-${h(r.id)}" class="g-inp flex-1 min-w-[12rem]" maxlength="600" placeholder="מה החלטתי בעקבות המשאל, ולמה"><button class="g-btn" onclick="closeR('${h(r.id)}')">סגור והחלט</button></div>`}
+                ${msg[r.id] ? `<div class="text-xs text-amber-300 mt-2">${h(msg[r.id])}</div>` : ''}<div class="text-left mt-1"><button class="text-rose-400 text-[11px]" onclick="delR('${h(r.id)}')">מחק</button></div></div>`;
+        }
+        function renderList() { const all = G.refs.all(); $('v-list').innerHTML = all.length ? all.map(card).join('') : '<div class="g-card text-center text-sm text-slate-400">עוד אין משאלים. צור את הראשון למעלה.</div>'; }
+        function renderAll() { renderNew(); renderList(); }
+        window.addEventListener('DOMContentLoaded', renderAll); window.addEventListener('storage', renderList);
+    </script>
+</body>
+</html>

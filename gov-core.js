@@ -6,7 +6,7 @@
     const HEB_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
     const DATE_RE = /^\d{4}-\d{2}-\d{2}$/, MONTH_RE = /^\d{4}-\d{2}$/;
     const MIN_PROMISES = 3, MIN_DAILY_DAYS = 5;                 // ספי נתונים מינימליים לפני שניתן ציון
-    const W = { promises: 60, daily: 25, self: 15 }, ISSUES_SHARE = 20, LEARN_SHARE = 10, OPS_WEIGHT = 2;   // כשיש סוגיות ארוכות טווח הן 20% מהציון והשאר שומרים על היחס ביניהם (48/20/12/20); בלעדיהן 60/25/15. תמיד סכום 100
+    const W = { promises: 60, daily: 25, self: 15 }, ISSUES_SHARE = 20, LEARN_SHARE = 10, TASKS_SHARE = 12, PLAN_SHARE = 8, MIN_TASKS = 4, MIN_PLAN_MINS = 300, FULL_TASKS = 10, FULL_PLAN_MINS = 600, OPS_WEIGHT = 2;   // כשיש סוגיות ארוכות טווח הן 20% מהציון והשאר שומרים על היחס ביניהם (48/20/12/20); בלעדיהן 60/25/15. תמיד סכום 100
     const SECRET_KEYS = [PREFIX + 'lock', PREFIX + 'sync', PREFIX + 'ai', PREFIX + 'vault'];   // לעולם לא מיוצאים, לא מיובאים ולא מסונכרנים (נעילה, הגדרות ענן, מפתח Gemini)            // משקלי הציון החודשי
 
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -170,7 +170,7 @@
         return {
             total: (s.total == null || !isFinite(s.total)) ? null : clampInt(s.total, 0, 100, null),
             base: (s.base == null || !isFinite(s.base)) ? null : clampInt(s.base, 0, 100, null), bonus: (s.bonus == null || !isFinite(s.bonus)) ? 0 : Math.max(0, Math.min(8, Math.round(Number(s.bonus) * 10) / 10)),
-            parts: (Array.isArray(s.parts) ? s.parts : []).slice(0, 6).map(p => ({ id: str(p && p.id, 20), v: (p && p.v != null && isFinite(p.v)) ? clampInt(p.v, 0, 100, null) : null, w: clampInt(p && p.w, 0, 100, 0) })),
+            parts: (Array.isArray(s.parts) ? s.parts : []).slice(0, 10).map(p => ({ id: str(p && p.id, 20), v: (p && p.v != null && isFinite(p.v)) ? clampInt(p.v, 0, 100, null) : null, w: clampInt(p && p.w, 0, 100, 0) })),
             promises: (Array.isArray(s.promises) ? s.promises : []).slice(0, 200).map(p => ({ text: str(p && p.text, 300), status: STATUS[p && p.status] ? p.status : 'open', progress: clampInt(p && p.progress, 0, 100, 0), priority: clampInt(p && p.priority, 1, 3, 2), pid: str(p && p.pid, 40), dropReason: str(p && p.dropReason, 300) })),
             pm: str(s.pm, 80), dropped: clampInt(s.dropped, 0, 500, 0)
         };
@@ -446,6 +446,23 @@
         add(o) { o = base(o); const text = str(o.text, 200), proof = str(o.proof, 300); if (text.length < 15) return ERR0('תאר את ההישג (לפחות 15 תווים).'); if (proof.length < 15) return ERR0('כתוב מה בפועל הושג ואיך אפשר לראות את זה (לפחות 15 תווים). בלי זה אין בונוס.'); if (!WIN_KINDS[o.kind]) return ERR0('בחר סוג הישג.'); if (![1, 2, 3].includes(Number(o.size))) return ERR0('בחר גודל.'); if (dateOr(o.date, '') > localDate()) return ERR0('אי אפשר לרשום הישג עתידי.'); const r = winsCol.save(Object.assign({}, o, { text, proof })); return r ? { ok: true, win: r } : ERR0('השמירה נכשלה.'); },
         remove: id => winsCol.remove(id)
     };
+    // ביצוע משימות עם יעד בחודש (v0.27): משימה שבוצעה בזמן = 1, באיחור = 1 פחות 0.1 לכל יום איחור (לא פחות מ-0.5), משימה שלא בוצעה ועבר מועדה = 0, ומשימה שפג תוקפה ולא בוצעה = 0 (החמצה). משימות פתוחות שמועדן לא עבר לא נספרות. מינימום 4 משימות מוכרעות. משימה בהבטחה נספרת גם בהתקדמות ההבטחה (כפל מכוון: ביצוע הוא הדבר עצמו).
+    // v0.29: משימות שמקושרות להבטחה לא נספרות כאן (הן כבר משפיעות דרך התקדמות ההבטחה) - מונע ספירה כפולה
+    function tasksScore(mk) {
+        const td = localDate(); let sum = 0, n = 0, missed = 0, expired = 0, late = 0;
+        tasksCol.all().filter(t => !t.cancelled && t.due && t.due.slice(0, 7) === mk && !(t.promiseIds && t.promiseIds.length)).forEach(t => {
+            if (t.done) { const dl = t.doneAt && t.doneAt > t.due ? Math.round((new Date(t.doneAt + 'T12:00:00Z') - new Date(t.due + 'T12:00:00Z')) / 864e5) : 0; sum += dl > 0 ? Math.max(.5, 1 - .1 * dl) : 1; n++; if (dl > 0) late++; }
+            else if (t.expired) { n++; missed++; expired++; }
+            else if (t.due < td) { n++; missed++; }
+        });
+        return n >= MIN_TASKS ? { v: Math.round(sum / n * 100), n, missed, expired, late, scale: Math.min(1, n / FULL_TASKS) } : null;
+    }
+    // עמידה בתכנון השבועי (v0.27): דקות בלוקים שהסתיימו וכוסו ביומן הזמן. מינימום 300 דקות מתוכננות שהסתיימו בחודש.
+    function planScore(mk) {
+        try { let planned = 0, covered = 0; const seen = new Set(); let d = mk + '-01'; const end = mk + '-' + pad(daysInMonth(mk));
+            for (let i = 0; i < 6; i++, d = addDays(d, 7)) { const ws = plan.weekStart(d); if (seen.has(ws) || ws > end) continue; seen.add(ws); plan.compare(ws).blocks.filter(b => b.date.slice(0, 7) === mk && b.state && b.state !== 'future').forEach(b => { planned += b.mins; covered += b.covered || 0; }); }
+            return planned >= MIN_PLAN_MINS ? { v: Math.round(covered / planned * 100), planned, covered, scale: Math.min(1, planned / FULL_PLAN_MINS) } : null; } catch (e) { return null; }
+    }
     function score(mk) {
         const all = promises.all().filter(p => p.month === mk), active = all.filter(p => p.status !== 'dropped');
         const PW = { 1: 1, 2: 2, 3: 3 };
@@ -461,12 +478,12 @@
         }
         const dl = days >= MIN_DAILY_DAYS ? ratio / days * 100 : null;
         const rv = review.get(mk), self = rv.selfScore;
-        const iv = issuesScore(mk), lv = learnScore(mk), k = (100 - (iv != null ? ISSUES_SHARE : 0) - (lv != null ? LEARN_SHARE : 0)) / 100;
-        const nominal = [{ id: 'promises', w: W.promises * k, v: pr }, { id: 'daily', w: W.daily * k, v: dl }, { id: 'self', w: W.self * k, v: self }, { id: 'issues', w: iv != null ? ISSUES_SHARE : 0, v: iv }].concat(lv != null ? [{ id: 'learn', w: LEARN_SHARE, v: lv }] : []);
+        const iv = issuesScore(mk), lv = learnScore(mk), tv = tasksScore(mk), pv = planScore(mk), k = (100 - (iv != null ? ISSUES_SHARE : 0) - (lv != null ? LEARN_SHARE : 0) - (tv ? TASKS_SHARE * tv.scale : 0) - (pv ? PLAN_SHARE * pv.scale : 0)) / 100;
+        const nominal = [{ id: 'promises', w: W.promises * k, v: pr }, { id: 'daily', w: W.daily * k, v: dl }, { id: 'self', w: W.self * k, v: self }, { id: 'issues', w: iv != null ? ISSUES_SHARE : 0, v: iv }].concat(lv != null ? [{ id: 'learn', w: LEARN_SHARE, v: lv }] : []).concat(tv ? [{ id: 'tasks', w: TASKS_SHARE * tv.scale, v: tv.v }] : []).concat(pv ? [{ id: 'plan', w: PLAN_SHARE * pv.scale, v: pv.v }] : []);
         const have = nominal.filter(p => p.v != null), tW = have.reduce((a, p) => a + p.w, 0);   // רכיב חסר מוסר והמשקלים מנורמלים מחדש ל-100
         const parts = nominal.map(p => ({ id: p.id, v: p.v, w: p.v != null && tW ? Math.round(p.w / tW * 100) : (p.id === 'issues' ? ISSUES_SHARE : Math.round(p.w)) }));
         const baseTotal = have.some(p => p.id !== 'self') && tW ? Math.round(have.reduce((a, p) => a + p.w * p.v, 0) / tW) : null, wb = winsBonus(mk), total = baseTotal != null ? Math.min(100, Math.round(baseTotal + wb.pts)) : null;
-        return { total, baseTotal, bonus: baseTotal != null ? Math.min(wb.pts, 100 - baseTotal) : 0, wins: wb, parts, promisesN: active.length, droppedN: all.length - active.length, allN: all.length, doneN: active.filter(p => p.status === 'done').length, dailyDays: days, dailyPlanned: planned, dailyDone: doneN, min: { promises: MIN_PROMISES, daily: MIN_DAILY_DAYS } };
+        return { total, baseTotal, bonus: baseTotal != null ? Math.min(wb.pts, 100 - baseTotal) : 0, wins: wb, parts, tasksInfo: tv, planInfo: pv, promisesN: active.length, droppedN: all.length - active.length, allN: all.length, doneN: active.filter(p => p.status === 'done').length, dailyDays: days, dailyPlanned: planned, dailyDone: doneN, min: { promises: MIN_PROMISES, daily: MIN_DAILY_DAYS } };
     }
 
     // ---------- נעילה (שער סיסמה בצד הלקוח בלבד: אינו הצפנה) ----------
@@ -486,7 +503,7 @@
     const tasksCol = collection('tasks', p => { const o = base(p), ids = idList([o.promiseId].concat(Array.isArray(o.promiseIds) ? o.promiseIds : []), 8), created = dateOr(o.created, localDate()), mode = o.mode === 'by' ? 'by' : 'on';
         return { id: str(o.id, 40) || uid(), text: str(o.text, 200), promiseId: ids[0] || '', promiseIds: ids, issueId: str(o.issueId, 40), pid: str(o.pid, 40),
             due: dateOr(o.due, ''), time: timeOr(o.time, ''), mode: mode === 'by' && dateOr(o.due, '') ? 'by' : 'on', from: dateOr(o.from, created),   // mode 'by': פתוחה לביצוע בכל יום בטווח from..due עד שתבוצע
-            treatyId: str(o.treatyId, 40), done: o.done === true, doneAt: dateOr(o.doneAt, ''), created,
+            treatyId: str(o.treatyId, 40), pidAuto: o.pidAuto === true, done: o.done === true, doneAt: dateOr(o.doneAt, ''), created,
             cancelled: o.cancelled === true, cancelledAt: dateOr(o.cancelledAt, ''), cancelReason: str(o.cancelReason, 300), cancelRef: str(o.cancelRef, 60),
             expired: o.expired === true, expiredAt: dateOr(o.expiredAt, ''), expiredNote: str(o.expiredNote, 300), expiredState: o.expiredState === 'done' ? 'done' : (o.expired === true ? 'notdone' : '') }; });
     const liveTasks = () => tasksCol.all().filter(t => !t.cancelled && !(t.expired && !t.done));   // פגה תוקף ולא בוצעה: סגורה, לא פתוחה ולא באיחור
@@ -562,8 +579,14 @@
             const ex = item && item.id ? tasksCol.get(item.id) : null, o = Object.assign({}, item);
             if (o.mode === 'by') { if (!DATE_RE.test(o.due || '')) return null; const from = DATE_RE.test(o.from || '') ? o.from : ((ex && ex.from) || localDate()); if (from > o.due) return null; o.from = from; }
             if (ex && (ex.cancelled || ex.expired)) return null;   // משימה מבוטלת או שפג תוקפה נעולה
+            if (ex && o.pid && o.pid !== ex.pid) o.pidAuto = false;
             const c = tasksCol.save(o); if (c) syncAll(c.promiseIds, ex ? ex.promiseIds : []); return c;
         },
+        // משימות ללא שום שיוך למשרד (בהחלטת המשתמש לא משויכות אוטומטית: הוא מתבקש לשייך). v0.28
+        unassigned: () => tasksCol.all().filter(t => !t.cancelled && !t.done && !(t.expired && !t.done) && !taskPids(t).length),
+        assign(id, pid) { const t = tasksCol.get(id); if (!t || t.cancelled || t.expired) return ERR0('המשימה לא זמינה לשינוי.'); if (!portfolios.get(pid)) return ERR0('תיק לא קיים.'); t.pid = pid; t.pidAuto = false; return tasksCol.save(t) ? { ok: true } : ERR0('השמירה נכשלה.'); },
+        // ביטול שיוך אוטומטי של v0.27: משימות ששויכו אוטומטית חוזרות להיות ממתינות לשיוך
+        revertAuto() { let n = 0; tasksCol.all().forEach(t => { if (t.pidAuto) { t.pid = ''; t.pidAuto = false; tasksCol.save(t); n++; } }); return n; },
         remove(id) { const t = tasksCol.get(id), r = tasksCol.remove(id); if (t) syncAll(t.promiseIds); return r; },
         toggle(id) { const t = tasksCol.get(id); if (!t || t.cancelled || t.expired) return null; t.done = !t.done; t.doneAt = t.done ? localDate() : ''; const c = tasksCol.save(t); syncAll(t.promiseIds); return c; },
         link(id, promiseId, on) { const t = tasksCol.get(id); if (!t || t.cancelled || !promises.get(promiseId)) return false; const ids = on ? t.promiseIds.concat([promiseId]) : t.promiseIds.filter(v => v !== promiseId); t.promiseIds = ids; const c = tasksCol.save(t); syncAll([promiseId], t.promiseIds); return !!c; },
@@ -715,6 +738,78 @@
         },
         lastDistraction: id => timeCol.all().filter(x => x.issueId === id).reduce((a, x) => x.date > a ? x.date : a, ''),
         byPortfolio(from, to) { const m = {}; timeCol.all().filter(x => x.date >= from && x.date <= to).forEach(x => { m[x.pid || ''] = (m[x.pid || ''] || 0) + x.mins; }); return m; }
+    };
+
+    // ---------- תכנון שבועי מראש (v0.25): בלוקי זמן עתידיים, יעדי שעות שבועיים לתיק, והשוואה ליומן הניצול בפועל ----------
+    const planCol = collection('plan', p => { const o = base(p), st = timeOr(o.start, '09:00'), en = timeOr(o.end, '10:00'); return { id: str(o.id, 40) || uid(), date: dateOr(o.date, localDate()), start: st, end: en, mins: Math.max(0, toMin(en) - toMin(st)), text: str(o.text, 140), pid: str(o.pid, 40), taskId: str(o.taskId, 40), promiseId: str(o.promiseId, 40) }; });
+    const weekStart = d => addDays(d, -(((new Date(d + 'T12:00:00Z')).getUTCDay() + 6) % 7));   // יום שני
+    const overlap = (a1, a2, b1, b2) => Math.max(0, Math.min(a2, b2) - Math.max(a1, b1));
+    const plan = {
+        weekStart, all: planCol.all, get: planCol.get, remove: planCol.remove,
+        on: ds => planCol.all().filter(x => x.date === ds).sort((a, b) => a.start.localeCompare(b.start)),
+        week: ws => planCol.all().filter(x => x.date >= ws && x.date <= addDays(ws, 6)).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start)),
+        add(o) {
+            o = base(o); const st = o.start, en = o.end;
+            if (!DATE_RE.test(o.date || '')) return ERR0('תאריך לא חוקי.');
+            if (!TIME_RE.test(st || '') || !TIME_RE.test(en || '') || toMin(en) <= toMin(st)) return ERR0('שעת סיום חייבת להיות אחרי שעת ההתחלה.');
+            if (str(o.text, 140).length < 2) return ERR0('תאר מה מתוכנן (לפחות 2 תווים).');
+            const clash = plan.on(o.date).find(x => x.id !== o.id && toMin(st) < toMin(x.end) && toMin(en) > toMin(x.start)); if (clash) return ERR0('חפיפה עם "' + clash.text + '" (' + clash.start + '-' + clash.end + ').');
+            const c = planCol.save(o); return c ? { ok: true, item: c } : ERR0('השמירה נכשלה.');
+        },
+        targets: () => { const t = rd('plan_targets', {}); return t && typeof t === 'object' && !Array.isArray(t) ? t : {}; },
+        setTarget(pid, hours) { const h = Number(hours); if (!Number.isFinite(h) || h < 0 || h > 112) return ERR0('יעד שעות שבועי חייב להיות בין 0 ל-112.'); const t = plan.targets(); if (h === 0) delete t[pid || '']; else t[pid || ''] = Math.round(h * 4) / 4; wr('plan_targets', t); return { ok: true }; },
+        copyWeek(from, to) {   // מעתיק את בלוקי השבוע (בלי לדרוס): בלוק שמתנגש בקיים מדולג
+            const f = weekStart(from), t = weekStart(to); if (f === t) return ERR0('שבוע המקור והיעד זהים.'); let n = 0, skipped = 0;
+            plan.week(f).forEach(b => { const r = plan.add({ date: addDays(t, (new Date(b.date + 'T12:00:00Z') - new Date(f + 'T12:00:00Z')) / 864e5), start: b.start, end: b.end, text: b.text, pid: b.pid, taskId: b.taskId, promiseId: b.promiseId }); if (r.ok) n++; else skipped++; });
+            return { ok: true, copied: n, skipped };
+        },
+        // השוואת תכנון מול ביצוע לשבוע: לכל בלוק שהסתיים, כמה מהזמן המתוכנן אכן נרשם ביומן הזמן (אותו תיק, או כל תיק אם לבלוק אין תיק). בלוקים עתידיים לא נספרים.
+        compare(ws, now) {
+            ws = weekStart(ws); const nowD = localDate(now || new Date()), nowT = (now || new Date()), nm = nowT.getHours() * 60 + nowT.getMinutes(), we = addDays(ws, 6);
+            const blocks = plan.week(ws), logs = timeCol.all().filter(x => x.date >= ws && x.date <= we), per = {}, tg = plan.targets(); let plannedPast = 0, covered = 0;
+            const row = pid => per[pid || ''] = per[pid || ''] || { pid: pid || '', planned: 0, actual: 0, target: Math.round((tg[pid || ''] || 0) * 60) };
+            blocks.forEach(b => {
+                const r = row(b.pid); r.planned += b.mins;
+                const over = b.date < nowD || (b.date === nowD && toMin(b.end) <= nm), a1 = toMin(b.start), a2 = toMin(b.end);
+                b.state = over ? '' : 'future';
+                if (over) { const cov = logs.filter(l => l.date === b.date && (!b.pid || l.pid === b.pid)).reduce((n, l) => n + overlap(a1, a2, toMin(l.start), toMin(l.end)), 0), c = Math.min(cov, b.mins); plannedPast += b.mins; covered += c; b.covered = c; b.state = c >= b.mins * .8 ? 'done' : c > 0 ? 'partial' : 'missed'; }
+            });
+            logs.forEach(l => { row(l.pid).actual += l.mins; }); Object.keys(tg).forEach(p => row(p));
+            return { weekStart: ws, blocks, rows: Object.values(per), plannedPast, covered, adherence: plannedPast ? Math.round(covered / plannedPast * 100) : null, totalPlanned: blocks.reduce((n, b) => n + b.mins, 0), totalActual: logs.reduce((n, l) => n + l.mins, 0), totalTarget: Object.values(tg).reduce((n, h) => n + h * 60, 0) };
+        }
+    };
+
+    // ---------- הודעות שרי AI לראש הממשלה (v0.28): דו"ח מצב והמלצות לכל תיק. ההמלצות הן הצעות בלבד; המשימות נוצרות רק באישור המשתמש ----------
+    const minMsgCol = collection('minmsgs', p => { const o = base(p), arr = (x, n, m) => (Array.isArray(x) ? x : []).map(v => str(v, m)).filter(Boolean).slice(0, n); return { id: str(o.id, 40) || uid(), mid: str(o.mid, 40), pid: str(o.pid, 40), mname: str(o.mname, 80), at: dateOr(o.at, localDate()), status: str(o.status, 400), wins: arr(o.wins, 5, 250), risks: arr(o.risks, 6, 250), recs: (Array.isArray(o.recs) ? o.recs : []).slice(0, 6).map(r => { r = base(r); return { action: str(r.action, 250), why: str(r.why, 300), task: str(r.task, 140), days: Math.min(120, Math.max(0, Math.round(Number(r.days)) || 7)), added: r.added === true }; }).filter(r => r.action || r.task), model: str(o.model, 60), rating: Math.min(5, Math.max(0, Math.round(Number(o.rating)) || 0)) }; });
+    const minMsgs = {
+        all: () => minMsgCol.all().sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id)), get: minMsgCol.get, remove: minMsgCol.remove,
+        forPid: pid => minMsgs.all().filter(m => m.pid === pid),
+        add(o) { o = base(o); if (!str(o.status, 400) && !(o.recs || []).length) return ERR0('הדו"ח ריק.'); const all = minMsgCol.all(); if (all.length >= 200) { all.sort((a, b) => a.at.localeCompare(b.at)).slice(0, all.length - 199).forEach(m => minMsgCol.remove(m.id)); } const c = minMsgCol.save(Object.assign({}, o, { id: '', at: localDate() })); return c ? { ok: true, item: c } : ERR0('השמירה נכשלה.'); },
+        rate(id, rating) { const m = minMsgCol.get(id); if (!m) return ERR0('הדו"ח לא נמצא.'); m.rating = Math.min(5, Math.max(0, Math.round(Number(rating)) || 0)); return minMsgCol.save(m) ? { ok: true } : ERR0('השמירה נכשלה.'); },
+        // אישור המלצה: יוצר משימה בתיק של השר עם התאריך המוצע. נשמר סימון שהמלצה נוספה, כדי לא ליצור פעמיים.
+        addTask(id, idx) { const m = minMsgCol.get(id); if (!m || !m.recs[idx]) return ERR0('ההמלצה לא נמצאה.'); const r = m.recs[idx]; if (r.added) return ERR0('המלצה זו כבר נוספה כמשימה.'); const text = (r.task || r.action).slice(0, 140); if (text.length < 2) return ERR0('אין טקסט משימה.'); const t = tasks.save({ text, pid: m.pid, due: addDays(localDate(), r.days) }); if (!t) return ERR0('יצירת המשימה נכשלה.'); r.added = true; minMsgCol.save(m); return { ok: true, task: t }; }
+    };
+
+    // ---------- העדפות ועמדות (v0.26): עמדה לכל נושא, עם היסטוריית שינויים מנומקת ובדיקה מחדש תקופתית ----------
+    const STANCE_KINDS = { pref: 'העדפה', value: 'ערך', assume: 'הנחת יסוד', pos: 'עמדה' };
+    const stanceCol = collection('stances', p => { const o = base(p); return { id: str(o.id, 40) || uid(), pid: str(o.pid, 40), kind: STANCE_KINDS[o.kind] ? o.kind : 'pref', topic: str(o.topic, 100), text: str(o.text, 1000), strength: Math.min(5, Math.max(1, Math.round(Number(o.strength)) || 3)), created: dateOr(o.created, localDate()), checked: dateOr(o.checked, localDate()), since: dateOr(o.since, dateOr(o.created, localDate())), hist: Array.isArray(o.hist) ? o.hist.slice(-1000).map(x => ({ at: dateOr(x && x.at, localDate()), from: dateOr(x && x.from, ''), text: str(x && x.text, 1000), strength: Math.min(5, Math.max(1, Math.round(Number(x && x.strength)) || 3)), why: str(x && x.why, 300) })) : [] }; });
+    const stances = {
+        KINDS: STANCE_KINDS, all: stanceCol.all, get: stanceCol.get, remove: stanceCol.remove,
+        byPid: pid => stanceCol.all().filter(x => x.pid === pid),
+        add(o) { o = base(o); if (str(o.topic, 100).length < 2) return ERR0('כתוב נושא (לפחות 2 תווים).'); if (str(o.text, 1000).length < 3) return ERR0('כתוב את העמדה (לפחות 3 תווים).'); const c = stanceCol.save(Object.assign({}, o, { id: '', created: localDate(), checked: localDate(), hist: [] })); return c ? { ok: true, item: c } : ERR0('השמירה נכשלה.'); },
+        // עדכון עמדה: שינוי בטקסט או בעוצמה מחייב נימוק קצר, והגרסה הקודמת נשמרת בהיסטוריה. "אישרתי שנשארה" מעדכן רק את תאריך הבדיקה.
+        change(id, o) {
+            const x = stanceCol.get(id); if (!x) return ERR0('העמדה לא נמצאה.'); o = base(o); const nt = str(o.text, 1000), ns = Math.min(5, Math.max(1, Math.round(Number(o.strength)) || x.strength));
+            if (nt.length < 3) return ERR0('כתוב את העמדה (לפחות 3 תווים).'); if (nt === x.text && ns === x.strength) return ERR0('לא השתנה כלום.');
+            if (str(o.why, 300).length < 5) return ERR0('כתוב במה שינית את דעתך ולמה (לפחות 5 תווים). זה מה שמאפשר לראות שינוי לאורך זמן.');
+            x.hist = (x.hist || []).concat([{ at: localDate(), from: x.since || x.created, text: x.text, strength: x.strength, why: str(o.why, 300) }]); x.since = localDate(); x.text = nt; x.strength = ns; x.checked = localDate(); if (o.topic && str(o.topic, 100).length >= 2) x.topic = str(o.topic, 100);
+            return stanceCol.save(x) ? { ok: true } : ERR0('השמירה נכשלה.');
+        },
+        versions(id) { const x = stanceCol.get(id); if (!x) return []; const h = x.hist || []; return h.map((e, i) => ({ n: i + 1, from: e.from || '', to: e.at, text: e.text, strength: e.strength, why: e.why, current: false })).concat([{ n: h.length + 1, from: x.since || x.created, to: '', text: x.text, strength: x.strength, why: '', current: true }]); },   // כל הגרסאות שהוזנו, מהראשונה ועד הנוכחית
+        confirm(id) { const x = stanceCol.get(id); if (!x) return ERR0('העמדה לא נמצאה.'); x.checked = localDate(); return stanceCol.save(x) ? { ok: true } : ERR0('השמירה נכשלה.'); },
+        stale(days) { const lim = addDays(localDate(), -(days || 90)); return stanceCol.all().filter(x => x.checked <= lim).sort((a, b) => a.checked.localeCompare(b.checked)); },   // לבדיקה מחדש (הנחות יסוד וערכים נבדקים אותו סף)
+        changes() { const out = []; stanceCol.all().forEach(x => (x.hist || []).forEach((h, i, arr) => out.push({ id: x.id, topic: x.topic, pid: x.pid, at: h.at, from: h.text, fromStrength: h.strength, to: i + 1 < arr.length ? arr[i + 1].text : x.text, toStrength: i + 1 < arr.length ? arr[i + 1].strength : x.strength, why: h.why }))); return out.sort((a, b) => b.at.localeCompare(a.at)); },
+        stats() { const l = stanceCol.all(), by = {}; l.forEach(x => by[x.kind] = (by[x.kind] || 0) + 1); return { total: l.length, byKind: by, changed: l.filter(x => (x.hist || []).length).length, changes: l.reduce((n, x) => n + (x.hist || []).length, 0), stale: stances.stale(90).length, domains: new Set(l.map(x => x.pid)).size }; }
     };
 
     // ---------- כהונת הממשלה: מועד הקמה/סיום, דרך בחירה, וממשלת מעבר ----------
@@ -1113,6 +1208,55 @@
             + `<text x="50%" y="${o.label ? '47%' : '50%'}" text-anchor="middle" dominant-baseline="central" fill="#f8fafc" font-weight="800" font-size="${fs}" font-family="Rubik,sans-serif">${p}<tspan font-size="${Math.round(fs * 0.6)}">%</tspan></text>`
             + (o.label ? `<text x="50%" y="70%" text-anchor="middle" dominant-baseline="central" fill="#94a3b8" font-size="${Math.round(size * 0.13)}" font-family="Rubik,sans-serif">${esc(o.label)}</text>` : '') + `</svg>`;
     }
-    try { tasks.sweepOrphans(); } catch (e) { /* לא חוסם טעינה */ }
-    window.GOV = { wins, VERSION: '0.24.1', esc, uid, pad, localDate, monthOf, addDays, addMonths, monthLabel, daysInMonth, HEB_MONTHS, DATE_RE, MONTH_RE, STATUS, PRIORITY, gradeFor, portfolios: Object.assign({}, portfolios, { save(p) { const r = portfolios.save(p); ministers.ensure(); return r; }, remove(id) { const r = portfolios.remove(id); ministers.ensure(); return r; } }), promises, ideas, daily, term, review, profile, score, lock, exportAll, importAll, rd, wr, TREATY_STATUS, PARTY_KIND, LEVEL, DECISION_STATUS, treaties, decisions, impactItem, optionImpact, nl, gauge, critStatus, wish, DROP_SCALE, dropStats, HORIZON, historyItems, pmProfile, tasks, routines, dayItems, issues: issues, ISSUE_STATUS, events, timelog, ministers, difficulty, history, METHODS, DOW, dowOf, cleanDays, people, relEvents, REL, closeness, contactStatus, relationAlerts, treatyTimeline, SECRET_KEYS, ops, caps, careers, langs, quiz, learnScore, LEARN_SHARE, DROP_CATS, DROP_MIN, progressRange, progressSummary };
+    try { tasks.sweepOrphans(); tasks.revertAuto(); } catch (e) { /* לא חוסם טעינה */ }
+
+    // ---------- עיתונות (v0.29): מהדורת עיתון מנתוני אמת + מסיבות עיתונאים (AI) ----------
+    const pressCol = collection('pressconf', p => { const o = base(p); return { id: str(o.id, 40) || uid(), at: dateOr(o.at, localDate()), model: str(o.model, 60), summary: str(o.summary, 600),
+        items: (Array.isArray(o.items) ? o.items : []).slice(0, 8).map(x => { x = base(x); return { q: str(x.q, 300), tone: x.tone === 'hostile' ? 'hostile' : 'friendly', a: str(x.a, 1200), verdict: str(x.verdict, 350), quote: str(x.quote, 300), flag: ['ok', 'gap', 'contradiction'].includes(x.flag) ? x.flag : '' }; }).filter(x => x.q) }; });
+    const normQ = t => String(t || '').replace(/\s+/g, ' ').trim();
+    const press = {
+        // מהדורה שבועית (7 ימים עד `to`) שנבנית רק מנתוני המערכת. בלי AI ובלי המצאות.
+        edition(to) {
+            to = dateOr(to, localDate()); const from = addDays(to, -6), td = localDate(), mk = monthOf(to), inR = d => d && d >= from && d <= to, items = [];
+            const T = tasksCol.all().filter(t => !t.cancelled), done = T.filter(t => t.done && inR(t.doneAt)), late = done.filter(t => t.due && t.doneAt > t.due);
+            const missed = T.filter(t => !t.done && !t.expired && t.due && inR(t.due) && t.due < td), expired = T.filter(t => t.expired && !t.done && inR(t.expiredAt));
+            const sc = score(mk), P = promises.all().filter(p => p.month === mk && p.status !== 'dropped'), I = issuesCol.all();
+            const hrs = Math.round(Object.values(timelog.byPortfolio(from, to)).reduce((a, b) => a + b, 0) / 6) / 10;
+            if (done.length) items.push({ tone: 'good', w: 40 + done.length, h: done.length === 1 ? 'משימה אחת הושלמה השבוע' : done.length + ' משימות הושלמו השבוע', sub: late.length ? late.length + ' מהן באיחור.' : 'כולן במועדן או לפניו.' });
+            if (missed.length) items.push({ tone: 'bad', w: 55 + missed.length * 2, h: missed.length + ' משימות הוחמצו השבוע', sub: missed.slice(0, 3).map(t => '"' + t.text + '"').join(', ') + (missed.length > 3 ? ' ועוד.' : '.') });
+            if (expired.length) items.push({ tone: 'bad', w: 50 + expired.length, h: expired.length + ' משימות הוכרזו כפגות תוקף', sub: 'נספרות כהחמצה בציון.' });
+            const opened = I.filter(i => inR(i.created)), solved = I.filter(i => i.status === 'resolved' && inR(i.resolvedAt));
+            if (opened.length) items.push({ tone: 'bad', w: 45 + opened.length * 3, h: opened.length === 1 ? 'סוגיה חדשה עלתה על הפרק' : opened.length + ' סוגיות חדשות על הפרק', sub: opened.slice(0, 3).map(i => '"' + i.title + '"').join(', ') + '.' });
+            if (solved.length) items.push({ tone: 'good', w: 60 + solved.length * 3, h: solved.length === 1 ? 'סוגיה נפתרה' : solved.length + ' סוגיות נפתרו', sub: solved.slice(0, 3).map(i => '"' + i.title + '"').join(', ') + '.' });
+            const dayOfM = Number(to.slice(8)), dim = daysInMonth(mk), stuck = P.filter(p => ['open', 'progress'].includes(p.status) && p.priority === 1 && p.progress < (dayOfM / dim) * 100 - 25);
+            if (stuck.length) items.push({ tone: 'bad', w: 70, h: stuck.length === 1 ? 'הבטחה מכרעת מפגרת אחרי לוח הזמנים' : stuck.length + ' הבטחות מכריעות מפגרות', sub: stuck.slice(0, 3).map(p => '"' + p.text + '" (' + p.progress + '%)').join(', ') + '.' });
+            const fin = P.filter(p => p.status === 'done'); if (fin.length) items.push({ tone: 'good', w: 35 + fin.length, h: fin.length + ' הבטחות החודש הושלמו', sub: 'מתוך ' + P.length + ' הבטחות פעילות.' });
+            if (hrs > 0) items.push({ tone: 'neutral', w: 20, h: hrs + ' שעות נרשמו ביומן הזמן', sub: 'בשבעת הימים האחרונים.' });
+            if (sc.total != null) { const g = gradeFor(sc.total); items.push({ tone: sc.total >= 70 ? 'good' : sc.total < 50 ? 'bad' : 'neutral', w: 30, h: 'ציון הממשלה החי: ' + sc.total + ' (' + g.l + ')', sub: 'ציון חי, משתנה עד סגירת החודש.' }); }
+            items.sort((a, b) => b.w - a.w);
+            return { from, to, items, empty: !items.length, stats: { done: done.length, late: late.length, missed: missed.length, expired: expired.length, hours: hrs, score: sc.total } };
+        },
+        conf: {
+            all: () => pressCol.all().sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id)), get: pressCol.get, remove: pressCol.remove,
+            add(o) { o = base(o); const items = (Array.isArray(o.items) ? o.items : []).filter(x => x && str(x.q, 300).length > 3).slice(0, 8); if (items.length < 1) return ERR0('אין שאלות.'); const all = pressCol.all(); if (all.length >= 60) all.sort((a, b) => a.at.localeCompare(b.at)).slice(0, all.length - 59).forEach(m => pressCol.remove(m.id)); const c = pressCol.save({ id: '', at: localDate(), model: o.model, items: items.map(x => ({ q: x.q, tone: x.tone })) }); return c ? { ok: true, item: c } : ERR0('השמירה נכשלה.'); },
+            answer(id, idx, text) { const c = pressCol.get(id); if (!c || !c.items[idx]) return ERR0('השאלה לא נמצאה.'); c.items[idx].a = str(text, 1200); c.items[idx].verdict = ''; c.items[idx].quote = ''; c.items[idx].flag = ''; return pressCol.save(c) ? { ok: true } : ERR0('השמירה נכשלה.'); },
+            // ציטוט שה-AI "מצטט" חייב להופיע במילותיו של המשתמש. אחרת נמחק (כלל 5 בסעיף AI במסמך)
+            applyReview(id, j) { const c = pressCol.get(id); if (!c) return ERR0('המסיבה לא נמצאה.'); j = base(j); let dropped = 0; (Array.isArray(j.items) ? j.items : []).forEach(r => { r = base(r); const i = Math.round(Number(r.i)); const it = c.items[i]; if (!it || !it.a) return; it.verdict = str(r.verdict, 350); it.flag = ['ok', 'gap', 'contradiction'].includes(r.flag) ? r.flag : ''; const q = normQ(r.quote); if (q && normQ(it.a).includes(q)) it.quote = q.slice(0, 300); else if (q) { dropped++; it.quote = ''; } }); c.summary = str(j.summary, 600); return pressCol.save(c) ? { ok: true, dropped } : ERR0('השמירה נכשלה.'); }
+        }
+    };
+    // ---------- משאל עם והצבעות (v0.29): הצבעה היא קלט לדיון, לא החלטה ----------
+    const refCol = collection('refs', p => { const o = base(p), opts = (Array.isArray(o.options) ? o.options : []).slice(0, 6).map((x, i) => { x = base(x); return { id: 'o' + i, text: str(x.text, 160) }; }).filter(x => x.text);
+        const ids = opts.map(x => x.id), tally = {}; ids.forEach(k => { tally[k] = clampInt(base(o.tally)[k], 0, 99999, 0); });
+        return { id: str(o.id, 40) || uid(), question: str(o.question, 300), kind: o.kind === 'system' ? 'system' : 'question', options: opts, tally, created: dateOr(o.created, localDate()), status: o.status === 'closed' ? 'closed' : 'open', decision: str(o.decision, 600), decidedAt: dateOr(o.decidedAt, ''), model: str(o.model, 60),
+            panel: (Array.isArray(o.panel) ? o.panel : []).slice(0, 12).map(x => { x = base(x); return { persona: str(x.persona, 120), optId: ids.includes(x.optId) ? x.optId : '', reason: str(x.reason, 300) }; }).filter(x => x.persona && x.optId) }; });
+    const refs = {
+        all: () => refCol.all().sort((a, b) => b.created.localeCompare(a.created) || b.id.localeCompare(a.id)), get: refCol.get, remove: refCol.remove,
+        create(o) { o = base(o); const opts = (Array.isArray(o.options) ? o.options : []).map(x => str(typeof x === 'string' ? x : base(x).text, 160)).filter(Boolean); if (str(o.question, 300).length < 4) return ERR0('כתוב שאלה (לפחות 4 תווים).'); if (opts.length < 2) return ERR0('צריך לפחות שתי אפשרויות.'); if (refCol.all().length >= 100) return ERR0('הגעת למגבלת 100 משאלים. מחק ישנים.'); const c = refCol.save({ id: '', question: o.question, kind: o.kind, options: opts.map(text => ({ text })), created: localDate() }); return c ? { ok: true, item: c } : ERR0('השמירה נכשלה.'); },
+        vote(id, optId, delta) { const r = refCol.get(id); if (!r) return ERR0('המשאל לא נמצא.'); if (r.status === 'closed') return ERR0('המשאל סגור.'); if (!(optId in r.tally)) return ERR0('אפשרות לא קיימת.'); r.tally[optId] = Math.max(0, r.tally[optId] + (delta < 0 ? -1 : 1)); return refCol.save(r) ? { ok: true } : ERR0('השמירה נכשלה.'); },
+        setPanel(id, panel, model) { const r = refCol.get(id); if (!r) return ERR0('המשאל לא נמצא.'); if (r.status === 'closed') return ERR0('המשאל סגור.'); r.panel = panel; r.model = model || ''; const c = refCol.save(r); return c && c.panel.length ? { ok: true, n: c.panel.length } : ERR0('לא התקבלו הצבעות תקינות.'); },
+        close(id, decision) { const r = refCol.get(id); if (!r) return ERR0('המשאל לא נמצא.'); if (str(decision, 600).length < 3) return ERR0('כתוב מה החלטת בעקבות המשאל (ההצבעה היא קלט לדיון, ההחלטה שלך).'); r.status = 'closed'; r.decision = str(decision, 600); r.decidedAt = localDate(); return refCol.save(r) ? { ok: true } : ERR0('השמירה נכשלה.'); },
+        reopen(id) { const r = refCol.get(id); if (!r) return ERR0('המשאל לא נמצא.'); r.status = 'open'; return refCol.save(r) ? { ok: true } : ERR0('השמירה נכשלה.'); },
+        result(id) { const r = refCol.get(id); if (!r) return null; const cnt = {}; r.options.forEach(o => { cnt[o.id] = 0; }); r.panel.forEach(x => { cnt[x.optId]++; }); const mt = r.options.reduce((a, o) => a + r.tally[o.id], 0); return { manual: { counts: r.tally, total: mt }, panel: { counts: cnt, total: r.panel.length } }; }
+    };
+    window.GOV = { minMsgs, press, refs, stances, plan, wins, VERSION: '0.29.0', esc, uid, pad, localDate, monthOf, addDays, addMonths, monthLabel, daysInMonth, HEB_MONTHS, DATE_RE, MONTH_RE, STATUS, PRIORITY, gradeFor, portfolios: Object.assign({}, portfolios, { save(p) { const r = portfolios.save(p); ministers.ensure(); return r; }, remove(id) { const r = portfolios.remove(id); ministers.ensure(); return r; } }), promises, ideas, daily, term, review, profile, score, lock, exportAll, importAll, rd, wr, TREATY_STATUS, PARTY_KIND, LEVEL, DECISION_STATUS, treaties, decisions, impactItem, optionImpact, nl, gauge, critStatus, wish, DROP_SCALE, dropStats, HORIZON, historyItems, pmProfile, tasks, routines, dayItems, issues: issues, ISSUE_STATUS, events, timelog, ministers, difficulty, history, METHODS, DOW, dowOf, cleanDays, people, relEvents, REL, closeness, contactStatus, relationAlerts, treatyTimeline, SECRET_KEYS, ops, caps, careers, langs, quiz, learnScore, LEARN_SHARE, DROP_CATS, DROP_MIN, progressRange, progressSummary };
 })();

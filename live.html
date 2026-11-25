@@ -58,17 +58,17 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
-    <script src="gov-core.js?v=0.24.1"></script>
-    <script src="gov-nav.js?v=0.24.1"></script>
-    <script src="gov-viz.js?v=0.24.1"></script>
-    <script src="gov-money.js?v=0.24.1"></script>
-    <script src="gov-scen.js?v=0.24.1"></script>
-    <script src="gov-cq-data.js?v=0.24.1"></script>
-    <script src="gov-cq.js?v=0.24.1"></script>
-    <script src="gov-vocab-data.js?v=0.24.1"></script>
-    <script src="gov-vocab-more.js?v=0.24.1"></script>
-    <script src="gov-vocab-more2.js?v=0.24.1"></script>
-    <script src="gov-vocab.js?v=0.24.1"></script>
+    <script src="gov-core.js?v=0.29.0"></script>
+    <script src="gov-nav.js?v=0.29.0"></script>
+    <script src="gov-viz.js?v=0.29.0"></script>
+    <script src="gov-money.js?v=0.29.0"></script>
+    <script src="gov-scen.js?v=0.29.0"></script>
+    <script src="gov-cq-data.js?v=0.29.0"></script>
+    <script src="gov-cq.js?v=0.29.0"></script>
+    <script src="gov-vocab-data.js?v=0.29.0"></script>
+    <script src="gov-vocab-more.js?v=0.29.0"></script>
+    <script src="gov-vocab-more2.js?v=0.29.0"></script>
+    <script src="gov-vocab.js?v=0.29.0"></script>
     <div class="lv-wrap">
         <div class="lv-top">
             <div><h1>📡 מרכז שליטה חי</h1><div class="lv-sub"><span class="pulse" id="pulse"></span><span id="clock"></span><span>·</span><span id="upd"></span></div></div>
@@ -81,7 +81,7 @@
         const G = GOV, V = GOV_VIZ, MM = GOV_MONEY, esc = G.esc, $ = id => document.getElementById(id), fmt = n => Math.round(n).toLocaleString('he-IL'), EC = { fire: '#f97316', water: '#38bdf8', earth: '#84cc16', air: '#a78bfa' };
         const SAFE = (f, d) => { try { return f(); } catch (e) { return d; } };
         const PANELS = [['score', 'ציון הממשלה'], ['trend', 'מגמת הציון'], ['promises', 'הבטחות'], ['today', 'משימות להיום'], ['time', 'זמן היום'], ['events', 'אירועים'], ['money', 'הוצאות'], ['trip', 'נסיעה'], ['wins', 'הישגים'], ['lang', 'פורטוגזית ושפות'], ['elem', 'היסודות'], ['issues', 'סוגיות']];
-        const PARTS = { promises: 'הבטחות', daily: 'עקביות יומית', self: 'הערכה עצמית', issues: 'סוגיות ומבצעים', learn: 'יציבות בלימוד' };
+        const PARTS = { promises: 'הבטחות', daily: 'עקביות יומית', self: 'הערכה עצמית', issues: 'סוגיות ומבצעים', learn: 'יציבות בלימוד', tasks: 'ביצוע משימות', plan: 'עמידה בתכנון שבועי' };
         let prefs = { off: [], every: 15 }, paused = false, timer = null, showCfg = false;
         try { const p = JSON.parse(localStorage.getItem('govui_live') || '{}'); if (Array.isArray(p.off)) prefs.off = p.off.filter(x => typeof x === 'string').slice(0, 30); if ([5, 15, 30, 60].includes(p.every)) prefs.every = p.every; } catch (e) { }
         const savePrefs = () => { try { localStorage.setItem('govui_live', JSON.stringify(prefs)); } catch (e) { } };

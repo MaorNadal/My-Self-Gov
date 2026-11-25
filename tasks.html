@@ -13,14 +13,15 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.24.1"></script>
-    <script src="gov-nav.js?v=0.24.1"></script>
+    <script src="gov-core.js?v=0.29.0"></script>
+    <script src="gov-nav.js?v=0.29.0"></script>
     <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">☑️ משימות והיסטוריה</h1>
         <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">כל המשימות במקום אחד: עם הבטחה, עם סוגיה, מאמנה, או עצמאיות. כל מה שהושלם לא נעלם, אלא עובר לטאב ההיסטוריה.</p>
     </header>
     <main class="max-w-6xl mx-auto px-4 space-y-4 mt-4">
         <section id="tk-add" class="g-card"></section>
+        <section id="tk-unas"></section>
         <div class="flex gap-2"><button id="tabOpen" class="g-btn" onclick="tab='open';render()">📌 פתוחות</button><button id="tabHist" class="g-btn" onclick="tab='hist';render()">🗄️ היסטוריה</button></div>
         <section id="tk-list" class="space-y-2"></section>
     </main>
@@ -75,10 +76,11 @@
         }
         function tog(id) { G.tasks.toggle(id); render(); }
         function noDone(id) { const why = prompt('סגירת המשימה בלי השלמה. למה היא כבר לא רלוונטית? (10 תווים לפחות; תישמר בהיסטוריה ולא תיספר כביצוע או כהחמצה)'); if (why === null) return; const r = G.tasks.closeNoCompletion(id, why); if (!r.ok) { alert(r.error); return; } render(); }
-        function expireT(id) { const n = prompt('הכרזה על פקיעת תוקף: המשימה תיסגר לפי מצבה כעת (לא בוצעה = נסגרת כלא בוצעה, בלי איחור ובלי החמצה) ותישמר בהיסטוריה. אפשר להוסיף הערה (לא חובה):'); if (n === null) return; const r = G.tasks.expire(id, n); if (!r.ok) { alert(r.error); return; } render(); }
+        function expireT(id) { const n = prompt('הכרזה על פקיעת תוקף: המשימה תיסגר לפי מצבה כעת (לא בוצעה = נסגרת כלא בוצעה, ללא איחור; היא נספרת כהחמצה בציון ביצוע המשימות) ותישמר בהיסטוריה. אפשר להוסיף הערה (לא חובה):'); if (n === null) return; const r = G.tasks.expire(id, n); if (!r.ok) { alert(r.error); return; } render(); }
         function expireOverdue() { const ids = G.tasks.all().filter(t => !t.done && t.due && t.due < TODAY).map(t => t.id); if (!ids.length) { alert('אין משימות באיחור.'); return; } if (!confirm('להכריז על פקיעת תוקף ל-' + ids.length + ' משימות באיחור? הן ייסגרו כלא בוצעו ויישמרו בהיסטוריה.')) return; G.tasks.expireMany(ids, 'פג תוקף (הכרזה קבוצתית על משימות באיחור)'); render(); }
         function del(id) { if (confirm('למחוק את המשימה לצמיתות?')) { G.tasks.remove(id); render(); } }
-        function render() { $('tabOpen').className = 'g-btn ' + (tab === 'open' ? 'pri' : ''); $('tabHist').className = 'g-btn ' + (tab === 'hist' ? 'pri' : ''); renderAdd(); tab === 'open' ? renderOpen() : renderHist(); }
+        function renderUnas() { const u = G.tasks.unassigned(); $('tk-unas').innerHTML = u.length ? `<div class="g-card" style="border-color:#fbbf24"><div class="text-amber-300 text-sm font-bold">📥 ${u.length} משימות ממתינות לשיוך למשרד</div><div class="text-[11px] text-slate-400 mb-2">בלי תיק הן לא מופיעות אצל אף שר.</div><div class="space-y-1.5">${u.slice(0, 20).map(t => `<div class="flex flex-wrap items-center gap-2 text-xs bg-slate-900/70 border border-slate-700 rounded-lg px-2.5 py-1.5"><span class="flex-1 min-w-[10rem]">${h(t.text)}</span><select class="g-inp" style="margin:0;width:auto;padding:2px 6px" onchange="if(this.value){G.tasks.assign('${h(t.id)}',this.value);render()}"><option value="">שייך לתיק…</option>${G.portfolios.all().map(p => `<option value="${h(p.id)}">${p.icon} ${h(p.name)}</option>`).join('')}</select></div>`).join('')}</div></div>` : ''; }
+        function render() { $('tabOpen').className = 'g-btn ' + (tab === 'open' ? 'pri' : ''); $('tabHist').className = 'g-btn ' + (tab === 'hist' ? 'pri' : ''); renderAdd(); renderUnas(); tab === 'open' ? renderOpen() : renderHist(); }
         window.addEventListener('DOMContentLoaded', render); window.addEventListener('storage', render);
     </script>
 </body>

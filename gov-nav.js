@@ -5,6 +5,11 @@
     const PAGES = [
         { file: 'index.html', icon: '🏠', title: 'לוח בקרה', desc: 'היום, החודש והסוגיות שעל הפרק במקום אחד.' },
         { file: 'schedule.html', icon: '🗓️', title: 'לוח זמן', desc: 'יומן זמן ממשלתי, ניצול זמן ופגישות.', sections: [['sch-today', 'היום'], ['sch-pie', 'חלוקת זמן'], ['sch-events', 'פגישות']] },
+        { file: 'plan.html', icon: '🗺️', title: 'תכנון שבועי', desc: 'בלוקי זמן מראש, יעד שעות לתיק והשוואה לביצוע בפועל.', sections: [['pl-grid', 'השבוע'], ['pl-cmp', 'תכנון מול ביצוע'], ['pl-tg', 'יעדי שעות']] },
+        { file: 'press.html', icon: '📰', title: 'עיתונות', desc: 'עיתון שבועי מנתוני אמת ומסיבת עיתונאים עם שאלות קשות.', sections: [['pr-paper', 'העיתון'], ['pr-conf', 'מסיבת עיתונאים'], ['pr-hist', 'היסטוריה']] },
+        { file: 'vote.html', icon: '🗳️', title: 'משאל עם והצבעות', desc: 'שאלות להכרעה, קולות אמיתיים ופאנל מדומה. קלט לדיון, לא החלטה.', sections: [['v-new', 'משאל חדש'], ['v-list', 'משאלים']] },
+        { file: 'trends.html', icon: '📈', title: 'מגמות והתקדמות', desc: 'הבטחות מכריעות מול הזמן, מגמת הציון, שבועות אחרונים ומצב התיקים.', sections: [['tr-key', 'הבטחות מכריעות'], ['tr-score', 'מגמת ציון'], ['tr-week', 'שבועות'], ['tr-pf', 'תיקים']] },
+        { file: 'stances.html', icon: '🧭', title: 'העדפות ועמדות', desc: 'מה אני חושב ומעדיף בכל תחום, ואיך זה משתנה.', sections: [['st-sum', 'סיכום'], ['st-list', 'עמדות'], ['st-chg', 'שינויי דעה']] },
         { file: 'tasks.html', icon: '☑️', title: 'משימות', desc: 'כל המשימות, משימות עצמאיות והיסטוריית מה שהושלם.', sections: [['tk-add', 'משימה חדשה'], ['tk-list', 'הרשימה']] },
         { file: 'wish.html', icon: '🎞️', title: 'רשימה צדדית', desc: 'רצונות לזמן הפנוי (סרטים, טיולים, מקומות...), מחוץ לסדר העדיפויות ולציון.', sections: [['w-add', 'הוספה'], ['w-list', 'הרשימות']] },
         { file: 'promises.html', icon: '📜', title: 'הבטחות', desc: 'הבטחות הממשלה לחודש, עדיפויות והתקדמות.', sections: [['promises-add', 'הבטחה חדשה'], ['promises-list', 'רשימת ההבטחות']] },
@@ -37,12 +42,12 @@
     // תפריט מקובץ: כפתורים שנפתחים (קבוצה = כפתור). דף חדש מוסיפים ל-PAGES ולקבוצה המתאימה כאן.
     const GROUPS = [
         { id: 'home', icon: '🏠', title: 'בית', files: ['index.html', 'live.html'] },
-        { id: 'today', icon: '🗓️', title: 'היום והזמן', files: ['schedule.html', 'tasks.html', 'wish.html'] },
+        { id: 'today', icon: '🗓️', title: 'היום והזמן', files: ['schedule.html', 'plan.html', 'tasks.html', 'wish.html'] },
         { id: 'goals', icon: '🎯', title: 'יעדים', files: ['promises.html', 'issues.html', 'operations.html', 'portfolios.html'] },
-        { id: 'gov', icon: '🏛️', title: 'ממשל', files: ['cabinet.html', 'treaties.html', 'people.html', 'ministers.html'] },
-        { id: 'me', icon: '🪪', title: 'אני', files: ['player.html', 'career.html', 'lang.html', 'vocab.html', 'articles.html', 'lab.html', 'quiz.html', 'elements.html', 'central.html'] },
+        { id: 'gov', icon: '🏛️', title: 'ממשל', files: ['cabinet.html', 'treaties.html', 'people.html', 'ministers.html', 'press.html', 'vote.html'] },
+        { id: 'me', icon: '🪪', title: 'אני', files: ['player.html', 'stances.html', 'career.html', 'lang.html', 'vocab.html', 'articles.html', 'lab.html', 'quiz.html', 'elements.html', 'central.html'] },
         { id: 'life', icon: '🧭', title: 'חיים', files: ['money.html', 'trip.html'] },
-        { id: 'score', icon: '📊', title: 'ציון והישגים', files: ['review.html', 'wins.html'] }
+        { id: 'score', icon: '📊', title: 'ציון והישגים', files: ['review.html', 'trends.html', 'wins.html'] }
     ];
     const pg = f => PAGES.find(x => x.file === f);
     const itemHtml = p => `<a href="${p.file}" class="gn-item${p.file === cur ? ' on' : ''}"><span class="gn-ic">${p.icon}</span><span><b>${p.title}</b><small>${p.desc}</small></span></a>`;
@@ -111,11 +116,11 @@
     })();
 
     // אם נטען gov-core.js ישן (מטמון, או קובץ שלא הועלה): מציגים הודעה ברורה במקום דף ריק
-    if (!window.GOV || window.GOV.VERSION !== '0.24.1') { window.addEventListener('DOMContentLoaded', () => { document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:2000;background:#7f1d1d;color:#fff;padding:10px 14px;font:14px Rubik,sans-serif;direction:rtl;text-align:right">⚠️ גרסאות הקבצים לא תואמות (נטען gov-core.js ' + ((window.GOV && window.GOV.VERSION) || 'ישן') + ', נדרש 0.24.1). פתרון: ודא שהעלית את כל הקבצים מה-zip (בעיקר gov-core.js) ל-GitHub, המתן דקה-שתיים, ורענן בלי מטמון (באנדרואיד: הגדרות הדפדפן ← נקה נתוני אתר מטמון בלבד, לא "נתוני אתר" כי זה ימחק את הנתונים!).</div>'); }); }
-    document.write('<script src="gov-vault.js?v=0.24.1"><\/script>');   // כספת המפתחות (נטענת לפני הסנכרון וה-AI)
-    document.write('<script src="gov-sync.js?v=0.24.1"><\/script>');
-    document.write('<script src="gov-ai.js?v=0.24.1"><\/script>');
-    document.write('<script src="gov-review.js?v=0.24.1"><\/script>');    // הערכת ביטול (סוגיות והבטחות)    // שכבת AI משותפת (מפתח Gemini של המשתמש)    // סנכרון לענן: נטען סינכרונית בכל דף, כדי שכל שמירה תופעל אוטומטית
+    if (!window.GOV || window.GOV.VERSION !== '0.29.0') { window.addEventListener('DOMContentLoaded', () => { document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:2000;background:#7f1d1d;color:#fff;padding:10px 14px;font:14px Rubik,sans-serif;direction:rtl;text-align:right">⚠️ גרסאות הקבצים לא תואמות (נטען gov-core.js ' + ((window.GOV && window.GOV.VERSION) || 'ישן') + ', נדרש 0.29.0). פתרון: ודא שהעלית את כל הקבצים מה-zip (בעיקר gov-core.js) ל-GitHub, המתן דקה-שתיים, ורענן בלי מטמון (באנדרואיד: הגדרות הדפדפן ← נקה נתוני אתר מטמון בלבד, לא "נתוני אתר" כי זה ימחק את הנתונים!).</div>'); }); }
+    document.write('<script src="gov-vault.js?v=0.29.0"><\/script>');   // כספת המפתחות (נטענת לפני הסנכרון וה-AI)
+    document.write('<script src="gov-sync.js?v=0.29.0"><\/script>');
+    document.write('<script src="gov-ai.js?v=0.29.0"><\/script>');
+    document.write('<script src="gov-review.js?v=0.29.0"><\/script>');    // הערכת ביטול (סוגיות והבטחות)    // שכבת AI משותפת (מפתח Gemini של המשתמש)    // סנכרון לענן: נטען סינכרונית בכל דף, כדי שכל שמירה תופעל אוטומטית
 
 
     // מכשיר חדש: קישור חיבור (#setup=...) או gov-config.enc.json. מזינים סיסמה: מפענחים, קובעים אותה כסיסמת כניסה, שומרים את הכתובת והמפתח בכספת ומושכים נתונים.

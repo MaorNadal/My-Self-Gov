@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מגמות והתקדמות - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .tr-bar { height: 10px; background: #1b2a45; border-radius: 6px; position: relative; overflow: hidden; } .tr-bar i { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 6px; } .tr-bar u { position: absolute; top: -2px; bottom: -2px; border-right: 2px dashed #e2e8f0; opacity: .7; }
+        .tr-tab { background: #1e293b; border: 1px solid #475569; color: #cbd5e1; border-radius: 999px; padding: 4px 12px; font-size: 12px; cursor: pointer; font-family: inherit; } .tr-tab.on { border-color: #fbbf24; color: #fff; background: #334155; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.29.0"></script>
+    <script src="gov-nav.js?v=0.29.0"></script>
+    <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
+        <h1 class="text-3xl font-black text-white">📈 מגמות והתקדמות</h1>
+        <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">איך ההבטחות המכריעות מתקדמות ביחס לזמן שחלף, לאן הולך הציון לאורך חודשים, ומה קורה בפועל בשבועות האחרונים. הנתונים מחושבים מהמערכת; חודשים שלא נסגרו לא נשמרים בציון, ולכן המגמה מבוססת רק על חודשים סגורים והחודש הנוכחי.</p>
+    </header>
+    <main class="max-w-6xl mx-auto px-4 space-y-5 mt-4">
+        <section id="tr-key" class="g-card"></section>
+        <section id="tr-score" class="g-card"></section>
+        <section id="tr-week" class="g-card"></section>
+        <section id="tr-pf" class="g-card"></section>
+    </main>
+    <script>
+        const G = window.GOV, h = G.esc, $ = id => document.getElementById(id), NOW = G.localDate(), MK = G.monthOf(NOW);
+        let part = 'total';
+        const PARTS = { total: 'ציון כולל', promises: 'הבטחות', daily: 'עקביות יומית', self: 'הערכה עצמית', issues: 'סוגיות ומבצעים', learn: 'יציבות בלימוד', tasks: 'ביצוע משימות', plan: 'עמידה בתכנון' };
+        const SAFE = (f, d) => { try { return f(); } catch (e) { return d; } };
+        const SC = { done: ['בוצעה', '#34d399'], progress: ['בהתקדמות', '#38bdf8'], open: ['טרם התחילה', '#94a3b8'], failed: ['לא בוצעה', '#f87171'], expired: ['פגה תוקף', '#fbbf24'] };
+        const fmtM = m => { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + ' ש׳' + (m % 60 ? ' ' + m % 60 + ' ד׳' : '') : m + ' ד׳'; };
+        const ml = mk => G.monthLabel(mk);
+
+        function renderKey() {
+            const dim = G.daysInMonth(MK), dayN = Number(NOW.slice(8)), frac = dayN / dim, ps = G.promises.all().filter(p => p.month === MK && p.status !== 'dropped').sort((a, b) => b.priority - a.priority || a.text.localeCompare(b.text, 'he'));
+            const key = ps.filter(p => p.priority === 3), rest = ps.filter(p => p.priority !== 3);
+            const row = p => { const S = SC[p.status] || SC.open, pace = p.status === 'done' ? 'ok' : p.status === 'failed' || p.status === 'expired' ? 'x' : p.progress >= frac * 100 - 10 ? 'ok' : p.progress >= frac * 100 - 30 ? 'mid' : 'late', pc = { ok: ['בקצב', '#34d399'], mid: ['מעט מאחור', '#fbbf24'], late: ['מפגר', '#f87171'], x: ['', ''] }[pace], n = G.tasks.forPromise(p.id), nd = n.filter(t => t.done).length;
+                return `<div><div class="flex flex-wrap justify-between gap-2 text-xs"><span class="text-slate-100">${p.priority === 3 ? '⭐ ' : ''}${h(p.text)}</span><span class="text-slate-400"><span style="color:${S[1]}">${S[0]}</span> · ${p.progress}%${n.length ? ' · משימות ' + nd + '/' + n.length : ''}${pc[0] ? ' · <b style="color:' + pc[1] + '">' + pc[0] + '</b>' : ''}</span></div><div class="tr-bar mt-1"><i style="width:${p.progress}%;background:${S[1]}"></i><u style="right:${frac * 100}%" title="כמה מהחודש חלף"></u></div></div>`; };
+            $('tr-key').innerHTML = `<h2 class="font-bold text-white text-sm mb-1">⭐ הבטחות מכריעות והתקדמות מול הזמן</h2><p class="text-[11px] text-slate-500 mb-3">הקו המקווקו = כמה מהחודש חלף (${Math.round(frac * 100)}%). "בקצב" = ההתקדמות לא פחות מ-10 נקודות אחורי הקו. זו הערכה לפי ההתקדמות הנוכחית, לא תחזית.</p>
+                <div class="space-y-3">${key.map(row).join('') || '<p class="text-xs text-slate-500">אין הבטחות מכריעות החודש. סמן הבטחה כ"מכרעת" כדי לראות אותה כאן.</p>'}</div>
+                ${rest.length ? `<details class="mt-4"><summary class="cursor-pointer text-xs text-sky-300">שאר ההבטחות (${rest.length})</summary><div class="space-y-3 mt-3">${rest.map(row).join('')}</div></details>` : ''}`;
+        }
+        function series(n) {   // חודשים סגורים (צילום מצב) והחודש הנוכחי (חי)
+            const out = []; for (let i = n - 1; i >= 0; i--) { const m = G.addMonths(MK, -i), rv = SAFE(() => G.review.get(m), null), sn = rv && rv.snapshot;
+                if (sn) { const o = { mk: m, closed: true, total: sn.total }; (sn.parts || []).forEach(p => { o[p.id] = p.v; }); out.push(o); }
+                else if (m === MK) { const sc = SAFE(() => G.score(m), null); if (sc) { const o = { mk: m, closed: false, total: sc.total }; sc.parts.forEach(p => { o[p.id] = p.v; }); out.push(o); } } }
+            return out;
+        }
+        function renderScore() {
+            const s = series(12), vals = s.map(x => x[part]).filter(v => v != null), W = 560, H = 170, pad = 26;
+            const pts = s.map((x, i) => ({ x: pad + (s.length < 2 ? (W - 2 * pad) / 2 : i / (s.length - 1) * (W - 2 * pad)), y: x[part] == null ? null : H - pad - x[part] / 100 * (H - 2 * pad), v: x[part], mk: x.mk, closed: x.closed })), have = pts.filter(p => p.y != null);
+            const line = have.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' '), avg = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+            const cl = s.filter(x => x.closed && x[part] != null), delta = cl.length >= 2 ? cl[cl.length - 1][part] - cl[0][part] : null;
+            $('tr-score').innerHTML = `<h2 class="font-bold text-white text-sm mb-2">📉 מגמת הציון לאורך חודשים</h2><div class="flex flex-wrap gap-1.5 mb-3">${Object.entries(PARTS).map(([k, l]) => `<button class="tr-tab ${part === k ? 'on' : ''}" onclick="part='${k}';renderScore()">${l}</button>`).join('')}</div>
+                ${have.length ? `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#0b1220;border-radius:12px"><title>מגמת ${PARTS[part]}</title>${[0, 25, 50, 75, 100].map(v => { const y = H - pad - v / 100 * (H - 2 * pad); return `<line x1="${pad}" x2="${W - pad}" y1="${y}" y2="${y}" stroke="#1e293b"/><text x="${pad - 4}" y="${y + 3}" text-anchor="end" font-size="8" fill="#64748b">${v}</text>`; }).join('')}
+                    <path d="${line}" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linejoin="round"/>${have.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="${p.closed ? '#fbbf24' : '#0b1220'}" stroke="#fbbf24" stroke-width="2"><title>${h(ml(p.mk))}: ${p.v}${p.closed ? '' : ' (חודש נוכחי, חי)'}</title></circle><text x="${p.x}" y="${p.y - 8}" text-anchor="middle" font-size="9" fill="#e2e8f0">${p.v}</text>`).join('')}
+                    ${pts.map(p => `<text x="${p.x}" y="${H - 8}" text-anchor="middle" font-size="8" fill="#64748b">${h(ml(p.mk).split(' ')[0])}</text>`).join('')}</svg>
+                    <div class="text-xs text-slate-400 mt-2">${avg !== null ? 'ממוצע: <b class="text-white">' + avg + '</b>' : ''}${delta !== null ? ' · שינוי מהחודש הסגור הראשון לאחרון: <b style="color:' + (delta >= 0 ? '#34d399' : '#f87171') + '">' + (delta > 0 ? '+' : '') + delta + '</b>' : ''} · עיגול מלא = חודש סגור, עיגול ריק = החודש הנוכחי (עדיין משתנה).</div>
+                    ${s.length < 3 ? '<p class="text-[11px] text-amber-300 mt-1">יש פחות מ-3 חודשים עם נתונים, אז זו עדיין לא מגמה אלא נקודות.</p>' : ''}` : `<p class="text-sm text-slate-400">אין עדיין נתוני ${PARTS[part]}. רכיב מופיע רק כשיש מספיק נתונים. חודשים נשמרים בציון רק אחרי "סגירת חודש" בדף הציון.</p>`}`;
+        }
+        function renderWeek() {
+            const ws0 = G.plan.weekStart(NOW), W = [];
+            for (let i = 7; i >= 0; i--) { const ws = G.addDays(ws0, -7 * i), we = G.addDays(ws, 6), done = G.tasks.all().concat(G.tasks.expiredList().filter(t => t.done)).filter((t, j, a) => t.done && t.doneAt >= ws && t.doneAt <= we && a.findIndex(z => z.id === t.id) === j).length, mins = G.timelog.all().filter(x => x.date >= ws && x.date <= we).reduce((a, x) => a + x.mins, 0), c = SAFE(() => G.plan.compare(ws), null);
+                W.push({ ws, done, mins, ad: c ? c.adherence : null }); }
+            const mxD = Math.max(1, ...W.map(w => w.done)), mxM = Math.max(60, ...W.map(w => w.mins));
+            const bars = (key, mx, col, f) => `<div class="flex items-end gap-1.5" style="height:90px">${W.map(w => `<div class="flex-1 flex flex-col items-center justify-end h-full" title="שבוע מ-${w.ws.slice(8)}/${w.ws.slice(5, 7)}: ${f(w[key])}"><span class="text-[9px] text-slate-400">${w[key] === null ? '' : f(w[key])}</span><div style="width:100%;height:${w[key] ? Math.max(3, w[key] / mx * 62) : 2}px;background:${col};border-radius:4px 4px 0 0;opacity:${w.ws === ws0 ? .55 : 1}"></div></div>`).join('')}</div><div class="flex gap-1.5">${W.map(w => `<div class="flex-1 text-center text-[9px] text-slate-600">${w.ws.slice(8)}/${w.ws.slice(5, 7)}</div>`).join('')}</div>`;
+            $('tr-week').innerHTML = `<h2 class="font-bold text-white text-sm mb-1">🗓️ 8 השבועות האחרונים</h2><p class="text-[11px] text-slate-500 mb-3">השבוע הנוכחי מוצג בצבע חלש כי הוא עדיין לא הסתיים.</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4"><div><div class="text-xs font-bold text-emerald-300 mb-1">✅ משימות שבוצעו</div>${bars('done', mxD, '#34d399', v => v)}</div><div><div class="text-xs font-bold text-sky-300 mb-1">⏱️ זמן שנרשם ביומן</div>${bars('mins', mxM, '#38bdf8', fmtM)}</div><div><div class="text-xs font-bold text-amber-300 mb-1">🗺️ עמידה בתכנון (%)</div>${bars('ad', 100, '#fbbf24', v => v + '%')}</div></div>
+                ${W.every(w => w.ad === null) ? '<p class="text-[11px] text-slate-500 mt-2">אין עדיין בלוקים מתוכננים שהסתיימו. הוסף תכנון בדף התכנון השבועי.</p>' : ''}`;
+        }
+        function renderPf() {
+            const f30 = G.addDays(NOW, -30), f60 = G.addDays(NOW, -60), all = G.tasks.all().concat(G.tasks.expiredList().filter(t => t.done)), rows = G.portfolios.all().map(p => {
+                const tk = all.filter((t, j, a) => G.tasks.pids(t).includes(p.id) && a.findIndex(z => z.id === t.id) === j), open = tk.filter(t => !t.done), over = open.filter(t => t.due && t.due < NOW).length, now30 = tk.filter(t => t.done && t.doneAt > f30).length, prev30 = tk.filter(t => t.done && t.doneAt > f60 && t.doneAt <= f30).length, mins = SAFE(() => G.timelog.byPortfolio(f30, NOW)[p.id] || 0, 0);
+                return { p, open: open.length, over, now30, prev30, mins }; }).sort((a, b) => b.over - a.over || b.open - a.open);
+            $('tr-pf').innerHTML = `<h2 class="font-bold text-white text-sm mb-2">🏛️ מצב התיקים</h2><div class="overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400"><tr><th class="text-right py-1">תיק</th><th>פתוחות</th><th>באיחור</th><th>בוצעו ב-30 יום</th><th>לעומת 30 לפניהם</th><th>זמן ב-30 יום</th></tr></thead><tbody>${rows.map(r => { const d = r.now30 - r.prev30; return `<tr class="border-t border-slate-800 text-center"><td class="text-right py-1.5">${r.p.icon} ${h(r.p.name.replace('תיק ', ''))}</td><td>${r.open}</td><td style="color:${r.over ? '#f87171' : '#94a3b8'}">${r.over}</td><td>${r.now30}</td><td style="color:${d > 0 ? '#34d399' : d < 0 ? '#f87171' : '#94a3b8'}">${d > 0 ? '▲ +' + d : d < 0 ? '▼ ' + d : '＝'}</td><td>${fmtM(r.mins)}</td></tr>`; }).join('')}</tbody></table></div>
+                <p class="text-[10px] text-slate-500 mt-2">משימה שייכת לכמה תיקים נספרת בכל אחד מהם. השוואה ל-30 הימים הקודמים אינה תקפה כשהתיק חדש או שהמערכת הותחלה לאחרונה.</p>`;
+        }
+        function render() { renderKey(); renderScore(); renderWeek(); renderPf(); }
+        render();
+    </script>
+</body>
+</html>

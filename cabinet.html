@@ -13,8 +13,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.24.1"></script>
-    <script src="gov-nav.js?v=0.24.1"></script>
+    <script src="gov-core.js?v=0.29.0"></script>
+    <script src="gov-nav.js?v=0.29.0"></script>
 
     <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">🏛️ קבינט הממשלה</h1>
@@ -145,6 +145,12 @@
             $('aiOut').textContent = r.text;
             if (confirm('לשמור את הייעוץ בתיק ההחלטה?')) { G.decisions.addAiNote(d.id, r.text, r.model); render(); }
         }
+        // עמדות והעדפות של התיק כרקע להחלטה (v0.27): כדי להחליט מול מה שכתבת שאתה חושב, או לשים לב שההחלטה סותרת אותו
+        function stancesBlock(d) {
+            const l = d.pid ? G.stances.byPid(d.pid).sort((a, b) => b.strength - a.strength) : [];
+            if (!d.pid) return '<div class="text-[11px] text-slate-500">בחר תיק להחלטה כדי לראות את העמדות וההעדפות שלך בתחום.</div>';
+            return `<details class="rounded-xl border border-violet-500/30 bg-violet-500/5 p-3" ${l.length ? 'open' : ''}><summary class="cursor-pointer text-xs font-bold text-violet-300">🧭 העמדות וההעדפות שלך בתחום הזה (${l.length})</summary>${l.length ? `<div class="space-y-1.5 mt-2">${l.map(x => `<div class="text-xs bg-slate-900/70 border border-slate-700 rounded-lg px-2.5 py-1.5"><div class="flex justify-between gap-2"><b class="text-slate-100">${h(x.topic)}</b><span class="text-slate-500 shrink-0">${h(G.stances.KINDS[x.kind])} · עוצמה ${x.strength}/5${x.hist.length ? ' · שונתה ' + x.hist.length + ' פעמים' : ''}</span></div><div class="text-slate-300 mt-0.5" style="white-space:pre-wrap">${h(x.text)}</div></div>`).join('')}</div><p class="text-[10px] text-slate-500 mt-2">אם אחת האפשרויות סותרת עמדה חזקה, כתוב בנימוק ההכרעה למה. ואם שינית דעה, עדכן אותה בדף <a class="text-amber-400" href="stances.html">העדפות ועמדות</a>.</p>` : '<p class="text-[11px] text-slate-500 mt-2">עוד לא הזנת עמדות לתיק הזה. <a class="text-amber-400" href="stances.html">הוסף בדף העדפות ועמדות ←</a></p>'}</details>`;
+        }
         function renderDetail() {
             const box = $('cabinet-detail'), d = sel && G.decisions.get(sel);
             if (!d) { box.innerHTML = '<div class="g-card text-center text-sm text-slate-400">בחר החלטה מהרשימה, או פתח נושא חדש, כדי לדון בו.</div>'; return; }
@@ -153,6 +159,7 @@
             if (d.status === 'open') {
                 html += `<div class="grid grid-cols-1 md:grid-cols-3 gap-3"><label class="g-lab md:col-span-2">הנושא<input id="dTitle" class="g-inp" maxlength="160" value="${h(d.title)}"></label><label class="g-lab">תיק<select id="dPid" class="g-inp">${pOpts(d.pid)}</select></label>
                     <label class="g-lab md:col-span-3">הרקע<textarea id="dCtx" rows="2" maxlength="800" class="g-inp">${h(d.context)}</textarea></label></div>
+                    ${stancesBlock(d)}
                     <div><h3 class="font-bold text-white text-sm mb-2">🧩 אפשרויות (${d.options.length}/6)</h3><div class="space-y-3">${d.options.map(optionCard).join('') || '<p class="text-xs text-slate-500">עוד אין אפשרויות. החלטה דורשת לפחות שתיים, כולל "לא לעשות כלום" כשזה רלוונטי.</p>'}</div>
                     ${d.options.length < 6 ? `<div class="rounded-xl border border-dashed border-slate-600 p-3 mt-3 space-y-2"><input id="aoText" class="g-inp" style="margin:0" maxlength="200" placeholder="אפשרות חדשה…"><div class="grid grid-cols-1 md:grid-cols-2 gap-2"><input id="aoPros" class="g-inp" style="margin:0" maxlength="300" placeholder="יתרונות (אופציונלי)"><input id="aoCons" class="g-inp" style="margin:0" maxlength="300" placeholder="חסרונות וסיכונים (אופציונלי)"></div><button class="g-btn" onclick="addOption()">➕ הוסף אפשרות</button></div>` : ''}</div>
                     ${d.options.length ? `<div><h3 class="font-bold text-white text-sm mb-2">⚖️ השוואת השפעה</h3>${compareHtml(d)}</div>` : ''}

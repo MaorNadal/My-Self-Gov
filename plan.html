@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>תכנון שבועי - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .pl-day { background: #111c2f; border: 1px solid #334155; border-radius: 14px; padding: 8px; min-height: 90px; } .pl-day.today { border-color: #fbbf24; }
+        .pl-blk { border-radius: 9px; padding: 5px 7px; margin-top: 5px; font-size: 11px; background: #1e293b; border-right: 4px solid #64748b; position: relative; }
+        .pl-blk .x { position: absolute; left: 5px; top: 3px; color: #f87171; cursor: pointer; font-size: 11px; }
+        .pl-bar { height: 10px; background: #1b2a45; border-radius: 6px; position: relative; overflow: hidden; } .pl-bar i { position: absolute; top: 0; bottom: 0; right: 0; border-radius: 6px; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.29.0"></script>
+    <script src="gov-nav.js?v=0.29.0"></script>
+    <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
+        <h1 class="text-3xl font-black text-white">🗺️ תכנון שבועי</h1>
+        <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">קובעים מראש בלוקי זמן לשבוע, יעד שעות לכל תיק, ובסוף השבוע רואים בכנות כמה מהתכנון באמת בוצע לפי יומן הזמן (לוח זמן). בלוקים עתידיים לא נספרים כהחמצה.</p>
+    </header>
+    <main class="max-w-6xl mx-auto px-4 space-y-5 mt-4">
+        <section id="pl-nav" class="g-card"></section>
+        <section id="pl-grid"></section>
+        <section id="pl-add" class="g-card"></section>
+        <section id="pl-cmp" class="g-card space-y-3"></section>
+        <section id="pl-tg" class="g-card"></section>
+    </main>
+    <script>
+        const G = window.GOV, h = G.esc, $ = id => document.getElementById(id), NOW = G.localDate();
+        let ws = G.plan.weekStart(NOW), msg = '';
+        const DAYS = ['שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת', 'ראשון'];
+        const PAL = ['#38bdf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa', '#fb923c', '#2dd4bf', '#f472b6', '#a3e635', '#818cf8', '#94a3b8'];
+        const pList = () => G.portfolios.all(), colorOf = pid => { const i = pList().findIndex(p => p.id === pid); return i < 0 ? '#64748b' : PAL[i % 10]; };
+        const nameOf = pid => { const p = G.portfolios.get(pid); return p ? p.icon + ' ' + p.name : '❔ ללא תיק'; };
+        const fmt = m => { m = Math.round(m); const hh = Math.floor(m / 60), mm = m % 60; return (hh ? hh + ' ש׳' : '') + (mm || !hh ? (hh ? ' ' : '') + mm + ' ד׳' : ''); };
+        const pOpts = s => '<option value="">ללא תיק</option>' + pList().map(p => `<option value="${h(p.id)}"${p.id === s ? ' selected' : ''}>${p.icon} ${h(p.name)}</option>`).join('');
+        const dLab = d => d.slice(8) + '/' + d.slice(5, 7);
+        const STATE = { done: ['✅', '#34d399', 'בוצע (80% ומעלה מהזמן נרשם)'], partial: ['🟡', '#fbbf24', 'בוצע חלקית'], missed: ['❌', '#f87171', 'לא נרשם זמן בבלוק'], future: ['⏳', '#94a3b8', 'עתידי'], '': ['', '#64748b', ''] };
+
+        function renderNav() {
+            $('pl-nav').innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2"><button class="g-btn" onclick="ws=G.addDays(ws,-7);render()">→ שבוע קודם</button><button class="g-btn" onclick="ws=G.plan.weekStart(NOW);render()">השבוע</button><button class="g-btn" onclick="ws=G.addDays(ws,7);render()">שבוע הבא ←</button></div>
+                <div class="font-bold text-white">${dLab(ws)} – ${dLab(G.addDays(ws, 6))}${ws === G.plan.weekStart(NOW) ? ' <span class="text-amber-300 text-xs">(השבוע)</span>' : ''}</div>
+                <button class="g-btn" onclick="copyPrev()" title="מעתיק את בלוקי השבוע הקודם לשבוע הזה, בלי לדרוס">📋 העתק מהשבוע הקודם</button></div>${msg ? `<div class="text-xs text-amber-300 mt-2">${h(msg)}</div>` : ''}`;
+        }
+        function renderGrid() {
+            const c = G.plan.compare(ws);
+            $('pl-grid').innerHTML = `<div class="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-7 gap-2">${DAYS.map((nm, i) => { const d = G.addDays(ws, i), bl = c.blocks.filter(b => b.date === d), tot = bl.reduce((a, b) => a + b.mins, 0);
+                return `<div class="pl-day ${d === NOW ? 'today' : ''}"><div class="flex justify-between text-xs"><b class="text-white">${nm} ${dLab(d)}</b><span class="text-slate-500">${tot ? fmt(tot) : ''}</span></div>${bl.map(b => { const S = STATE[b.state || ''];
+                    return `<div class="pl-blk" style="border-right-color:${colorOf(b.pid)}"><span class="x" onclick="del('${h(b.id)}')" title="מחק">✕</span><div dir="ltr" class="text-slate-400 text-left">${b.start}–${b.end} ${S[0]}</div><div class="text-slate-100">${h(b.text)}</div><div class="text-slate-500">${h(nameOf(b.pid))}${b.state && b.state !== 'future' ? ` · נרשם ${fmt(b.covered || 0)}` : ''}</div></div>`; }).join('') || '<div class="text-[11px] text-slate-600 mt-2">פנוי</div>'}</div>`; }).join('')}</div>`;
+        }
+        function renderAdd() {
+            const ts = G.tasks.all().filter(t => !t.done);
+            $('pl-add').innerHTML = `<div class="text-[11px] font-bold text-slate-300 mb-2">➕ בלוק זמן מתוכנן</div><div class="grid grid-cols-2 md:grid-cols-6 gap-2 items-end">
+                <label class="g-lab">יום<select id="pD" class="g-inp">${DAYS.map((n, i) => `<option value="${G.addDays(ws, i)}"${G.addDays(ws, i) === NOW ? ' selected' : ''}>${n} ${dLab(G.addDays(ws, i))}</option>`).join('')}</select></label>
+                <label class="g-lab">התחלה<input id="pS" type="time" class="g-inp"></label><label class="g-lab">סיום<input id="pE" type="time" class="g-inp"></label>
+                <label class="g-lab col-span-2 md:col-span-2">מה מתוכנן?<input id="pT" class="g-inp" maxlength="140"></label><label class="g-lab">תיק<select id="pP" class="g-inp">${pOpts('')}</select></label>
+                <label class="g-lab md:col-span-4">משימה (אופציונלי, משלים את הטקסט)<select id="pK" class="g-inp"><option value="">—</option>${ts.map(t => `<option value="${h(t.id)}">${h(t.text.slice(0, 60))}</option>`).join('')}</select></label>
+                <label class="g-lab">חזור על זה<select id="pR" class="g-inp"><option value="0">פעם אחת</option><option value="d">כל יום בשבוע</option><option value="w">שבוע הבא גם</option></select></label><button class="g-btn pri" onclick="addBlk()">הוסף</button></div>`;
+        }
+        function renderCmp() {
+            const c = G.plan.compare(ws), rows = c.rows.sort((a, b) => (b.planned + b.actual) - (a.planned + a.actual)), mx = Math.max(60, ...rows.flatMap(r => [r.planned, r.actual, r.target]));
+            const ad = c.adherence;
+            $('pl-cmp').innerHTML = `<h2 class="font-bold text-white text-sm">📊 תכנון מול ביצוע</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-center">${[['מתוכנן', fmt(c.totalPlanned), '#38bdf8'], ['נרשם בפועל', fmt(c.totalActual), '#34d399'], ['יעד שעות', c.totalTarget ? fmt(c.totalTarget) : 'לא הוגדר', '#fbbf24'], ['עמידה בתכנון', ad === null ? 'אין עדיין' : ad + '%', ad === null ? '#94a3b8' : ad >= 70 ? '#34d399' : ad >= 40 ? '#fbbf24' : '#f87171']].map(([l, v, col]) => `<div class="bg-slate-900/70 border border-slate-700 rounded-xl p-2"><div class="text-[10px] text-slate-400">${l}</div><div class="font-black text-lg" style="color:${col}">${v}</div></div>`).join('')}</div>
+                <p class="text-[11px] text-slate-500">עמידה בתכנון = כמה מהדקות של בלוקים שכבר הסתיימו נרשמו בפועל ביומן הזמן (באותו תיק). זה מדד זהיר: אם לא רשמת זמן, זה נחשב כלא בוצע, גם אם עשית.</p>
+                ${rows.length ? `<div class="space-y-2">${rows.map(r => `<div><div class="flex justify-between text-xs"><span>${h(nameOf(r.pid))}</span><span class="text-slate-400">מתוכנן ${fmt(r.planned)} · בפועל ${fmt(r.actual)}${r.target ? ' · יעד ' + fmt(r.target) : ''}</span></div>
+                    <div class="pl-bar mt-1" title="מתוכנן"><i style="width:${r.planned / mx * 100}%;background:${colorOf(r.pid)};opacity:.35"></i></div><div class="pl-bar mt-0.5" title="בפועל"><i style="width:${r.actual / mx * 100}%;background:${colorOf(r.pid)}"></i>${r.target ? `<u style="position:absolute;top:0;bottom:0;right:${r.target / mx * 100}%;border-right:2px dashed #fbbf24"></u>` : ''}</div></div>`).join('')}</div><div class="text-[10px] text-slate-500">פס חיוור: מתוכנן. פס מלא: נרשם בפועל. קו מקווקו צהוב: יעד השעות.</div>` : '<p class="text-sm text-slate-400">אין עדיין תכנון או רישום זמן לשבוע הזה.</p>'}
+                ${c.blocks.some(b => b.state === 'missed') ? `<div class="text-xs text-rose-300">בלוקים שלא בוצעו: ${c.blocks.filter(b => b.state === 'missed').map(b => h(b.text) + ' (' + dLab(b.date) + ')').join(' · ')}</div>` : ''}`;
+        }
+        function renderTg() {
+            const tg = G.plan.targets();
+            $('pl-tg').innerHTML = `<h2 class="font-bold text-white text-sm mb-1">🎯 יעד שעות שבועי לכל תיק</h2><p class="text-[11px] text-slate-500 mb-2">היעד חל על כל שבוע, עד שתשנה אותו. 0 מבטל. אפשר רבעי שעה (0.25).</p>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2">${pList().concat([{ id: '', icon: '❔', name: 'ללא תיק' }]).map(p => `<label class="g-lab">${p.icon} ${h(p.name)}<input type="number" min="0" max="112" step="0.25" class="g-inp" value="${tg[p.id] || ''}" placeholder="0" onchange="setT('${h(p.id)}',this.value)"></label>`).join('')}</div>`;
+        }
+        function addBlk() {
+            const base = { date: $('pD').value, start: $('pS').value, end: $('pE').value, text: $('pT').value.trim(), pid: $('pP').value, taskId: $('pK').value }, tk = G.tasks.get(base.taskId);
+            if (tk && base.text.length < 2) base.text = tk.text.slice(0, 140); if (tk && !base.pid && tk.pid) base.pid = tk.pid;
+            const mode = $('pR').value; let r = G.plan.add(base);
+            if (!r.ok) { msg = r.error; render(); return; }
+            let extra = '';
+            if (mode === 'd') { let n = 0; for (let i = 0; i < 7; i++) { const d = G.addDays(ws, i); if (d !== base.date && G.plan.add(Object.assign({}, base, { date: d })).ok) n++; } extra = ' נוספו עוד ' + n + ' ימים (ימים בהתנגשות דולגו).'; }
+            if (mode === 'w') { const ok = G.plan.add(Object.assign({}, base, { date: G.addDays(base.date, 7) })).ok; extra = ok ? ' נוסף גם בשבוע הבא.' : ' בשבוע הבא יש התנגשות, לא נוסף.'; }
+            msg = 'נוסף.' + extra; render();
+        }
+        function del(id) { G.plan.remove(id); msg = ''; render(); }
+        function setT(pid, v) { const r = G.plan.setTarget(pid, v === '' ? 0 : v); msg = r.ok ? '' : r.error; render(); }
+        function copyPrev() { const r = G.plan.copyWeek(G.addDays(ws, -7), ws); msg = r.ok ? 'הועתקו ' + r.copied + ' בלוקים' + (r.skipped ? ' (' + r.skipped + ' דולגו עקב התנגשות)' : '') + '.' : r.error; render(); }
+        function render() { renderNav(); renderGrid(); renderAdd(); renderCmp(); renderTg(); }
+        render();
+    </script>
+</body>
+</html>

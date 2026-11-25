@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>העדפות ועמדות - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .st-it { background: #111c2f; border: 1px solid #334155; border-radius: 14px; padding: 12px 14px; }
+        .st-dots i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #334155; margin-left: 3px; } .st-dots i.on { background: #fbbf24; }
+        .st-chip { background: #1e293b; border: 1px solid #475569; color: #cbd5e1; border-radius: 999px; padding: 4px 10px; font-size: 11px; cursor: pointer; font-family: inherit; } .st-chip:hover { border-color: #fbbf24; color: #fff; }
+        .st-pre { white-space: pre-wrap; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.29.0"></script>
+    <script src="gov-nav.js?v=0.29.0"></script>
+    <header class="max-w-5xl mx-auto px-4 pt-6 pb-2 text-center">
+        <h1 class="text-3xl font-black text-white">🧭 העדפות ועמדות</h1>
+        <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">מה אתה חושב, מעדיף ומניח בכל תחומי החיים, ואיך זה משתנה עם הזמן. כל שינוי דעה נרשם עם נימוק, כדי שאפשר יהיה לראות אם השתנית באמת או רק שכחת מה חשבת.</p>
+    </header>
+    <main class="max-w-5xl mx-auto px-4 space-y-5 mt-4">
+        <section id="st-sum" class="g-card"></section>
+        <section id="st-add" class="g-card"></section>
+        <section id="st-list" class="space-y-4"></section>
+        <section id="st-chg" class="g-card"></section>
+    </main>
+    <script>
+        const G = window.GOV, h = G.esc, $ = id => document.getElementById(id), S = G.stances, NOW = G.localDate();
+        let fPid = 'all', fKind = 'all', edit = '', open = new Set(), msg = '';
+        const pList = () => G.portfolios.all(), nameOf = pid => { const p = G.portfolios.get(pid); return p ? p.icon + ' ' + p.name : '❔ ללא תיק'; };
+        const pOpts = s => '<option value="">ללא תיק</option>' + pList().map(p => `<option value="${h(p.id)}"${p.id === s ? ' selected' : ''}>${p.icon} ${h(p.name)}</option>`).join('');
+        const kOpts = s => Object.entries(S.KINDS).map(([k, l]) => `<option value="${k}"${k === s ? ' selected' : ''}>${l}</option>`).join('');
+        const dots = n => `<span class="st-dots" title="עוצמה ${n} מתוך 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+        const days = d => Math.round((new Date(NOW + 'T12:00:00Z') - new Date(d + 'T12:00:00Z')) / 864e5);
+        // שאלות פתיחה: רעיונות לנושאים. לחיצה ממלאת את הנושא.
+        const BANK = { finance: [['value', 'כסף: ביטחון או הנאה עכשיו?'], ['pref', 'כמה סיכון אני מוכן לקחת בהשקעות'], ['assume', 'הנחה: הוצאות קטנות וקבועות הן עיקר הבעיה בתקציב']], health: [['pref', 'איזה ספורט אני באמת נהנה ממנו'], ['assume', 'הנחה: שינה חשובה לי יותר מאימון נוסף'], ['value', 'עד כמה בריאות קודמת לקריירה']], education: [['pref', 'איך אני לומד הכי טוב: קריאה, שמיעה או עשייה'], ['assume', 'הנחה: ללמוד כל יום מעט עדיף על הרבה פעם בשבוע'], ['pos', 'האם כדאי ללמוד תואר נוסף']], career: [['value', 'מה חשוב לי יותר בעבודה: שכר, משמעות או גמישות'], ['pos', 'עצמאות או שכיר'], ['assume', 'הנחה: אני עובד טוב יותר ממקום שקט']], society: [['pref', 'כמה זמן חברתי אני צריך בשבוע'], ['value', 'מה אני מצפה מחבר קרוב'], ['pos', 'האם להתרחק מקשר שמעמיס']], foreign: [['pref', 'איפה אני רוצה לטייל בעתיד'], ['pos', 'האם לחיות תקופה בחו״ל'], ['assume', 'הנחה: שפה זרה פותחת לי דלתות']], style: [['pref', 'איך אני רוצה להיראות ביום רגיל'], ['value', 'איכות מול כמות בבגדים'], ['assume', 'הנחה: מראה מטופח משפיע על איך שמתייחסים אליי']], time: [['pref', 'מתי ביום אני הכי מרוכז'], ['assume', 'הנחה: תכנון מראש חוסך לי זמן'], ['value', 'כמה זמן פנוי אני רוצה בלי תוכנית']], mind: [['value', 'מה נותן לי שקט'], ['pref', 'איך אני מעדיף להירגע'], ['pos', 'עמדה על ויתור: מתי נכון לוותר']], home: [['pref', 'איך אני רוצה שהבית ירגיש'], ['pos', 'לגור לבד או עם אחרים'], ['assume', 'הנחה: סדר בבית משפיע על הריכוז שלי']] };
+
+        function renderSum() {
+            const st = S.stats(), st90 = S.stale(90);
+            $('st-sum').innerHTML = `<div class="grid grid-cols-2 md:grid-cols-5 gap-2 text-center">${[['עמדות', st.total, '#38bdf8'], ['תחומים', st.domains + '/' + pList().length, '#34d399'], ['שינויי דעה', st.changes, '#a78bfa'], ['שונו לפחות פעם', st.changed, '#fbbf24'], ['לבדיקה מחדש (90+ ימים)', st.stale, st.stale ? '#f87171' : '#34d399']].map(([l, v, c]) => `<div class="bg-slate-900/70 border border-slate-700 rounded-xl p-2"><div class="text-[10px] text-slate-400">${l}</div><div class="font-black text-lg" style="color:${c}">${v}</div></div>`).join('')}</div>
+                ${st90.length ? `<div class="mt-3 text-xs text-amber-300">⏰ לא נבדקו מחדש זמן רב: ${st90.slice(0, 4).map(x => h(x.topic) + ' (' + days(x.checked) + ' ימים)').join(' · ')}${st90.length > 4 ? ' ועוד ' + (st90.length - 4) : ''}</div>` : ''}
+                <p class="text-[11px] text-slate-500 mt-2">מספר שינויי דעה גבוה אינו טוב או רע בפני עצמו: הוא מראה אם אתה מעדכן או שאתה לא בודק. אפס שינויים לאורך חודשים הוא סימן שכדאי לבדוק מחדש.</p>`;
+        }
+        function renderAdd() {
+            const bank = fPid !== 'all' && BANK[fPid] ? BANK[fPid] : [];
+            $('st-add').innerHTML = `<div class="text-[11px] font-bold text-slate-300 mb-2">➕ עמדה חדשה</div>
+                ${bank.length ? `<div class="flex flex-wrap gap-1.5 mb-2"><span class="text-[11px] text-slate-500">רעיונות לתחום הזה:</span>${bank.map(([k, t]) => `<button class="st-chip" onclick="seed('${k}', this.textContent)">${h(t)}</button>`).join('')}</div>` : '<div class="text-[11px] text-slate-500 mb-2">בחר תחום בסינון למטה כדי לקבל רעיונות לנושאים.</div>'}
+                <div class="grid grid-cols-2 md:grid-cols-6 gap-2 items-end"><label class="g-lab">תחום<select id="aP" class="g-inp">${pOpts(fPid === 'all' ? '' : fPid)}</select></label><label class="g-lab">סוג<select id="aK" class="g-inp">${kOpts('pref')}</select></label>
+                    <label class="g-lab col-span-2 md:col-span-3">נושא<input id="aT" class="g-inp" maxlength="100" placeholder="על מה העמדה?"></label>
+                    <label class="g-lab col-span-2 md:col-span-4">מה העמדה שלך?<textarea id="aX" class="g-inp" rows="2" maxlength="1000"></textarea></label>
+                    <label class="g-lab">עוצמה (1-5)<select id="aS" class="g-inp">${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${n === 3 ? ' selected' : ''}>${n}</option>`).join('')}</select></label><button class="g-btn pri" onclick="addS()">הוסף</button></div>
+                ${msg ? `<div class="text-xs text-amber-300 mt-2">${h(msg)}</div>` : ''}`;
+        }
+        function itemHtml(x) {
+            const isE = edit === x.id, hist = (x.hist || []), op = open.has(x.id), st = days(x.checked);
+            return `<div class="st-it"><div class="flex flex-wrap items-start gap-2"><div class="flex-1 min-w-0"><div class="flex flex-wrap items-center gap-2 text-[11px]"><span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-300">${h(S.KINDS[x.kind])}</span><span class="text-slate-500">${h(nameOf(x.pid))}</span>${dots(x.strength)}${st >= 90 ? `<span class="text-amber-300">⏰ נבדק לפני ${st} ימים</span>` : ''}</div>
+                <div class="font-bold text-white mt-1">${h(x.topic)}</div>${isE ? '' : `<div class="text-sm text-slate-200 st-pre mt-1">${h(x.text)}</div>`}</div>
+                ${isE ? '' : `<div class="flex flex-wrap gap-1.5"><button class="g-btn" onclick="edit='${h(x.id)}';render()">שיניתי דעה</button><button class="g-btn" title="העמדה נשארה כמו שהיא" onclick="conf('${h(x.id)}')">✔ עדיין נכון</button><button class="g-btn" onclick="del('${h(x.id)}')">🗑️</button></div>`}</div>
+                ${isE ? `<div class="mt-2 space-y-2"><label class="g-lab">העמדה המעודכנת<textarea id="eX" class="g-inp" rows="3" maxlength="1000">${h(x.text)}</textarea></label><div class="grid grid-cols-3 gap-2 items-end"><label class="g-lab">עוצמה<select id="eS" class="g-inp">${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${n === x.strength ? ' selected' : ''}>${n}</option>`).join('')}</select></label><label class="g-lab col-span-2">במה ולמה שינית? (חובה)<input id="eW" class="g-inp" maxlength="300"></label></div><div class="flex gap-2"><button class="g-btn pri" onclick="saveE('${h(x.id)}')">שמור שינוי</button><button class="g-btn" onclick="edit='';msg='';render()">ביטול</button></div></div>` : ''}
+                ${hist.length ? `<button class="text-[11px] text-sky-300 mt-2" onclick="tg('${h(x.id)}')">${op ? '▾' : '◂'} כל הגרסאות (${hist.length + 1})</button>${op ? `<div class="mt-1 space-y-1.5">${S.versions(x.id).reverse().map(e => `<div class="text-[11px] bg-slate-900/70 border ${e.current ? 'border-amber-500/50' : 'border-slate-700'} rounded-lg px-2.5 py-1.5"><div class="text-slate-500">גרסה ${e.n}${e.current ? ' (נוכחית)' : ''} · ${h(e.from || '?')}${e.to ? ' עד ' + h(e.to) : ' ואילך'} · עוצמה ${e.strength}${e.why ? ' · שונתה כי: <span class="text-slate-300">' + h(e.why) + '</span>' : ''}</div><div class="text-slate-300 st-pre">${h(e.text)}</div></div>`).join('')}</div>` : ''}` : ''}</div>`;
+        }
+        function renderList() {
+            const f = S.all().filter(x => (fPid === 'all' || x.pid === fPid) && (fKind === 'all' || x.kind === fKind)).sort((a, b) => a.topic.localeCompare(b.topic, 'he'));
+            const pids = Array.from(new Set(f.map(x => x.pid)));
+            $('st-list').innerHTML = `<div class="g-card"><div class="flex flex-wrap gap-1.5 items-center"><span class="text-[11px] text-slate-500">תחום:</span><button class="st-chip" style="${fPid === 'all' ? 'border-color:#fbbf24;color:#fff' : ''}" onclick="fPid='all';render()">הכול</button>${pList().map(p => `<button class="st-chip" style="${fPid === p.id ? 'border-color:#fbbf24;color:#fff' : ''}" onclick="fPid='${h(p.id)}';render()">${p.icon} ${h(p.name.replace('תיק ', ''))}</button>`).join('')}</div>
+                <div class="flex flex-wrap gap-1.5 items-center mt-2"><span class="text-[11px] text-slate-500">סוג:</span><button class="st-chip" style="${fKind === 'all' ? 'border-color:#fbbf24;color:#fff' : ''}" onclick="fKind='all';render()">הכול</button>${Object.entries(S.KINDS).map(([k, l]) => `<button class="st-chip" style="${fKind === k ? 'border-color:#fbbf24;color:#fff' : ''}" onclick="fKind='${k}';render()">${l}</button>`).join('')}</div></div>`
+                + (f.length ? pids.map(pid => `<div><h2 class="font-bold text-white text-sm mb-2">${h(nameOf(pid))}</h2><div class="space-y-2">${f.filter(x => x.pid === pid).map(itemHtml).join('')}</div></div>`).join('') : '<div class="g-card text-center text-sm text-slate-400">אין עדיין עמדות בסינון הזה. הוסף את הראשונה למעלה.</div>');
+        }
+        function renderChg() {
+            const c = S.changes().slice(0, 12);
+            $('st-chg').innerHTML = `<h2 class="font-bold text-white text-sm mb-2">🔄 שינויי הדעה האחרונים</h2>${c.length ? `<div class="space-y-2">${c.map(e => `<div class="text-xs bg-slate-900/70 border border-slate-700 rounded-xl p-2.5"><div class="flex justify-between"><b class="text-white">${h(e.topic)}</b><span class="text-slate-500">${h(e.at)}</span></div><div class="text-rose-300/80 st-pre mt-1">היה: ${h(e.from)}</div><div class="text-emerald-300/90 st-pre">עכשיו: ${h(e.to)}</div><div class="text-slate-400 mt-1">סיבה: ${h(e.why)}</div></div>`).join('')}</div>` : '<p class="text-sm text-slate-400">עדיין לא שינית אף עמדה. כשתלחץ "שיניתי דעה" על עמדה, השינוי יופיע כאן.</p>'}`;
+        }
+        function seed(k, t) { $('aK').value = k; $('aT').value = t; $('aX').focus(); }
+        function addS() { const r = S.add({ pid: $('aP').value, kind: $('aK').value, topic: $('aT').value, text: $('aX').value, strength: $('aS').value }); msg = r.ok ? '' : r.error; render(); }
+        function saveE(id) { const r = S.change(id, { text: $('eX').value, strength: $('eS').value, why: $('eW').value }); if (!r.ok) { msg = r.error; alert(r.error); return; } edit = ''; msg = ''; render(); }
+        function conf(id) { S.confirm(id); render(); }
+        function del(id) { if (confirm('למחוק את העמדה? גם ההיסטוריה שלה תימחק.')) { S.remove(id); render(); } }
+        function tg(id) { open.has(id) ? open.delete(id) : open.add(id); render(); }
+        function render() { renderSum(); renderAdd(); renderList(); renderChg(); }
+        render();
+    </script>
+</body>
+</html>

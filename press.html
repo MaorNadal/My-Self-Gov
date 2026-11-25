@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>עיתונות - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .np { background: #f5efe0; color: #1c1917; border-radius: 10px; padding: 18px; font-family: Georgia, 'Times New Roman', serif; }
+        .np h2 { font-weight: 900; } .np .rule { border-top: 3px double #1c1917; margin: 6px 0 10px; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.29.0"></script>
+    <script src="gov-nav.js?v=0.29.0"></script>
+    <header class="max-w-4xl mx-auto px-4 pt-6 pb-2 text-center">
+        <h1 class="text-3xl font-black text-white">📰 עיתונות</h1>
+        <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">שני דברים: עיתון שבועי שנבנה אך ורק מהנתונים שלך (בלי AI, בלי המצאות), ומסיבת עיתונאים שבה Gemini שואל שאלות, גם מקשות, ואתה עונה. אחר כך הוא בודק את התשובות מול הנתונים.</p>
+    </header>
+    <main class="max-w-4xl mx-auto px-4 space-y-5 mt-4">
+        <section id="pr-paper"></section>
+        <section id="pr-conf" class="g-card"></section>
+        <section id="pr-hist" class="space-y-3"></section>
+    </main>
+    <script>
+        const G = window.GOV, h = G.esc, $ = id => document.getElementById(id);
+        let toDate = G.localDate(), busy = false, msg = '', openId = '';
+        const parseJ = t => { try { const x = String(t || '').replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim(), i = x.indexOf('{'), j = x.lastIndexOf('}'); return JSON.parse(x.slice(i, j + 1)); } catch (e) { return null; } };
+        const TONE = { good: ['#15803d', '▲'], bad: ['#b91c1c', '▼'], neutral: ['#57534e', '■'] };
+        function shift(n) { toDate = G.addDays(toDate, n * 7); if (toDate > G.localDate()) toDate = G.localDate(); renderPaper(); }
+        function renderPaper() {
+            const e = G.press.edition(toDate), lead = e.items[0], rest = e.items.slice(1), name = (G.profile.get().name || 'ממשל אישי');
+            $('pr-paper').innerHTML = `<div class="flex justify-between items-center mb-2"><button class="g-btn" onclick="shift(-1)">▶ שבוע קודם</button><span class="text-xs text-slate-400">${h(e.from)} עד ${h(e.to)}</span><button class="g-btn" onclick="shift(1)" ${e.to >= G.localDate() ? 'disabled' : ''}>שבוע הבא ◀</button></div>
+            <div class="np"><div class="text-center"><div class="text-xs tracking-widest">המהדורה השבועית</div><h2 class="text-4xl">דבר ${h(name)}</h2></div><div class="rule"></div>
+            ${e.empty ? '<p class="text-center text-sm py-6">אין מספיק אירועים בשבוע הזה כדי לכתוב עיתון. זה בפני עצמו נתון: לא נרשם, לא הושלם ולא נפתח כלום.</p>' : `
+            <h2 class="text-2xl mb-1" style="color:${TONE[lead.tone][0]}">${TONE[lead.tone][1]} ${h(lead.h)}</h2><p class="text-sm mb-3">${h(lead.sub)}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${rest.map(x => `<div style="border-top:2px solid ${TONE[x.tone][0]};padding-top:4px"><div class="font-black" style="color:${TONE[x.tone][0]}">${TONE[x.tone][1]} ${h(x.h)}</div><div class="text-xs">${h(x.sub)}</div></div>`).join('')}</div>`}
+            <div class="rule mt-3"></div><p class="text-[10px] text-center">כל הכתבות מחושבות מנתוני המערכת בלבד: משימות, סוגיות, הבטחות, יומן זמן וציון חי.</p></div>`;
+        }
+        function dataBlock() {
+            const e = G.press.edition(G.localDate()), td = G.localDate(), mk = G.monthOf(td), sc = G.score(mk);
+            const P = G.promises.all().filter(p => p.month === mk && p.status !== 'dropped'), I = G.issues.all().filter(i => ['open', 'handling'].includes(i.status));
+            return 'תאריך: ' + td + '\nציון חי: ' + (sc.total == null ? 'אין מספיק נתונים' : sc.total + '/100') + '\n\nכותרות השבוע (מחושבות מהנתונים):\n' + (e.items.map(x => '- ' + x.h + ' ' + x.sub).join('\n') || '(אין)') +
+                '\n\nהבטחות החודש:\n' + (P.map(p => '- ' + p.text + ' [' + p.status + ', ' + p.progress + '%, עדיפות ' + p.priority + ']').join('\n') || '(אין)') + '\n\nסוגיות פתוחות:\n' + (I.map(i => '- ' + i.title).join('\n') || '(אין)');
+        }
+        async function startConf() {
+            if (busy) return; busy = true; msg = ''; renderConf();
+            const r = await window.GOVAI.ask({ title: 'מסיבת עיתונאים', names: [G.profile.get().name], json: true, temperature: 0.7, data: dataBlock(),
+                task: 'אתה צוות עיתונאים שמראיין את ראש הממשלה (המשתמש) על הביצועים שלו. כתוב 5 שאלות בעברית: 3 ענייניות-ידידותיות ו-2 קשות ונוקבות, ושאלות הקשות חייבות להישען על עובדה אמיתית מהנתונים (פיגור, החמצה, סוגיה פתוחה), לא על המצאה. אל תמציא נתונים שלא מופיעים. החזר JSON בלבד: {"items":[{"q":"השאלה","tone":"friendly|hostile"}]}' });
+            busy = false; if (!r.ok) { msg = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderConf(); return; }
+            const j = parseJ(r.text); if (!j || !Array.isArray(j.items)) { msg = '⚠️ ה-AI לא החזיר שאלות תקינות. נסה שוב.'; renderConf(); return; }
+            const a = G.press.conf.add({ items: j.items, model: r.model || '' }); if (!a.ok) { msg = '⚠️ ' + a.error; } else { openId = a.item.id; msg = 'השאלות מוכנות. ענה בכנות, ואז בקש בדיקה.'; } renderAll();
+        }
+        function saveA(id, i, el) { G.press.conf.answer(id, i, el.value); }
+        async function review(id) {
+            const c = G.press.conf.get(id); if (!c || busy) return; if (!c.items.some(x => x.a)) { alert('ענה לפחות על שאלה אחת.'); return; }
+            busy = true; msg = ''; renderAll();
+            const qa = c.items.map((x, i) => i + '. [' + (x.tone === 'hostile' ? 'קשה' : 'ידידותית') + '] ש: ' + x.q + '\n   ת: ' + (x.a || '(לא נענתה)')).join('\n');
+            const r = await window.GOVAI.ask({ title: 'בדיקת תשובות מסיבת עיתונאים', names: [G.profile.get().name], json: true, temperature: 0.2, data: dataBlock() + '\n\nמסיבת העיתונאים:\n' + qa,
+                task: 'בדוק כל תשובה של ראש הממשלה מול נתוני המערכת. לכל תשובה שנענתה החזר: flag = "ok" אם עקבית עם הנתונים, "gap" אם מתחמקת או חסרה, "contradiction" אם סותרת את הנתונים; verdict = משפט אחד עניני; quote = ציטוט מילולי קצר (עד 20 מילים) מתוך תשובת המשתמש עצמו שמייצג אותה (חייב להיות העתק מדויק, אחרת השאר ריק). בסוף summary = 2 משפטים כנים על ההופעה. אל תחנף. החזר JSON בלבד: {"items":[{"i":0,"flag":"ok","verdict":"...","quote":"..."}],"summary":"..."}' });
+            busy = false; if (!r.ok) { msg = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderAll(); return; }
+            const j = parseJ(r.text); if (!j) { msg = '⚠️ ה-AI לא החזיר בדיקה תקינה.'; renderAll(); return; }
+            const a = G.press.conf.applyReview(id, j); msg = a.ok ? 'הבדיקה נשמרה.' + (a.dropped ? ' ' + a.dropped + ' ציטוטים שלא הופיעו בתשובותיך הוסרו.' : '') + ' אלה הערכות מודל, לא עובדות.' : '⚠️ ' + a.error; renderAll();
+        }
+        function delConf(id) { if (confirm('למחוק את המסיבה?')) { G.press.conf.remove(id); if (openId === id) openId = ''; renderAll(); } }
+        function openConf(id) { openId = openId === id ? '' : id; renderAll(); }
+        const FL = { ok: ['✓ עקבי', '#34d399'], gap: ['⚠ התחמקות/חסר', '#fbbf24'], contradiction: ['✗ סותר נתונים', '#fb7185'] };
+        function confBody(c) {
+            return `<div class="space-y-3 mt-2">${c.items.map((x, i) => `<div class="bg-slate-900/70 border border-slate-700 rounded-lg p-2.5"><div class="text-xs ${x.tone === 'hostile' ? 'text-rose-300' : 'text-sky-300'} font-bold">${x.tone === 'hostile' ? '🔥 שאלה קשה' : '🎤 שאלה'}</div><div class="text-sm text-slate-100 mb-1.5">${h(x.q)}</div>
+                <textarea class="g-inp" rows="3" maxlength="1200" placeholder="התשובה שלך..." onchange="saveA('${h(c.id)}',${i},this)">${h(x.a)}</textarea>
+                ${x.flag ? `<div class="text-xs mt-1.5" style="color:${FL[x.flag][1]}"><b>${FL[x.flag][0]}</b> ${h(x.verdict)}</div>` : ''}${x.quote ? `<blockquote class="text-xs text-slate-300 border-r-2 border-amber-400 pr-2 mt-1">"${h(x.quote)}"</blockquote>` : ''}</div>`).join('')}
+                ${c.summary ? `<div class="text-sm text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">📝 ${h(c.summary)}</div>` : ''}
+                <div class="flex flex-wrap gap-2"><button class="g-btn" ${busy ? 'disabled' : ''} onclick="review('${h(c.id)}')">${busy ? '⏳ בודק…' : '🔎 בדוק את התשובות מול הנתונים'}</button><button class="text-rose-400 text-xs mr-auto" onclick="delConf('${h(c.id)}')">מחק</button></div></div>`;
+        }
+        function renderConf() {
+            const key = window.GOVAI && window.GOVAI.hasKey();
+            $('pr-conf').innerHTML = `<h2 class="font-bold text-white text-sm">🎤 מסיבת עיתונאים</h2><p class="text-[11px] text-slate-400 mt-1">Gemini מקבל סיכום נתונים (אתה רואה את הטקסט המדויק לפני השליחה, והשמות מוחלפים בכינויים) וכותב שאלות. ${key ? '' : '<b class="text-amber-300">לא הוגדר מפתח Gemini (בלוח הבקרה).</b>'}</p>
+                <div class="mt-2"><button class="g-btn" ${busy ? 'disabled' : ''} onclick="startConf()">${busy ? '⏳ …' : '🎙️ התחל מסיבת עיתונאים חדשה'}</button></div>${msg ? `<div class="text-xs text-amber-300 mt-2">${h(msg)}</div>` : ''}`;
+        }
+        function renderHist() {
+            const all = G.press.conf.all(); $('pr-hist').innerHTML = all.length ? `<h2 class="font-bold text-white text-sm">🗂️ מסיבות קודמות</h2>` + all.map(c => `<div class="g-card"><button class="w-full text-right flex justify-between text-sm" onclick="openConf('${h(c.id)}')"><span>${h(c.at)} · ${c.items.filter(x => x.a).length}/${c.items.length} נענו${c.items.some(x => x.flag === 'contradiction') ? ' · <span class="text-rose-300">יש סתירה</span>' : ''}</span><span>${openId === c.id ? '▲' : '▼'}</span></button>${openId === c.id ? confBody(c) : ''}</div>`).join('') : '';
+        }
+        function renderAll() { renderPaper(); renderConf(); renderHist(); }
+        window.addEventListener('DOMContentLoaded', renderAll); window.addEventListener('storage', renderAll);
+    </script>
+</body>
+</html>
