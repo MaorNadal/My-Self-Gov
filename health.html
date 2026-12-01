@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>בדיקת בריאות - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-insights.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🩺 בדיקת בריאות</h1>
+        <p class="text-slate-400 text-sm mt-1">מה במערכת נשחק ודורש תחזוקה. ספירה בלבד, בלי ציון.</p></header>
+    <main class="max-w-3xl mx-auto px-4 space-y-3 mt-4"><div id="h-out" class="space-y-3"></div></main>
+    <script>
+        const G = window.GOV, h = G.esc, r = window.GOVINS.health();
+        document.getElementById('h-out').innerHTML = r.items.length ? r.items.map(x => `<div class="g-card" data-k="${h(x.k)}"><div class="text-sm text-slate-100">${h(x.text)}</div><div class="text-xs text-slate-400 mt-1">${x.sample.map(h).join(' • ')}${x.n > 3 ? ' <span>ועוד</span>' : ''}</div><a href="${h(x.href)}" class="text-xs text-sky-300">לדף</a></div>`).join('') + '<p class="text-[11px] text-slate-500">הספים (7, 14, 30 ימים) הם הערכות שלי. פריט ברשימה אינו בהכרח בעיה: הוא רק מסומן כדי שתחליט.</p>'
+            : '<div class="g-card text-center text-sm text-emerald-300">לא נמצא דבר שדורש תחזוקה לפי הבדיקות הקיימות. זה לא אומר שהכול תקין, רק שהמצבים שנבדקים כאן לא קיימים.</div>';
+    </script>
+</body>
+</html>

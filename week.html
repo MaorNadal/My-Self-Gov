@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>סקירה שבועית - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-insights.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🗓️ סקירה שבועית</h1>
+        <p id="w-range" class="text-slate-400 text-sm mt-1"></p></header>
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-4">
+        <section class="g-card" id="w-done"></section><section class="g-card" id="w-stuck"></section><section class="g-card" id="w-attn"></section>
+        <section class="g-card space-y-2"><h2 class="font-bold text-white text-sm">הסקירה שלי</h2>
+            <textarea id="w-wins" rows="2" maxlength="600" placeholder="מה הלך טוב השבוע?" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"></textarea>
+            <textarea id="w-stuckt" rows="2" maxlength="600" placeholder="מה נתקע ולמה?" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"></textarea>
+            <textarea id="w-lesson" rows="2" maxlength="600" placeholder="מה אני לוקח מהשבוע?" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"></textarea>
+            <div class="text-xs text-slate-300">שלוש עדיפויות לשבוע הבא (אפשר פחות):</div>
+            <input class="w-n w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm" maxlength="160"><input class="w-n w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm" maxlength="160"><input class="w-n w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm" maxlength="160">
+            <label class="text-xs text-slate-300 block"><input id="w-mk" type="checkbox"> ליצור מהעדיפויות משימות לשבוע הבא (ליום ראשון)</label>
+            <button id="w-save" class="bg-sky-600 rounded px-4 py-2 text-sm font-bold">שמירת הסקירה</button> <span id="w-msg" class="text-xs text-emerald-300"></span></section>
+        <section class="g-card" id="w-past"></section>
+    </main>
+    <script>
+        const G = window.GOV, I = window.GOVINS, h = G.esc, $ = id => document.getElementById(id), td = G.localDate(), ws = I.week.start(td), we = G.addDays(ws, 6), nxt = G.addDays(ws, 7);
+        $('w-range').textContent = ws + ' עד ' + we;
+        const wk = I.weekly(td), done = G.tasks.all().filter(t => t.done && t.doneAt >= ws && t.doneAt <= we);
+        $('w-done').innerHTML = '<h2 class="font-bold text-white text-sm">1. מה הושלם</h2>' + '<div class="text-xs text-slate-300 mt-1">' + wk.insights.map(i => h(i.text)).join('<br>') + '</div>' + (done.length ? '<ul class="text-xs text-slate-400 mt-2 list-disc pr-4">' + done.slice(0, 10).map(t => '<li>' + h(t.text) + '</li>').join('') + '</ul>' : '');
+        const late = G.tasks.all().filter(t => !t.done && !t.cancelled && !t.expired && t.due && t.due < td);
+        $('w-stuck').innerHTML = '<h2 class="font-bold text-white text-sm">2. מה נתקע</h2>' + (late.length ? late.slice(0, 8).map(t => `<div class="flex justify-between gap-2 text-xs mt-2" data-t="${h(t.id)}"><span class="text-slate-200">${h(t.text)} <span class="text-rose-300">${h(t.due)}</span></span><span class="shrink-0"><button onclick="mv('${h(t.id)}')" class="text-sky-300">לשבוע הבא</button> <button onclick="cl('${h(t.id)}')" class="text-amber-300">סגירה ללא השלמה</button></span></div>`).join('') + (late.length > 8 ? '<div class="text-[11px] text-slate-500 mt-1">ועוד ' + (late.length - 8) + ' במסך המשימות.</div>' : '') : '<div class="text-xs text-slate-500 mt-1">אין משימות באיחור.</div>');
+        function mv(id) { const t = G.tasks.get(id); if (t) { t.due = nxt; G.tasks.save(t); } location.reload(); }
+        function cl(id) { const r = G.tasks.closeNoCompletion(id, 'נסגרה בסקירה שבועית'); if (!r.ok) alert(r.error); location.reload(); }
+        const hl = I.health(); $('w-attn').innerHTML = '<h2 class="font-bold text-white text-sm">3. מה דורש תשומת לב</h2>' + (hl.items.length ? hl.items.slice(0, 4).map(x => `<div class="text-xs text-slate-300 mt-1">${h(x.text)} <a href="${h(x.href)}" class="text-sky-300">לדף</a></div>`).join('') + '<a href="health.html" class="text-xs text-sky-300">לכל בדיקת הבריאות</a>' : '<div class="text-xs text-slate-500 mt-1">אין פריטים.</div>');
+        const cur = I.week.get(ws); $('w-wins').value = cur.wins; $('w-stuckt').value = cur.stuck; $('w-lesson').value = cur.lesson; document.querySelectorAll('.w-n').forEach((e, i) => { e.value = cur.next[i] || ''; });
+        $('w-save').onclick = () => { const next = [...document.querySelectorAll('.w-n')].map(e => e.value); const ok = I.week.save(ws, { wins: $('w-wins').value, stuck: $('w-stuckt').value, lesson: $('w-lesson').value, next });
+            let made = 0; if (ok && $('w-mk').checked) I.week.get(ws).next.forEach(t => { if (!G.tasks.all().some(x => x.text === t && x.due === nxt)) { if (G.tasks.save({ text: t, due: nxt })) made++; } });
+            $('w-msg').textContent = ok ? 'נשמר' + (made ? ' (' + made + ' משימות נוצרו)' : '') : 'השמירה נכשלה.'; renderPast(); };
+        function renderPast() { const l = I.week.list().filter(x => x.ws !== ws).slice(0, 6); $('w-past').innerHTML = '<h2 class="font-bold text-white text-sm">סקירות קודמות</h2>' + (l.length ? l.map(x => `<div class="text-xs text-slate-300 mt-2"><b>${h(x.ws)}</b>${x.lesson ? ': ' + h(x.lesson) : ''}</div>`).join('') : '<div class="text-xs text-slate-500 mt-1">אין עדיין.</div>'); }
+        renderPast();
+    </script>
+</body>
+</html>

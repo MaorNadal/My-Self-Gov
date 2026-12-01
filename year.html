@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שנת ממשל - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-ai.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">📅 שנת ממשל</h1>
+        <p class="text-slate-400 text-sm mt-1">סיכום שנתי מהנתונים שנרשמו, מחושב בקוד.</p>
+        <select id="y-sel" class="mt-2 bg-slate-900 border border-slate-600 rounded px-3 py-1 text-sm noprint"></select> <button onclick="window.print()" class="text-xs text-sky-300 noprint">הדפסה</button></header>
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-4"><div id="y-out" class="space-y-4"></div></main>
+    <script>
+        const G = window.GOV, h = G.esc, $ = id => document.getElementById(id);
+        const inY = (d, y) => typeof d === 'string' && d.slice(0, 4) === String(y);
+        function build(y) {
+            const hs = G.history().filter(x => x.mk.slice(0, 4) === String(y)).sort((a, b) => a.mk.localeCompare(b.mk)), sc = hs.filter(x => x.score != null);
+            const tasks = G.tasks.all().filter(t => t.done && inY(t.doneAt, y)).length, decs = G.decisions.all().filter(d => d.status === 'decided' && inY(d.decidedAt, y)), wins = G.wins.all().filter(w => inY(w.date, y));
+            const mins = G.timelog.all().filter(x => inY(x.date, y)).reduce((a, x) => a + x.mins, 0), cs = G.council.sessions().filter(s => inY(s.date, y)), closed = cs.filter(s => s.followed && s.outcome);
+            const hab = G.habits.all().map(x => ({ name: x.name, n: x.days.filter(d => inY(d, y)).length })).filter(x => x.n).sort((a, b) => b.n - a.n);
+            const best = sc.length ? sc.reduce((a, b) => b.score > a.score ? b : a) : null, worst = sc.length ? sc.reduce((a, b) => b.score < a.score ? b : a) : null, avg = sc.length ? Math.round(sc.reduce((a, x) => a + x.score, 0) / sc.length) : null;
+            return { y, hs, sc, tasks, decs, wins, mins, cs, closed, hab, best, worst, avg, promDone: hs.reduce((a, x) => a + x.done, 0), promTotal: hs.reduce((a, x) => a + x.total, 0) };
+        }
+        const card = (t, b) => `<div class="g-card"><h2 class="font-bold text-white text-sm mb-2">${t}</h2>${b}</div>`;
+        function render() {
+            const y = Number($('y-sel').value), r = build(y), none = !r.hs.length && !r.tasks && !r.decs.length && !r.wins.length && !r.mins && !r.cs.length && !r.hab.length;
+            if (none) { $('y-out').innerHTML = '<div class="g-card text-slate-400 text-sm text-center">אין נתונים לשנה הזו.</div>'; return; }
+            const bars = r.hs.map(x => `<div class="flex items-center gap-2 text-xs"><span class="w-16 text-slate-400">${h(x.mk)}</span><div class="flex-1 bg-slate-800 rounded h-3"><div class="h-3 rounded ${x.score == null ? '' : 'bg-sky-500'}" style="width:${x.score == null ? 0 : x.score}%"></div></div><span class="w-10 text-end">${x.score == null ? '-' : x.score}</span></div>`).join('');
+            let o = card('ציון חודשי', r.hs.length ? bars + `<p class="text-xs text-slate-400 mt-2">${r.sc.length} חודשים עם ציון מתוך ${r.hs.length}${r.avg != null ? '. ממוצע ' + r.avg + (r.best && r.sc.length > 1 ? '. הגבוה: ' + r.best.mk + ' (' + r.best.score + '). הנמוך: ' + r.worst.mk + ' (' + r.worst.score + ')' : '') : ''}.</p>${r.sc.length < 3 ? '<p class="text-xs text-amber-300">פחות משלושה חודשים עם ציון: אין כאן מגמה, רק נקודות.</p>' : ''}` : '<p class="text-xs text-slate-500">אין חודשי ממשל רשומים.</p>');
+            o += card('מה נעשה', `<ul class="text-sm space-y-1"><li>הבטחות שהושלמו: ${r.promDone} מתוך ${r.promTotal}</li><li>משימות שהושלמו: ${r.tasks}</li><li>זמן מתועד: ${Math.round(r.mins / 6) / 10} שעות</li><li>הישגים שנרשמו: ${r.wins.length}</li></ul>`);
+            o += card('החלטות ומועצה', `<ul class="text-sm space-y-1"><li>החלטות שהוכרעו בקבינט: ${r.decs.length}</li><li>מושבי מועצה: ${r.cs.length}, מהם סגורים עם תוצאה: ${r.closed.length}</li>${r.closed.length >= 5 ? `<li>תוצאה טובה: ${r.closed.filter(s => s.outcome === 'good').length}, רעה: ${r.closed.filter(s => s.outcome === 'bad').length}</li>` : ''}</ul>${r.closed.length && r.closed.length < 5 ? '<p class="text-xs text-slate-500 mt-1">מעט מדי החלטות סגורות כדי לסכם תוצאות.</p>' : ''}`);
+            o += card('הרגלים', r.hab.length ? '<ul class="text-sm space-y-1">' + r.hab.map(x => `<li>${h(x.name)}: ${x.n === 1 ? 'יום אחד מסומן' : x.n + ' ימים מסומנים'}</li>`).join('') + '</ul>' : '<p class="text-xs text-slate-500">לא סומנו הרגלים בשנה הזו.</p>');
+            o += '<p class="text-[11px] text-slate-500">הסיכום מבוסס רק על מה שנרשם במערכת. חודש בלי רישום נראה כאפס, לא כלא-ידוע. ציונים הם נוסחה שלי ולא מדד אובייקטיבי.</p>';
+            o += '<div class="g-card noprint"><button id="y-ai" class="bg-violet-700 rounded px-3 py-1 text-xs font-bold">סיכום במילים (AI)</button><p class="text-[11px] text-slate-500 mt-1">נשלחים רק המספרים שלמעלה ושמות ההרגלים, באנונימיזציה ובהסכמתך. התוצאה היא הערכה של מודל, לא נשמרת ואינה משפיעה על הציון.</p><div id="y-ai-out" class="text-sm text-slate-200 mt-2 whitespace-pre-wrap"></div></div>';
+            $('y-out').innerHTML = o; $('y-ai').onclick = () => narrate(r);
+        }
+        async function narrate(r) {
+            const out = $('y-ai-out'); if (!window.GOVAI || !GOVAI.hasKey()) { out.textContent = 'לא הוגדר מפתח Gemini. הגדר אותו פעם אחת בלוח הבקרה.'; return; }
+            const data = ['שנה: ' + r.y, 'חודשי ממשל: ' + r.hs.length + ', עם ציון: ' + r.sc.length + (r.avg != null ? ', ממוצע ' + r.avg : ''), 'הבטחות שהושלמו: ' + r.promDone + ' מתוך ' + r.promTotal, 'משימות שהושלמו: ' + r.tasks, 'שעות מתועדות: ' + Math.round(r.mins / 6) / 10, 'הישגים: ' + r.wins.length, 'החלטות קבינט: ' + r.decs.length, 'מושבי מועצה: ' + r.cs.length + ', סגורים: ' + r.closed.length, 'הרגלים: ' + (r.hab.map(x => x.name + ' ' + x.n + ' ימים').join('; ') || 'אין')].join('\n');
+            out.textContent = 'ממתין לאישור…';
+            const res = await GOVAI.ask({ title: 'סיכום שנת ממשל ' + r.y, names: [G.profile.get().name], data, task: 'כתוב סיכום של עד 120 מילים בעברית על השנה, רק על סמך המספרים שניתנו. אל תמציא עובדות, סיבות או המלצות שלא נובעות מהם. אם הנתונים דלים (מעט חודשים או רישום חלקי), אמור זאת במפורש במקום להסיק מגמה.' });
+            out.textContent = res.ok ? res.text + '\n\n(הערכה של מודל)' : (res.cancelled ? 'בוטל.' : '⚠️ ' + res.error);
+        }
+        const cur = new Date().getFullYear(); $('y-sel').innerHTML = [cur, cur - 1, cur - 2].map(y => `<option>${y}</option>`).join(''); $('y-sel').onchange = render; render();
+    </script>
+</body>
+</html>

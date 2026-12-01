@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>יעדים מספריים - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-track.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">📈 יעדים מספריים</h1>
+        <p class="text-slate-400 text-sm mt-1">משקל, חיסכון, שעות למידה: מספר פתיחה, מספר יעד, מדידות.</p></header>
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-4">
+        <form id="g-form" class="g-card flex flex-wrap gap-2 text-sm"><input id="g-name" maxlength="80" placeholder="שם היעד" class="flex-1 min-w-[8rem] bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"><input id="g-unit" maxlength="16" placeholder="יחידה (ק״ג, ₪)" class="w-28 bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"><input id="g-start" type="number" step="any" placeholder="פתיחה" class="w-24 bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"><input id="g-target" type="number" step="any" placeholder="יעד" class="w-24 bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"><label class="text-xs text-slate-300">עד תאריך <input id="g-date" type="date" class="bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"></label><button class="bg-sky-600 rounded px-4 py-2 font-bold">הוספה</button><p id="g-err" class="w-full text-xs text-red-400"></p></form>
+        <div id="g-list" class="space-y-3"></div>
+        <p class="text-[11px] text-slate-500">הערכת הקצב מניחה התקדמות שווה בכל יום, מצריכה 3 מדידות ושבוע לפחות, ולא תמיד מתאימה (משקל, למשל, אינו יורד בקו ישר). זו הערכה ולא פסיקה.</p>
+    </main>
+    <script>
+        const G = window.GOV, T = window.GOVTRACK.goals, $ = id => document.getElementById(id), h = G.esc;
+        $('g-form').onsubmit = e => { e.preventDefault(); const r = T.add({ name: $('g-name').value, unit: $('g-unit').value, start: $('g-start').value, target: $('g-target').value, targetDate: $('g-date').value }); $('g-err').textContent = r.ok ? '' : r.error; if (r.ok) e.target.reset(); render(); };
+        function ent(id) { const r = T.entry(id, $('d-' + id).value, $('v-' + id).value); if (!r.ok) alert(r.error); render(); }
+        function del(id) { if (confirm('למחוק את היעד?')) { T.remove(id); render(); } }
+        const ST = { none: 'אין מדידות', unknown: 'אין מספיק נתונים להערכת קצב', reached: 'הושג', ahead: 'מקדים את הקצב הליניארי', on: 'בקצב הליניארי', behind: 'מפגר אחרי הקצב הליניארי', late: 'תאריך היעד עבר' };
+        function render() {
+            $('g-list').innerHTML = T.all().map(g => { const s = T.status(g), w = s.pct == null ? 0 : Math.max(0, Math.min(100, s.pct)), u = h(g.unit);
+                return `<div class="g-card" data-g="${h(g.id)}"><div class="flex justify-between"><h2 class="font-bold text-white text-sm">${h(g.name)}</h2><button onclick="del('${g.id}')" class="text-xs text-red-400">מחיקה</button></div><div class="text-xs text-slate-400 mt-1">${g.start} ${u} ← ${g.target} ${u}${g.targetDate ? ' עד ' + h(g.targetDate) : ''}${s.last ? ' • עכשיו ' + s.last.value + ' ' + u + ' (' + h(s.last.date) + ')' : ''}</div><div class="bg-slate-800 rounded h-3 mt-2"><div class="h-3 rounded bg-sky-500" style="width:${w}%"></div></div><div class="text-xs text-slate-300 mt-1">${s.pct == null ? '' : s.pct + '%'}${s.expected != null ? ' (ציפייה ליניארית ' + s.expected + '%)' : ''} ${ST[s.state]}</div><div class="flex gap-2 mt-2 text-xs"><input id="d-${g.id}" type="date" max="${G.localDate()}" value="${G.localDate()}" class="bg-slate-900 border border-slate-600 rounded px-2"><input id="v-${g.id}" type="number" step="any" placeholder="מדידה" class="w-24 bg-slate-900 border border-slate-600 rounded px-2"><button onclick="ent('${g.id}')" class="text-sky-300">רישום</button></div></div>`; }).join('') || '<div class="g-card text-slate-400 text-sm text-center">אין יעדים עדיין.</div>';
+        }
+        render();
+    </script>
+</body>
+</html>

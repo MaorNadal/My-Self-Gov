@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>תובנות - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } body { background: #fff; color: #000; } .g-card { background: #fff !important; color: #000 !important; border: 1px solid #999 !important; break-inside: avoid; } .text-slate-400, .text-slate-500, .text-slate-300 { color: #333 !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-insights.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center">
+        <h1 class="text-3xl font-black text-white">📖 ספר הממשלה החודשי</h1>
+        <p class="text-slate-400 text-sm mt-1">סיכום חודש להדפסה או לשמירה כ-PDF: הציון, ההבטחות, ההישגים וההערכה העצמית. נבנה רק מהנתונים שרשמת.</p>
+        <div class="noprint mt-3 flex gap-2 justify-center"><select id="bk-m" class="g-inp" style="width:auto" onchange="render()"></select><button class="g-btn" onclick="window.print()">🖨️ הדפס / שמור כ-PDF</button></div>
+    </header>
+    <main id="bk" class="max-w-3xl mx-auto px-4 space-y-4 mt-4"></main>
+    <script>
+        const G = window.GOV, h = G.esc, $ = id => document.getElementById(id);
+        const NM = { promises: 'ביצוע הבטחות', daily: 'עקביות יומית', self: 'הערכה עצמית', issues: 'סוגיות ומבצעים', learn: 'יציבות בלימוד', tasks: 'ביצוע משימות', plan: 'עמידה בתכנון' };
+        function init() { const cur = G.monthOf(G.localDate()), ms = Array.from(new Set(G.review.closedMonths().concat([cur]))).sort().reverse(); $('bk-m').innerHTML = ms.map(m => `<option value="${m}">${h(G.monthLabel(m))}${G.review.isClosed(m) ? '' : ' (טרם נסגר)'}</option>`).join(''); render(); }
+        function render() {
+            const mk = $('bk-m').value, rv = G.review.get(mk), sc = rv.snapshot || G.score(mk), ps = G.promises.all().filter(p => p.month === mk), act = ps.filter(p => p.status !== 'dropped');
+            const tk = G.tasks.all().filter(t => t.done && t.doneAt && t.doneAt.slice(0, 7) === mk), wn = G.wins.all().filter(w => w.date.slice(0, 7) === mk), is = G.issues.all().filter(i => i.resolvedAt && i.resolvedAt.slice(0, 7) === mk);
+            const total = sc.total, parts = sc.parts || [];
+            $('bk').innerHTML = `<div class="g-card text-center"><div class="text-xs text-slate-400">${h(G.monthLabel(mk))}${rv.closed ? ' · נסגר ' + h(rv.closedAt) : ' · טרם נסגר, ציון חי'}</div><div class="text-6xl font-black text-white">${total == null ? '-' : total}</div><div class="text-xs text-slate-400">${total == null ? 'אין מספיק נתונים לציון' : 'ציון הממשלה מתוך 100'}</div></div>`
+                + (parts.filter(p => p.v != null).length ? `<div class="g-card"><h2 class="font-bold text-white text-sm">מרכיבי הציון</h2><table class="w-full text-xs mt-2">${parts.filter(p => p.v != null).map(p => `<tr class="border-t border-slate-800"><td class="py-1">${h(NM[p.id] || p.id)}</td><td class="text-center">${Math.round(p.v)}</td><td class="text-center text-slate-500">משקל ${p.w}%</td></tr>`).join('')}</table></div>` : '')
+                + `<div class="g-card"><h2 class="font-bold text-white text-sm">הבטחות (${act.filter(p => p.status === 'done').length} מתוך ${act.length} בוצעו${ps.length - act.length ? ', ' + (ps.length - act.length) + ' בוטלו' : ''})</h2>${ps.map(p => `<div class="text-sm mt-2 flex gap-2"><span class="flex-1">${h(p.text)}</span><span class="text-xs text-slate-400">${p.status === 'dropped' ? 'בוטלה' : (G.STATUS[p.status] ? h(G.STATUS[p.status].l) : '')} ${p.status === 'dropped' ? '' : p.progress + '%'}</span></div>`).join('') || '<div class="text-xs text-slate-500 mt-2">לא הוגדרו הבטחות בחודש הזה.</div>'}</div>`
+                + `<div class="g-card"><h2 class="font-bold text-white text-sm">במספרים</h2><div class="text-sm mt-2">משימות שבוצעו: ${tk.length} · סוגיות שנסגרו: ${is.length} · הישגים: ${wn.length}</div>${wn.map(w => `<div class="text-xs text-slate-300 mt-1">🏆 ${h(w.text)}</div>`).join('')}</div>`
+                + `<div class="g-card"><h2 class="font-bold text-white text-sm">הערכה עצמית</h2>${rv.selfScore == null && !rv.well && !rv.bad && !rv.lessons ? '<div class="text-xs text-slate-500 mt-2">לא נרשמה הערכה עצמית.</div>' : `<div class="text-sm mt-2">ציון עצמי: ${rv.selfScore == null ? '-' : rv.selfScore}</div>${rv.well ? `<div class="text-xs mt-1"><b>מה עבד:</b> ${h(rv.well)}</div>` : ''}${rv.bad ? `<div class="text-xs mt-1"><b>מה לא עבד:</b> ${h(rv.bad)}</div>` : ''}${rv.lessons ? `<div class="text-xs mt-1"><b>מה משנים:</b> ${h(rv.lessons)}</div>` : ''}`}</div>`;
+        }
+        init();
+    </script>
+</body>
+</html>

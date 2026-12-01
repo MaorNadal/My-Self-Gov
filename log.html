@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>יומן יומי - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-track.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🌡️ יומן יומי</h1>
+        <p class="text-slate-400 text-sm mt-1">מצב רוח, אנרגיה ושינה. 10 שניות ביום. דיווח עצמי.</p></header>
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-4">
+        <form id="l-form" class="g-card space-y-2"><div class="flex flex-wrap gap-2 items-center text-sm"><input id="l-date" type="date" class="bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"><label>מצב רוח <select id="l-mood" class="bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"><option value="">-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label>אנרגיה <select id="l-energy" class="bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"><option value="">-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label><label>שעות שינה הלילה <input id="l-sleep" type="number" min="0" max="16" step="0.5" class="w-20 bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"></label><button class="bg-sky-600 rounded px-4 py-2 font-bold">שמירה</button></div><p id="l-msg" class="text-xs"></p><p class="text-[11px] text-slate-500">1 הכי נמוך, 5 הכי גבוה. אפשר למלא רק חלק מהשדות.</p></form>
+        <section id="l-avg" class="g-card text-sm"></section><section id="l-corr" class="g-card"></section>
+    </main>
+    <script>
+        const G = window.GOV, T = window.GOVTRACK.log, $ = id => document.getElementById(id), h = G.esc;
+        function fill() { const d = T.get($('l-date').value) || {}; $('l-mood').value = d.mood == null ? '' : d.mood; $('l-energy').value = d.energy == null ? '' : d.energy; $('l-sleep').value = d.sleep == null ? '' : d.sleep; }
+        $('l-date').value = G.localDate(); $('l-date').max = G.localDate(); $('l-date').onchange = fill;
+        $('l-form').onsubmit = e => { e.preventDefault(); const r = T.set($('l-date').value, { mood: $('l-mood').value, energy: $('l-energy').value, sleep: $('l-sleep').value }); $('l-msg').className = 'text-xs ' + (r.ok ? 'text-emerald-300' : 'text-red-400'); $('l-msg').textContent = r.ok ? 'נשמר' : r.error; render(); };
+        const NAMES = { mood: 'מצב רוח', energy: 'אנרגיה', sleep: 'שעות שינה' };
+        function render() {
+            const a7 = T.avg(7), a30 = T.avg(30), f = (a, k) => a[k] ? a[k].avg + ' (' + a[k].n + ' ימים)' : 'אין נתונים';
+            $('l-avg').innerHTML = '<h2 class="font-bold text-white text-sm mb-2">ממוצעים</h2>' + ['mood', 'energy', 'sleep'].map(k => `<div class="text-xs text-slate-300">${NAMES[k]}: 7 ימים ${f(a7, k)} • 30 ימים ${f(a30, k)}</div>`).join('');
+            $('l-corr').innerHTML = '<h2 class="font-bold text-white text-sm mb-2">קשרים בין המדדים</h2>' + T.corr().map(c => `<div class="text-xs mt-1 ${c.enough ? 'text-slate-200' : 'text-slate-500'}">${c.label}: ` + (c.enough ? c.text + ' (r=' + c.r + ', ' + c.n + ' ימים)' : 'אין מספיק נתונים (' + c.n + ' מתוך ' + T.MIN_CORR + ')') + '</div>').join('') + '<p class="text-[11px] text-slate-500 mt-2">קשר אינו סיבה. אלה דיווחים עצמיים, ומדגם של חודש הוא עדיין רועש. עדיף לא לקבל החלטות מחיים על סמך מספר אחד.</p>';
+            fill();
+        }
+        render();
+    </script>
+</body>
+</html>

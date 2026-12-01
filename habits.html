@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>הרגלים - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🔁 הרגלים</h1>
+        <p class="text-slate-400 text-sm mt-1">סימון יומי פשוט. המערכת סופרת, לא שופטת.</p></header>
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-4">
+        <div class="g-card text-xs text-slate-300">ההרגל נחשב "יציב" כשעברו לפחות 66 ימים מההתחלה ובהם סומנו לפחות 80% מהימים. 66 הוא החציון במחקר אחד על היווצרות הרגלים, והטווח בין אנשים והרגלים רחב מאוד (בערך 18 עד 254 ימים). הסף כאן הוא קביעה שרירותית שלי, לא עובדה מדעית.</div>
+        <form id="h-form" class="g-card flex flex-wrap gap-2">
+            <input id="h-name" maxlength="80" placeholder="הרגל חדש (לפחות 3 תווים)" class="flex-1 min-w-[10rem] bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm">
+            <select id="h-pid" class="bg-slate-900 border border-slate-600 rounded px-2 py-2 text-sm"></select>
+            <button class="bg-sky-600 hover:bg-sky-500 rounded px-4 py-2 text-sm font-bold">הוספה</button>
+            <p id="h-err" class="w-full text-xs text-red-400"></p>
+        </form>
+        <section id="h-list" class="space-y-3"></section>
+    </main>
+    <script>
+        const G = window.GOV, h = G.esc, $ = id => document.getElementById(id), td = G.localDate();
+        function fill() { $('h-pid').innerHTML = '<option value="">ללא תיק</option>' + G.portfolios.all().map(p => `<option value="${h(p.id)}">${h(p.name)}</option>`).join(''); }
+        $('h-form').onsubmit = e => { e.preventDefault(); const r = G.habits.add($('h-name').value, $('h-pid').value); $('h-err').textContent = r.ok ? '' : r.error; if (r.ok) $('h-name').value = ''; render(); };
+        function tog(id, d) { G.habits.toggle(id, d); render(); }
+        function pause(id, v) { G.habits.setPaused(id, v); render(); }
+        function del(id) { if (confirm('למחוק את ההרגל והיסטוריית הסימונים שלו?')) { G.habits.remove(id); render(); } }
+        function render() {
+            const l = G.habits.all(), last7 = [6,5,4,3,2,1,0].map(i => G.addDays(td, -i));
+            $('h-list').innerHTML = l.length ? l.map(x => { const s = G.habits.stats(x, td);
+                const dots = last7.map(d => `<button onclick="tog('${x.id}','${d}')" title="${d}" class="w-8 h-8 rounded-full text-xs ${x.days.includes(d) ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-slate-400'}">${Number(d.slice(8))}</button>`).join('');
+                return `<div class="g-card" data-h="${h(x.id)}"><div class="flex justify-between items-start gap-2"><h2 class="font-bold text-white">${h(x.name)}${x.paused ? ' <span class="text-xs text-amber-300">(מושהה)</span>' : ''}${s.stable ? ' <span class="text-xs text-emerald-300">✓ יציב</span>' : ''}</h2>
+                    <div class="text-xs flex gap-3"><button onclick="pause('${x.id}',${!x.paused})" class="text-sky-300">${x.paused ? 'חידוש' : 'השהיה'}</button><button onclick="del('${x.id}')" class="text-red-400">מחיקה</button></div></div>
+                    <div class="flex gap-1 mt-3 justify-center">${dots}</div>
+                    <p class="text-xs text-slate-400 mt-3">רצף: ${s.streak} • שיא: ${s.best} • סה"כ: ${s.total} • גיל: ${s.age} ימים<br>7 ימים: ${s.rate7}% • 30 ימים: ${s.rate30}% • 66 ימים: ${s.rate66}%</p></div>`; }).join('') : '<div class="g-card text-slate-400 text-sm text-center">אין הרגלים עדיין. כדאי להתחיל בהרגל אחד קטן.</div>';
+        }
+        fill(); render();
+    </script>
+</body>
+</html>

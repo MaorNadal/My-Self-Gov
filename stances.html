@@ -17,8 +17,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.29.0"></script>
-    <script src="gov-nav.js?v=0.29.0"></script>
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
     <header class="max-w-5xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">🧭 העדפות ועמדות</h1>
         <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">מה אתה חושב, מעדיף ומניח בכל תחומי החיים, ואיך זה משתנה עם הזמן. כל שינוי דעה נרשם עם נימוק, כדי שאפשר יהיה לראות אם השתנית באמת או רק שכחת מה חשבת.</p>
@@ -28,6 +28,7 @@
         <section id="st-add" class="g-card"></section>
         <section id="st-list" class="space-y-4"></section>
         <section id="st-chg" class="g-card"></section>
+        <section id="st-chk" class="space-y-3"></section>
     </main>
     <script>
         const G = window.GOV, h = G.esc, $ = id => document.getElementById(id), S = G.stances, NOW = G.localDate();
@@ -81,7 +82,31 @@
         function conf(id) { S.confirm(id); render(); }
         function del(id) { if (confirm('למחוק את העמדה? גם ההיסטוריה שלה תימחק.')) { S.remove(id); render(); } }
         function tg(id) { open.has(id) ? open.delete(id) : open.add(id); render(); }
-        function render() { renderSum(); renderAdd(); renderList(); renderChg(); }
+
+        // ---------- בדיקת סתירות עם AI: הצעות בלבד, המשתמש מכריע ----------
+        let chkBusy = false, chkMsg = '';
+        const parseJ = t => { try { const x = String(t || '').replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim(), i = x.indexOf('{'), j = x.lastIndexOf('}'); return JSON.parse(x.slice(i, j + 1)); } catch (e) { return null; } };
+        async function runCheck() {
+            const inp = S.checks.input(); if (inp.n < 3) { chkMsg = 'צריך לפחות 3 עמדות כדי לבדוק סתירות.'; renderChk(); return; }
+            chkBusy = true; chkMsg = ''; renderChk();
+            const r = await window.GOVAI.ask({ title: 'בדיקת סתירות בין העמדות שלי', names: [G.profile.get().name], json: true, temperature: 0.2, data: inp.text,
+                task: 'לפניך עמדות, העדפות והנחות של המשתמש, כל אחת עם מזהה S<מספר>. מצא רק זוגות שבאמת סותרים או מתוחים זה מול זה: kind = "contradiction" (לא ניתן להחזיק בשתיהן יחד), "tension" (אפשר, אך במחיר ברור), או "drift" (שינוי בעמדה לאחרונה שמרחיק אותה מעמדה אחרת שלא עודכנה). לכל ממצא נמק בשני משפטים מדויקים שמצטטים את התוכן. אל תמציא סתירות כדי להיראות מועיל: אם אין, החזר רשימה ריקה. עד 6 ממצאים. החזר JSON בלבד: {"findings":[{"a":"S1","b":"S4","kind":"tension","why":"..."}]}' });
+            chkBusy = false; if (!r.ok) { chkMsg = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderChk(); return; }
+            const j = parseJ(r.text); if (!j || !Array.isArray(j.findings)) { chkMsg = '⚠️ ה-AI לא החזיר תוצאה תקינה.'; renderChk(); return; }
+            const a = S.checks.add(inp.map, j, r.model || ''); chkMsg = a.ok ? (a.item.findings.length ? a.item.findings.length + ' ממצאים להכרעה.' : 'לא נמצאו סתירות.') + (a.dropped ? ' ' + a.dropped + ' ממצאים לא תקינים הוסרו.' : '') + ' אלה הצעות של מודל, לא עובדות.' : '⚠️ ' + a.error; renderChk();
+        }
+        function chkSet(id, i, st) { const note = st === 'new' ? '' : (prompt('הערה קצרה (אפשר להשאיר ריק):') || ''); S.checks.setState(id, i, st, note); renderChk(); }
+        function chkTask(id, i) { const r = S.checks.addTask(id, i); if (!r.ok) alert(r.error); renderChk(); }
+        function chkDel(id) { if (confirm('למחוק את הבדיקה?')) { S.checks.remove(id); renderChk(); } }
+        function renderChk() {
+            const key = window.GOVAI && window.GOVAI.hasKey(), all = S.checks.all().slice(0, 3), nm = id => { const x = S.get(id); return x ? h(x.topic) : null; };
+            $('st-chk').innerHTML = `<div class="g-card"><h2 class="font-bold text-white text-sm">🔍 בדיקת סתירות עם AI</h2><p class="text-[11px] text-slate-400 mt-1">Gemini קורא את כל העמדות (אתה רואה את הטקסט המדויק לפני השליחה) ומציע זוגות סותרים או מתוחים. הוא עלול לטעות או להמציא, לכן כל ממצא מאומת בקוד מול העמדות הקיימות, ואתה מחליט: "צודק" או "אין סתירה". ${key ? '' : '<b class="text-amber-300">לא הוגדר מפתח Gemini (בלוח הבקרה).</b>'}</p>
+                <div class="mt-2"><button class="g-btn" ${chkBusy ? 'disabled' : ''} onclick="runCheck()">${chkBusy ? '⏳ בודק…' : '🔍 בדוק סתירות בעמדות'}</button></div>${chkMsg ? `<div class="text-xs text-amber-300 mt-2">${h(chkMsg)}</div>` : ''}</div>
+                ${all.map(c => `<div class="g-card"><div class="flex justify-between text-[11px] text-slate-500"><span>בדיקה מ-${h(c.at)} · ${c.n} עמדות${c.model ? ' · ' + h(c.model) : ''}</span><button class="text-rose-400" onclick="chkDel('${h(c.id)}')">מחק</button></div>
+                ${c.findings.length ? c.findings.map((f, i) => { const A = nm(f.a), B = nm(f.b); return `<div class="mt-2 bg-slate-900/70 border border-slate-700 rounded-lg p-2.5 text-xs"><div class="font-bold ${f.kind === 'contradiction' ? 'text-rose-300' : f.kind === 'drift' ? 'text-sky-300' : 'text-amber-300'}">${S.checks.KINDS[f.kind]}: ${A || '(עמדה שנמחקה)'} ↔ ${B || '(עמדה שנמחקה)'}</div><div class="text-slate-200 mt-1">${h(f.why)}</div>
+                    ${f.state === 'new' ? (A && B ? `<div class="flex gap-2 mt-2"><button class="g-btn" onclick="chkSet('${h(c.id)}',${i},'agreed')">צודק, אטפל</button><button class="g-btn" onclick="chkSet('${h(c.id)}',${i},'dismissed')">אין סתירה</button></div>` : '<div class="text-slate-500 mt-1">אחת העמדות נמחקה.</div>') : `<div class="mt-1 text-emerald-300">${S.checks.STATES[f.state]}${f.note ? ': ' + h(f.note) : ''}${f.state === 'agreed' && A && B ? (f.taskId && G.tasks.get(f.taskId) ? ' · ✓ נוצרה משימה' : ` · <button class="g-btn" onclick="chkTask('${h(c.id)}',${i})">➕ צור משימת בדיקה (בעוד 7 ימים)</button>`) : ''} <button class="text-slate-400 underline mr-2" onclick="chkSet('${h(c.id)}',${i},'new')">החזר להכרעה</button></div>`}</div>`; }).join('') : '<div class="text-sm text-emerald-300 mt-2">לא נמצאו סתירות.</div>'}</div>`).join('')}`;
+        }
+        function render() { renderSum(); renderAdd(); renderList(); renderChg(); renderChk(); }
         render();
     </script>
 </body>

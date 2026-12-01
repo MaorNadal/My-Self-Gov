@@ -17,8 +17,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.29.0"></script>
-    <script src="gov-nav.js?v=0.29.0"></script>
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
     <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">🗺️ תכנון שבועי</h1>
         <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">קובעים מראש בלוקי זמן לשבוע, יעד שעות לכל תיק, ובסוף השבוע רואים בכנות כמה מהתכנון באמת בוצע לפי יומן הזמן (לוח זמן). בלוקים עתידיים לא נספרים כהחמצה.</p>
@@ -29,6 +29,7 @@
         <section id="pl-add" class="g-card"></section>
         <section id="pl-cmp" class="g-card space-y-3"></section>
         <section id="pl-tg" class="g-card"></section>
+        <section id="pl-alloc" class="g-card"></section>
     </main>
     <script>
         const G = window.GOV, h = G.esc, $ = id => document.getElementById(id), NOW = G.localDate();
@@ -77,6 +78,19 @@
             $('pl-tg').innerHTML = `<h2 class="font-bold text-white text-sm mb-1">🎯 יעד שעות שבועי לכל תיק</h2><p class="text-[11px] text-slate-500 mb-2">היעד חל על כל שבוע, עד שתשנה אותו. 0 מבטל. אפשר רבעי שעה (0.25).</p>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-2">${pList().concat([{ id: '', icon: '❔', name: 'ללא תיק' }]).map(p => `<label class="g-lab">${p.icon} ${h(p.name)}<input type="number" min="0" max="112" step="0.25" class="g-inp" value="${tg[p.id] || ''}" placeholder="0" onchange="setT('${h(p.id)}',this.value)"></label>`).join('')}</div>`;
         }
+
+        // ---------- עדיפויות בין תיקים: חשיבות 1-5, חלוקה מומלצת ובדיקת פער מול מה שקורה בפועל ----------
+        let budget = 40, allocMsg = '';
+        function setImp(pid, v) { const p = G.portfolios.get(pid); if (!p) return; p.importance = Number(v); G.portfolios.save(p); renderAlloc(); }
+        function setBud(v) { budget = Math.min(112, Math.max(1, Number(v) || 40)); renderAlloc(); }
+        function applyAlloc() { if (!confirm('לדרוס את יעדי השעות של כל התיקים לפי החלוקה המומלצת?')) return; const r = G.plan.applyAllocation(budget); allocMsg = r.ok ? 'יעדי השעות עודכנו (' + r.n + ' תיקים).' : r.error; render(); }
+        function renderAlloc() {
+            const a = G.plan.allocation(budget), FL = { neglected: ['⚠️ חשוב אך מקבל מעט זמן', '#fb7185'], overweight: ['⚠️ פחות חשוב אך לוקח הרבה זמן', '#fbbf24'] };
+            $('pl-alloc').innerHTML = `<h2 class="font-bold text-white text-sm mb-1">⚖️ עדיפויות בין תיקים</h2><p class="text-[11px] text-slate-500 mb-2">דרג כמה כל תיק חשוב לך (1 עד 5). המערכת מחלקת את תקציב השעות השבועי לפי החשיבות, ומשווה למה שרשמת בפועל ב-28 הימים האחרונים. פער לא אומר שטעית: או שהדירוג לא משקף את החיים, או שהחיים לא משקפים את הדירוג.</p>
+                <div class="flex flex-wrap items-center gap-2 text-xs mb-2"><label>תקציב שעות שבועי: <input type="number" min="1" max="112" class="g-inp" style="width:90px;display:inline-block" value="${budget}" onchange="setBud(this.value)"></label><button class="g-btn" onclick="applyAlloc()">החל כיעדי שעות</button>${allocMsg ? `<span class="text-amber-300">${h(allocMsg)}</span>` : ''}</div>
+                <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-slate-400 text-right"><th class="py-1">תיק</th><th>חשיבות</th><th>חלק מומלץ</th><th>שעות מומלצות</th><th>יעד נוכחי</th><th>בפועל לשבוע</th><th>חלק בפועל</th></tr></thead><tbody>${a.rows.map(r => `<tr class="border-t border-slate-800"><td class="py-1">${r.icon} ${h(r.name)}${r.flag ? `<div style="color:${FL[r.flag][1]}">${FL[r.flag][0]}</div>` : ''}</td><td><select class="g-inp" style="width:auto;padding:2px 6px" onchange="setImp('${h(r.pid)}',this.value)">${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${n === r.importance ? ' selected' : ''}>${n}</option>`).join('')}</select></td><td>${r.share}%</td><td>${r.suggested}</td><td>${r.target || '-'}</td><td>${r.actualWeek}</td><td>${a.enough ? r.actualShare + '%' : '-'}</td></tr>`).join('')}</tbody></table></div>
+                ${a.enough ? '' : '<p class="text-[11px] text-slate-500 mt-2">נרשמו פחות מ-5 שעות ביומן הזמן ב-28 הימים האחרונים, ולכן אין השוואה אמינה לפעילות בפועל.</p>'}`;
+        }
         function addBlk() {
             const base = { date: $('pD').value, start: $('pS').value, end: $('pE').value, text: $('pT').value.trim(), pid: $('pP').value, taskId: $('pK').value }, tk = G.tasks.get(base.taskId);
             if (tk && base.text.length < 2) base.text = tk.text.slice(0, 140); if (tk && !base.pid && tk.pid) base.pid = tk.pid;
@@ -90,7 +104,7 @@
         function del(id) { G.plan.remove(id); msg = ''; render(); }
         function setT(pid, v) { const r = G.plan.setTarget(pid, v === '' ? 0 : v); msg = r.ok ? '' : r.error; render(); }
         function copyPrev() { const r = G.plan.copyWeek(G.addDays(ws, -7), ws); msg = r.ok ? 'הועתקו ' + r.copied + ' בלוקים' + (r.skipped ? ' (' + r.skipped + ' דולגו עקב התנגשות)' : '') + '.' : r.error; render(); }
-        function render() { renderNav(); renderGrid(); renderAdd(); renderCmp(); renderTg(); }
+        function render() { renderNav(); renderGrid(); renderAdd(); renderCmp(); renderTg(); renderAlloc(); }
         render();
     </script>
 </body>

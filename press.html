@@ -15,8 +15,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.29.0"></script>
-    <script src="gov-nav.js?v=0.29.0"></script>
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
     <header class="max-w-4xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">📰 עיתונות</h1>
         <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">שני דברים: עיתון שבועי שנבנה אך ורק מהנתונים שלך (בלי AI, בלי המצאות), ומסיבת עיתונאים שבה Gemini שואל שאלות, גם מקשות, ואתה עונה. אחר כך הוא בודק את התשובות מול הנתונים.</p>
@@ -28,15 +28,16 @@
     </main>
     <script>
         const G = window.GOV, h = G.esc, $ = id => document.getElementById(id);
-        let toDate = G.localDate(), busy = false, msg = '', openId = '';
+        let toDate = G.localDate(), span = 7, busy = false, msg = '', openId = '';
         const parseJ = t => { try { const x = String(t || '').replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim(), i = x.indexOf('{'), j = x.lastIndexOf('}'); return JSON.parse(x.slice(i, j + 1)); } catch (e) { return null; } };
         const TONE = { good: ['#15803d', '▲'], bad: ['#b91c1c', '▼'], neutral: ['#57534e', '■'] };
-        function shift(n) { toDate = G.addDays(toDate, n * 7); if (toDate > G.localDate()) toDate = G.localDate(); renderPaper(); }
+        function setSpan(n) { span = n; renderPaper(); }
+        function shift(n) { toDate = G.addDays(toDate, n * span); if (toDate > G.localDate()) toDate = G.localDate(); renderPaper(); }
         function renderPaper() {
-            const e = G.press.edition(toDate), lead = e.items[0], rest = e.items.slice(1), name = (G.profile.get().name || 'ממשל אישי');
-            $('pr-paper').innerHTML = `<div class="flex justify-between items-center mb-2"><button class="g-btn" onclick="shift(-1)">▶ שבוע קודם</button><span class="text-xs text-slate-400">${h(e.from)} עד ${h(e.to)}</span><button class="g-btn" onclick="shift(1)" ${e.to >= G.localDate() ? 'disabled' : ''}>שבוע הבא ◀</button></div>
-            <div class="np"><div class="text-center"><div class="text-xs tracking-widest">המהדורה השבועית</div><h2 class="text-4xl">דבר ${h(name)}</h2></div><div class="rule"></div>
-            ${e.empty ? '<p class="text-center text-sm py-6">אין מספיק אירועים בשבוע הזה כדי לכתוב עיתון. זה בפני עצמו נתון: לא נרשם, לא הושלם ולא נפתח כלום.</p>' : `
+            const e = G.press.edition(toDate, span), lead = e.items[0], rest = e.items.slice(1), name = (G.profile.get().name || 'ממשל אישי');
+            $('pr-paper').innerHTML = `<div class="flex justify-between items-center mb-2"><button class="g-btn" onclick="shift(-1)">▶ ${span === 1 ? 'יום קודם' : 'שבוע קודם'}</button><span class="text-xs text-slate-400"><button class="g-btn" style="${span === 7 ? 'border-color:#fbbf24' : ''}" onclick="setSpan(7)">שבועי</button> <button class="g-btn" style="${span === 1 ? 'border-color:#fbbf24' : ''}" onclick="setSpan(1)">יומי</button> ${span === 1 ? h(e.to) : h(e.from) + ' עד ' + h(e.to)}</span><button class="g-btn" onclick="shift(1)" ${e.to >= G.localDate() ? 'disabled' : ''}>${span === 1 ? 'יום הבא' : 'שבוע הבא'} ◀</button></div>
+            <div class="np"><div class="text-center"><div class="text-xs tracking-widest">${span === 1 ? 'המהדורה היומית' : 'המהדורה השבועית'}</div><h2 class="text-4xl">דבר ${h(name)}</h2></div><div class="rule"></div>
+            ${e.empty ? `<p class="text-center text-sm py-6">אין מספיק אירועים ${span === 1 ? "ביום הזה" : "בשבוע הזה"} כדי לכתוב עיתון. זה בפני עצמו נתון: לא נרשם, לא הושלם ולא נפתח כלום.</p>` : `
             <h2 class="text-2xl mb-1" style="color:${TONE[lead.tone][0]}">${TONE[lead.tone][1]} ${h(lead.h)}</h2><p class="text-sm mb-3">${h(lead.sub)}</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${rest.map(x => `<div style="border-top:2px solid ${TONE[x.tone][0]};padding-top:4px"><div class="font-black" style="color:${TONE[x.tone][0]}">${TONE[x.tone][1]} ${h(x.h)}</div><div class="text-xs">${h(x.sub)}</div></div>`).join('')}</div>`}
             <div class="rule mt-3"></div><p class="text-[10px] text-center">כל הכתבות מחושבות מנתוני המערכת בלבד: משימות, סוגיות, הבטחות, יומן זמן וציון חי.</p></div>`;
@@ -54,6 +55,26 @@
             busy = false; if (!r.ok) { msg = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderConf(); return; }
             const j = parseJ(r.text); if (!j || !Array.isArray(j.items)) { msg = '⚠️ ה-AI לא החזיר שאלות תקינות. נסה שוב.'; renderConf(); return; }
             const a = G.press.conf.add({ items: j.items, model: r.model || '' }); if (!a.ok) { msg = '⚠️ ' + a.error; } else { openId = a.item.id; msg = 'השאלות מוכנות. ענה בכנות, ואז בקש בדיקה.'; } renderAll();
+        }
+
+        const STY = { neutral: 'ענייני וניטרלי', friendly: 'ידידותי ותומך', hostile: 'נוקב ופחות סלחן, אך מבוסס רק על עובדות מהנתונים' };
+        function tData(pid) { if (!pid) return dataBlock(); const p = G.portfolios.get(pid) || { name: '' }, td = G.localDate(), mk = G.monthOf(td); return dataBlock() + '\\n\\nמיקוד הראיון בתיק: ' + p.name + '\\nהבטחות בתיק:\\n' + (G.promises.all().filter(x => x.month === mk && x.pid === pid && x.status !== 'dropped').map(x => '- ' + x.text + ' [' + x.status + ', ' + x.progress + '%]').join('\\n') || '(אין)') + '\\nמשימות פתוחות בתיק:\\n' + (G.tasks.forPortfolio(pid).filter(t => !t.done).slice(0, 12).map(t => '- ' + t.text + (t.due ? ' (יעד ' + t.due + ')' : '')).join('\\n') || '(אין)'); }
+        async function startInterview() {
+            if (busy) return; const style = $('ivStyle').value, pid = $('ivTopic').value, pn = pid ? (G.portfolios.get(pid) || {}).name : 'כל הממשלה'; busy = true; msg = ''; renderConf();
+            const r = await window.GOVAI.ask({ title: 'ראיון אישי: שאלה ראשונה', names: [G.profile.get().name], json: true, temperature: 0.6, data: tData(pid),
+                task: 'אתה עיתונאי שמראיין את ראש הממשלה (המשתמש) בסגנון ' + STY[style] + ', בנושא: ' + pn + '. כתוב שאלת פתיחה אחת בעברית שנשענת על עובדה אמיתית מהנתונים, בלי להמציא. החזר JSON בלבד: {"q":"השאלה"}' });
+            busy = false; if (!r.ok) { msg = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderConf(); return; }
+            const j = parseJ(r.text); if (!j || typeof j.q !== 'string') { msg = '⚠️ ה-AI לא החזיר שאלה תקינה.'; renderConf(); return; }
+            const a = G.press.conf.add({ kind: 'interview', topic: pn, style, items: [{ q: j.q, tone: style === 'hostile' ? 'hostile' : 'friendly' }], model: r.model || '' }); if (!a.ok) msg = '⚠️ ' + a.error; else { openId = a.item.id; msg = 'השאלה הראשונה מוכנה. ענה, ואז בקש שאלת המשך.'; } renderAll();
+        }
+        async function followUp(id) {
+            const c = G.press.conf.get(id); if (!c || busy) return; if (!c.items.length || !c.items[c.items.length - 1].a) { alert('ענה קודם על השאלה האחרונה.'); return; } busy = true; msg = ''; renderAll();
+            const pid = (G.portfolios.all().find(p => p.name === c.topic) || {}).id || '', tr = c.items.map((x, i) => i + '. ש: ' + x.q + '\\n   ת: ' + (x.a || '(לא נענתה)')).join('\\n');
+            const r = await window.GOVAI.ask({ title: 'ראיון אישי: שאלת המשך', names: [G.profile.get().name], json: true, temperature: 0.6, data: tData(pid) + '\\n\\nהראיון עד כה:\\n' + tr,
+                task: 'אתה עיתונאי בסגנון ' + STY[c.style] + '. כתוב שאלת המשך אחת שמתייחסת ישירות למה שנאמר בתשובה האחרונה (התחמקות, חוסר עקביות מול הנתונים, או דבר שכדאי להעמיק בו). אל תחזור על שאלה קודמת ואל תמציא עובדות. החזר JSON בלבד: {"q":"השאלה"}' });
+            busy = false; if (!r.ok) { msg = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderAll(); return; }
+            const j = parseJ(r.text); if (!j || typeof j.q !== 'string') { msg = '⚠️ ה-AI לא החזיר שאלה תקינה.'; renderAll(); return; }
+            const a = G.press.conf.followUp(id, j.q, c.style === 'hostile' ? 'hostile' : 'friendly'); msg = a.ok ? 'שאלת ההמשך נוספה.' : '⚠️ ' + a.error; renderAll();
         }
         function saveA(id, i, el) { G.press.conf.answer(id, i, el.value); }
         async function review(id) {
@@ -74,15 +95,16 @@
                 <textarea class="g-inp" rows="3" maxlength="1200" placeholder="התשובה שלך..." onchange="saveA('${h(c.id)}',${i},this)">${h(x.a)}</textarea>
                 ${x.flag ? `<div class="text-xs mt-1.5" style="color:${FL[x.flag][1]}"><b>${FL[x.flag][0]}</b> ${h(x.verdict)}</div>` : ''}${x.quote ? `<blockquote class="text-xs text-slate-300 border-r-2 border-amber-400 pr-2 mt-1">"${h(x.quote)}"</blockquote>` : ''}</div>`).join('')}
                 ${c.summary ? `<div class="text-sm text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">📝 ${h(c.summary)}</div>` : ''}
-                <div class="flex flex-wrap gap-2"><button class="g-btn" ${busy ? 'disabled' : ''} onclick="review('${h(c.id)}')">${busy ? '⏳ בודק…' : '🔎 בדוק את התשובות מול הנתונים'}</button><button class="text-rose-400 text-xs mr-auto" onclick="delConf('${h(c.id)}')">מחק</button></div></div>`;
+                <div class="flex flex-wrap gap-2">${c.kind === 'interview' && c.items.length < 8 ? `<button class="g-btn" ${busy ? 'disabled' : ''} onclick="followUp('${h(c.id)}')">${busy ? '⏳ …' : '➕ שאלת המשך'}</button>` : ''}<button class="g-btn" ${busy ? 'disabled' : ''} onclick="review('${h(c.id)}')">${busy ? '⏳ בודק…' : '🔎 בדוק את התשובות מול הנתונים'}</button><button class="text-rose-400 text-xs mr-auto" onclick="delConf('${h(c.id)}')">מחק</button></div></div>`;
         }
         function renderConf() {
             const key = window.GOVAI && window.GOVAI.hasKey();
             $('pr-conf').innerHTML = `<h2 class="font-bold text-white text-sm">🎤 מסיבת עיתונאים</h2><p class="text-[11px] text-slate-400 mt-1">Gemini מקבל סיכום נתונים (אתה רואה את הטקסט המדויק לפני השליחה, והשמות מוחלפים בכינויים) וכותב שאלות. ${key ? '' : '<b class="text-amber-300">לא הוגדר מפתח Gemini (בלוח הבקרה).</b>'}</p>
-                <div class="mt-2"><button class="g-btn" ${busy ? 'disabled' : ''} onclick="startConf()">${busy ? '⏳ …' : '🎙️ התחל מסיבת עיתונאים חדשה'}</button></div>${msg ? `<div class="text-xs text-amber-300 mt-2">${h(msg)}</div>` : ''}`;
+                <div class="mt-2"><button class="g-btn" ${busy ? 'disabled' : ''} onclick="startConf()">${busy ? '⏳ …' : '🎙️ התחל מסיבת עיתונאים חדשה'}</button></div>
+                <div class="mt-3 pt-3 border-t border-slate-700"><h3 class="font-bold text-white text-xs mb-1">🪑 ראיון אישי (שאלה, תשובה, שאלת המשך)</h3><div class="flex flex-wrap gap-2 items-center text-xs"><select id="ivStyle" class="g-inp" style="width:auto"><option value="neutral">ניטרלי</option><option value="friendly">ידידותי</option><option value="hostile">נוקב</option></select><select id="ivTopic" class="g-inp" style="width:auto"><option value="">כל הממשלה</option>${G.portfolios.all().map(p => `<option value="${h(p.id)}">${h(p.icon + ' ' + p.name)}</option>`).join('')}</select><button class="g-btn" ${busy ? 'disabled' : ''} onclick="startInterview()">התחל ראיון</button></div></div>${msg ? `<div class="text-xs text-amber-300 mt-2">${h(msg)}</div>` : ''}`;
         }
         function renderHist() {
-            const all = G.press.conf.all(); $('pr-hist').innerHTML = all.length ? `<h2 class="font-bold text-white text-sm">🗂️ מסיבות קודמות</h2>` + all.map(c => `<div class="g-card"><button class="w-full text-right flex justify-between text-sm" onclick="openConf('${h(c.id)}')"><span>${h(c.at)} · ${c.items.filter(x => x.a).length}/${c.items.length} נענו${c.items.some(x => x.flag === 'contradiction') ? ' · <span class="text-rose-300">יש סתירה</span>' : ''}</span><span>${openId === c.id ? '▲' : '▼'}</span></button>${openId === c.id ? confBody(c) : ''}</div>`).join('') : '';
+            const all = G.press.conf.all(); $('pr-hist').innerHTML = all.length ? `<h2 class="font-bold text-white text-sm">🗂️ מסיבות קודמות</h2>` + all.map(c => `<div class="g-card"><button class="w-full text-right flex justify-between text-sm" onclick="openConf('${h(c.id)}')"><span>${c.kind === 'interview' ? '🪑 ראיון (' + h(c.topic) + ') · ' : '🎤 '}${h(c.at)} · ${c.items.filter(x => x.a).length}/${c.items.length} נענו${c.items.some(x => x.flag === 'contradiction') ? ' · <span class="text-rose-300">יש סתירה</span>' : ''}</span><span>${openId === c.id ? '▲' : '▼'}</span></button>${openId === c.id ? confBody(c) : ''}</div>`).join('') : '';
         }
         function renderAll() { renderPaper(); renderConf(); renderHist(); }
         window.addEventListener('DOMContentLoaded', renderAll); window.addEventListener('storage', renderAll);

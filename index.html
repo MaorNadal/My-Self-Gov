@@ -14,8 +14,8 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.29.0"></script>
-    <script src="gov-nav.js?v=0.29.0"></script>
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
 
     <header class="max-w-6xl mx-auto px-4 pt-8 pb-4">
         <div class="text-[11px] font-bold text-amber-400 tracking-wider">☀️ לוח הבקרה של הממשלה</div>
@@ -24,6 +24,8 @@
     </header>
 
     <main class="max-w-6xl mx-auto px-4 space-y-5">
+        <section id="elBanner"></section>
+        <section id="lawBox"></section>
         <section id="term" class="g-card border-amber-500/30"><div id="termBox"></div></section>
         <div id="alerts"></div>
 
@@ -391,7 +393,10 @@
         function doImport(ev) { const f = ev.target.files[0]; if (!f) return; G.importAll(f, (n, err) => { if (err) alert(err); else { alert('שוחזרו ' + n + ' רשומות.'); render(); } }); ev.target.value = ''; }
 
         // כל אזור מוצג בנפרד: תקלה באחד לא מורידה את השאר, והשגיאה מוצגת בבירור (כדי שאפשר יהיה לצלם ולדווח)
-        const SECTIONS = [['greet', renderHeader], ['term', renderTerm], ['alerts', renderAlerts], ['today', renderDaily], ['promisesBox', renderPromises], ['issuesBox', renderIssues], ['agenda', renderAgenda], ['routinesBox', renderRoutines], ['scoreBox', renderScore], ['govBox', renderGov], ['viz', renderViz], ['cloud', renderCloud], ['aiCard', renderAi], ['settings', renderSettings]];
+        const SECTIONS = [['greet', renderHeader], ['term', renderTerm], ['elBanner', renderElBanner], ['lawBox', renderLaws], ['alerts', renderAlerts], ['today', renderDaily], ['promisesBox', renderPromises], ['issuesBox', renderIssues], ['agenda', renderAgenda], ['routinesBox', renderRoutines], ['scoreBox', renderScore], ['govBox', renderGov], ['viz', renderViz], ['cloud', renderCloud], ['aiCard', renderAi], ['settings', renderSettings]];
+        function renderElBanner() { const d = G.elections.due(); $('elBanner').innerHTML = d ? `<a href="elections.html" class="block g-card" style="border-color:#fbbf24"><b class="text-amber-300">🗳️ הגיע הזמן לבחירות</b> <span class="text-xs text-slate-300">נשארו ${d.daysLeft} ימים לחודש, ועוד לא נפתחו בחירות ל-${h(G.monthLabel(d.mk))}. בחר איזו מפלגה תוביל את החודש הבא.</span></a>` : ''; }
+        function lawMark(id, kept) { const note = kept ? '' : (prompt('מה קרה? (אפשר להשאיר ריק)') || ''); const r = G.bills.mark(id, G.localDate(), kept, note); if (!r.ok) alert(r.error); render(); }
+        function renderLaws() { const l = G.bills.pendingToday(); $('lawBox').innerHTML = l.length ? `<div class="g-card" style="border-color:#a78bfa"><h2 class="font-bold text-violet-300 text-sm mb-2">📜 חוקים לסימון היום</h2><div class="space-y-1.5">${l.map(b => `<div class="flex flex-wrap items-center gap-2 text-xs bg-slate-900/70 border border-slate-700 rounded-lg px-2.5 py-1.5"><span class="flex-1 min-w-[10rem]">${h(b.title)}</span><button class="g-btn" onclick="lawMark('${h(b.id)}',true)">✓ קיימתי</button><button class="g-btn" onclick="lawMark('${h(b.id)}',false)">✗ הפרתי</button></div>`).join('')}</div></div>` : ''; }
         function render() { SECTIONS.forEach(([id, fn]) => { try { fn(); } catch (e) { console.error(id, e); const el = $(id); if (el && id !== 'greet') el.innerHTML = '<div class="text-xs text-rose-300">⚠️ שגיאה באזור זה: ' + h(String(e && e.message || e)) + '. נסה רענון מלא (או ודא שכל הקבצים הועלו, ראה README).</div>'; } }); }
         window.addEventListener('DOMContentLoaded', render);
         window.addEventListener('storage', render);

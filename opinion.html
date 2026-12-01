@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>דעת קהל - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .np { background: #f5efe0; color: #1c1917; border-radius: 10px; padding: 18px; font-family: Georgia, 'Times New Roman', serif; }
+        .np h2 { font-weight: 900; } .np .rule { border-top: 3px double #1c1917; margin: 6px 0 10px; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <header class="max-w-4xl mx-auto px-4 pt-6 pb-2 text-center">
+        <h1 class="text-3xl font-black text-white">📣 דעת קהל פיקטיבית</h1>
+        <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">שש דמויות קבועות מגיבות לכותרות השבוע האחרון (אותן כותרות מהעיתון, מחושבות מהנתונים שלך). כל תגובה חייבת להישען על כותרת אמיתית, והממוצע מחושב בקוד. <b class="text-amber-300">זו לא דעת הציבור:</b> זה מודל שמשחק דמויות, וכל הנתונים שהוא רואה הם מה שאתה רשמת. אינו משפיע על הציון.</p>
+    </header>
+    <main class="max-w-4xl mx-auto px-4 space-y-5 mt-4">
+        <section id="op-run" class="g-card"></section>
+        <div id="op-cal"></div>
+        <section id="op-list" class="space-y-3"></section>
+    </main>
+    <script>
+        const G = window.GOV, O = G.opinion, h = G.esc, $ = id => document.getElementById(id);
+        let busy = false, msg = '';
+        const parseJ = t => { try { const x = String(t || '').replace(/^\\s*```(?:json)?/i, '').replace(/```\\s*$/, '').trim(), i = x.indexOf('{'), j = x.lastIndexOf('}'); return JSON.parse(x.slice(i, j + 1)); } catch (e) { return null; } };
+        const col = v => v >= 70 ? '#34d399' : v >= 40 ? '#fbbf24' : '#fb7185';
+        function spark() {
+            const t = O.trend(); if (t.length < 2) return '<div class="text-[11px] text-slate-500 mt-2">מגמה תופיע אחרי שתי מדידות לפחות.</div>';
+            const W = 300, H = 60, pts = t.map((x, i) => [Math.round(i / (t.length - 1) * (W - 10)) + 5, Math.round(H - 5 - x.avg / 100 * (H - 10))]);
+            return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:420px;height:70px" class="mt-2"><line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#334155" stroke-dasharray="3"/><polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${pts.map(p => p.join(',')).join(' ')}"/>${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${col(t[i].avg)}"><title>${h(t[i].at)}: ${t[i].avg}</title></circle>`).join('')}</svg><div class="text-[10px] text-slate-500">ממוצע התמיכה בכל מדידה (${t.length} אחרונות)</div>`;
+        }
+        function renderRun() {
+            const inp = O.input(), key = window.GOVAI && window.GOVAI.hasKey();
+            $('op-run').innerHTML = `<h2 class="font-bold text-white text-sm">🎭 מדידה חדשה</h2>${inp ? `<p class="text-[11px] text-slate-400 mt-1">יישלחו ${inp.heads.length} כותרות של השבוע ללא שמות (תראה את הטקסט המדויק לפני השליחה).</p><div class="mt-2"><button class="g-btn" ${busy ? 'disabled' : ''} onclick="measure()">${busy ? '⏳ מודד…' : '📣 מדוד דעת קהל'}</button>${key ? '' : ' <span class="text-[11px] text-amber-300">אין מפתח Gemini</span>'}</div>` : '<div class="text-xs text-slate-500 mt-2">אין אירועים בשבוע האחרון (משימות, סוגיות, הבטחות), ולכן אין על מה להגיב. זה בפני עצמו נתון.</div>'}${msg ? `<div class="text-xs text-amber-300 mt-2">${h(msg)}</div>` : ''}${spark()}`;
+        }
+        async function measure() {
+            const inp = O.input(); if (!inp || busy) return; busy = true; msg = ''; renderRun();
+            const r = await window.GOVAI.ask({ title: 'מדידת דעת קהל פיקטיבית', names: [G.profile.get().name], json: true, temperature: 0.6, data: inp.text + '\\n\\nהדמויות (בדיוק אלה, כל אחת פעם אחת):\\n' + O.PERSONAS.join('\\n'),
+                task: 'כל דמות מגיבה לכותרות השבוע של ראש הממשלה מנקודת המבט שלה. לכל דמות: persona = השם המדויק מהרשימה, approval = תמיכה בראש הממשלה בין 0 ל-100, ref = הכותרת האחת שהכי השפיעה על הדמות (H1, H2...), comment = משפט אחד שמתייחס לאותה כותרת. התבסס רק על הכותרות, אל תמציא אירועים, ואל תחניף: דמות ביקורתית באמת נותנת ציון נמוך. החזר JSON בלבד: {"voters":[{"persona":"...","approval":55,"ref":"H1","comment":"..."}]}' });
+            busy = false; if (!r.ok) { msg = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderRun(); return; }
+            const j = parseJ(r.text); if (!j) { msg = '⚠️ ה-AI לא החזיר מדידה תקינה.'; renderRun(); return; }
+            const a = O.add(inp, j, r.model || ''); msg = a.ok ? 'המדידה נשמרה' + (a.dropped ? ' (' + a.dropped + ' תגובות לא תקינות הוסרו)' : '') + '. זו הערכת מודל.' : '⚠️ ' + a.error; renderAll();
+        }
+        function del(id) { if (confirm('למחוק את המדידה?')) { O.remove(id); renderAll(); } }
+        function renderList() {
+            const l = O.all(); $('op-list').innerHTML = l.map((m, i) => { const prev = l[i + 1], d = prev ? m.avg - prev.avg : null; return `<div class="g-card" style="border-right:4px solid ${col(m.avg)}"><div class="flex justify-between text-[11px] text-slate-500"><span>${h(m.at)}${m.model ? ' · ' + h(m.model) : ''}</span><button class="text-rose-400" onclick="del('${h(m.id)}')">מחק</button></div>
+                <div class="flex items-baseline gap-2 mt-1"><b class="text-3xl" style="color:${col(m.avg)}">${m.avg}</b><span class="text-sm text-slate-300">${O.mood(m.avg)}</span>${d !== null ? `<span class="text-xs ${d > 0 ? 'text-emerald-300' : d < 0 ? 'text-rose-300' : 'text-slate-400'}">${d > 0 ? '▲ +' : d < 0 ? '▼ ' : ''}${d} מהמדידה הקודמת</span>` : ''}</div>
+                ${O.quality(m).map(f => `<div class="mt-1 text-[11px] text-amber-300">⚠️ ${h(f.t)}</div>`).join('')}${m.score != null ? `<div class="text-[11px] text-slate-500 mt-1">ציון חי בזמן המדידה: ${m.score}/100</div>` : ''}<div class="mt-2 space-y-1.5">${m.voters.map(v => `<div class="bg-slate-900/70 border border-slate-700 rounded-lg p-2 text-xs"><div class="flex justify-between"><b class="text-white">${h(v.persona)}</b><b style="color:${col(v.approval)}">${v.approval}</b></div><div class="text-slate-200 mt-0.5">${h(v.comment)}</div><div class="text-[10px] text-slate-500 mt-0.5">מגיב ל: ${h(m.heads[v.ref] || '')}</div></div>`).join('')}</div></div>`; }).join('') || '<div class="g-card text-center text-sm text-slate-400">עוד אין מדידות.</div>'; }
+        function renderCal() { const c = O.calibration(); $('op-cal').innerHTML = c.ok ? `<div class="g-card text-xs text-slate-300">🎯 כיול מול הנתונים (${c.n} מדידות): פער ממוצע מוחלט ${c.mad} נקודות, הטיה ${c.bias > 0 ? '+' : ''}${c.bias} (${c.bias > 5 ? 'המודל נדיב מהנתונים' : c.bias < -5 ? 'המודל חמור מהנתונים' : 'בלי הטיה בולטת'}). מעט מדידות, לא מובהק.</div>` : `<div class="text-[11px] text-slate-500">כיול מול הנתונים יופיע אחרי 3 מדידות עם ציון חי (יש ${c.n}).</div>`; }
+        function renderAll() { renderRun(); renderCal(); renderList(); }
+        window.addEventListener('DOMContentLoaded', renderAll); window.addEventListener('storage', renderAll);
+    </script>
+</body>
+</html>

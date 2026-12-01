@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>יומן מקרים - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .np { background: #f5efe0; color: #1c1917; border-radius: 10px; padding: 18px; font-family: Georgia, 'Times New Roman', serif; }
+        .np h2 { font-weight: 900; } .np .rule { border-top: 3px double #1c1917; margin: 6px 0 10px; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <header class="max-w-4xl mx-auto px-4 pt-6 pb-2 text-center">
+        <h1 class="text-3xl font-black text-white">🧾 יומן מקרים ותקריות</h1>
+        <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">מקרה הוא דבר שקרה באמת, ואיזו תכונה הוא חשף אצלך. תכונה אחת היא לא דירוג: <b class="text-amber-300">דירוג תכונה מוצג רק אחרי מספר מקרים</b> (סף לכל תכונה). אתה מדרג את עצמך, ו-Gemini (אופציונלי) מדרג בנפרד רק לפי הטקסט שכתבת. הפער בין השניים הוא חלק מהמידע.</p>
+    </header>
+    <main class="max-w-4xl mx-auto px-4 space-y-5 mt-4">
+        <section id="ca-sum" class="g-card"></section>
+        <section id="ca-sug" class="g-card"></section>
+        <section id="ca-add" class="g-card"></section>
+        <section id="ca-list" class="space-y-3"></section>
+    </main>
+    <script>
+        const G = window.GOV, h = G.esc, $ = id => document.getElementById(id), C = G.cases;
+        let busy = '', msg = {}, draft = { text: '', outcome: 'mixed', date: G.localDate(), src: '', traits: {} };
+        const parseJ = t => { try { const x = String(t || '').replace(/^\\s*```(?:json)?/i, '').replace(/```\\s*$/, '').trim(), i = x.indexOf('{'), j = x.lastIndexOf('}'); return JSON.parse(x.slice(i, j + 1)); } catch (e) { return null; } };
+        const OC = { good: '#34d399', mixed: '#fbbf24', bad: '#fb7185' };
+        function renderSum() {
+            const st = C.traitStats(), tot = C.all().length;
+            $('ca-sum').innerHTML = `<h2 class="font-bold text-white text-sm mb-2">🎚️ התכונות (${tot} מקרים)</h2><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${st.map(t => `<div class="bg-slate-900/70 border border-slate-700 rounded-lg p-2.5 text-xs"><div class="flex justify-between"><b class="text-white">${h(t.name)}</b><span class="text-slate-500">${t.n}/${t.threshold} מקרים</span></div>
+                <div class="g-bar mt-1"><i style="width:${Math.min(100, t.n / t.threshold * 100)}%;background:${t.enough ? '#34d399' : '#475569'}"></i></div>
+                ${t.enough ? `<div class="mt-1.5 text-slate-200">דירוג עצמי: <b>${t.self}</b>/5${t.ai !== null ? ` · דירוג AI: <b>${t.ai}</b>/5 · פער ${t.gap > 0 ? '+' : ''}${t.gap}` : ` · <span class="text-slate-500">דירוג AI עוד לא (${t.aiN} מקרים מדורגים)</span>`}</div>${t.gap !== null && Math.abs(t.gap) >= 1 ? `<div class="text-amber-300">${t.gap > 0 ? 'אתה מעריך את עצמך גבוה מהמודל. כדאי לבדוק מה לא נכנס לטקסט.' : 'המודל מעריך אותך גבוה ממך.'}</div>` : ''}` : `<div class="mt-1.5 text-slate-500">עוד ${t.remaining} מקרים עד שאפשר לדרג את התכונה. מתחת לסף זה רעש, לא תכונה.</div>`}</div>`).join('')}</div>`;
+        }
+        function renderSug() {
+            const sg = C.suggestions(); $('ca-sug').innerHTML = `<h2 class="font-bold text-white text-sm mb-1">🔎 הצעות מנתוני המערכת (14 ימים אחרונים)</h2><p class="text-[11px] text-slate-500 mb-2">משימות שהוחמצו או פגו, הפרות חוק ורצפי קיום. מחושב מהנתונים בלבד, בלי AI. הצעה היא רק נקודת התחלה: אתה מחליט אם זה באמת מקרה, ואיזו תכונה הוא חושף.</p>${sg.length ? sg.map((x, i) => `<div class="flex flex-wrap items-center gap-2 text-xs bg-slate-900/70 border border-slate-700 rounded-lg px-2.5 py-1.5 mb-1"><span style="color:${OC[x.outcome]}">●</span><span class="flex-1 min-w-[10rem]">${h(x.date)} · ${h(x.text)}</span><button class="g-btn" onclick="useSug(${i})">רשום כמקרה</button></div>`).join('') : '<div class="text-xs text-slate-500">אין הצעות כרגע.</div>'}`;
+        }
+        let SG = [];
+        function useSug(i) { const x = C.suggestions()[i]; if (!x) return; draft = { text: x.text, outcome: x.outcome, date: x.date, src: x.src, traits: Object.fromEntries(x.traits.map(t => [t, 3])) }; renderAdd(); $('ca-add').scrollIntoView({ behavior: 'smooth' }); }
+        function keep() { const t = $('ct'); if (!t) return; draft.text = t.value; draft.outcome = $('co').value; draft.date = $('cd').value; draft.traits = {}; document.querySelectorAll('.ctr:checked').forEach(c => { draft.traits[c.value] = Number(document.getElementById('cs-' + c.value).value); }); }
+        function renderAdd() {
+            $('ca-add').innerHTML = `<h2 class="font-bold text-white text-sm mb-2">➕ מקרה חדש</h2><div class="space-y-2"><div class="flex flex-wrap gap-2"><input id="cd" type="date" class="g-inp" style="width:auto" max="${G.localDate()}" value="${h(draft.date)}"><select id="co" class="g-inp" style="width:auto">${Object.entries(C.OUTCOMES).map(([k, l]) => `<option value="${k}"${draft.outcome === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+                <textarea id="ct" class="g-inp" rows="3" maxlength="1000" placeholder="מה קרה? עובדות, מה עשיתי ומה בחרתי לא לעשות">${h(draft.text)}</textarea>
+                <div class="text-[11px] text-slate-400">איזו תכונה המקרה חושף (עד 5), ובכמה אתה נותן לעצמך במקרה הזה (1 חלש עד 5 חזק):</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs">${Object.entries(C.TRAITS).map(([k, v]) => `<label class="flex items-center gap-2"><input type="checkbox" class="ctr" value="${k}" ${k in draft.traits ? 'checked' : ''}><span class="flex-1">${h(v[0])}</span><select id="cs-${k}" class="g-inp" style="width:auto;margin:0;padding:2px 6px">${[1, 2, 3, 4, 5].map(n => `<option${n === (draft.traits[k] || 3) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}</div>
+                <div class="flex flex-wrap gap-2 items-center"><button class="g-btn" onclick="addC()">שמור מקרה</button>${draft.src ? '<span class="text-[11px] text-slate-500">מבוסס על הצעה מהנתונים</span>' : ''}</div>${msg.add ? `<div class="text-xs text-amber-300">${h(msg.add)}</div>` : ''}</div>`;
+        }
+        function addC() { keep(); const r = C.add({ date: draft.date, text: draft.text, outcome: draft.outcome, src: draft.src, traits: Object.entries(draft.traits).map(([id, self]) => ({ id, self })) }); if (!r.ok) { msg.add = r.error; renderAdd(); return; } msg.add = ''; draft = { text: '', outcome: 'mixed', date: G.localDate(), src: '', traits: {} }; renderAll(); }
+        async function gradeAi(id) {
+            const c = C.get(id); if (!c || busy) return; busy = id; msg[id] = ''; renderList();
+            const tl = Object.entries(C.TRAITS).map(([k, v]) => k + ' = ' + v[0]).join('\\n');
+            const r = await window.GOVAI.ask({ title: 'דירוג מקרה לפי תכונות', names: [G.profile.get().name], json: true, temperature: 0.2, data: 'תאריך: ' + c.date + '\\nתוצאה לפי המשתמש: ' + C.OUTCOMES[c.outcome] + '\\nמה קרה (לפי המשתמש):\\n' + c.text + '\\n\\nהתכונות האפשריות:\\n' + tl + '\\nהתכונות שהמשתמש סימן: ' + c.traits.map(t => t.id).join(', '),
+                task: 'דרג בלי להחניף ובלי להחמיר. עבור כל תכונה שסימן המשתמש (ורק אם המקרה באמת מגלה אותה), תן items: id = מזהה התכונה, score = 1 (חלש מאוד) עד 5 (חזק מאוד) לפי מה שכתוב בטקסט בלבד, why = משפט אחד, quote = ציטוט מילולי קצר מתוך טקסט המקרה (חייב להיות העתק מדויק, אחרת השאר ריק). אל תמציא פרטים ואל תנחש כוונות. summary = משפט אחד. אם הטקסט דל מכדי לדרג, החזר items ריק. החזר JSON בלבד: {"items":[{"id":"control","score":2,"why":"...","quote":"..."}],"summary":"..."}' });
+            busy = ''; if (!r.ok) { msg[id] = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderList(); return; }
+            const j = parseJ(r.text); if (!j) { msg[id] = '⚠️ ה-AI לא החזיר דירוג תקין.'; renderList(); return; }
+            const a = C.setAi(id, j, r.model || ''); msg[id] = a.ok ? 'הדירוג נשמר' + (a.dropped ? ' (' + a.dropped + ' פריטים לא תקינים או ציטוטים שלא קיימים בטקסט הוסרו)' : '') + '. זו הערכת מודל.' : '⚠️ ' + a.error; renderAll();
+        }
+        function clearAi(id) { C.clearAi(id); renderAll(); }
+        function delC(id) { if (confirm('למחוק את המקרה?')) { C.remove(id); renderAll(); } }
+        function renderList() {
+            const key = window.GOVAI && window.GOVAI.hasKey(), l = C.all();
+            $('ca-list').innerHTML = l.map(c => `<div class="g-card" style="border-right:4px solid ${OC[c.outcome]}"><div class="flex justify-between text-[11px] text-slate-500"><span>${h(c.date)} · ${C.OUTCOMES[c.outcome]}</span><button class="text-rose-400" onclick="delC('${h(c.id)}')">מחק</button></div><div class="text-sm text-slate-100 mt-1" style="white-space:pre-wrap">${h(c.text)}</div>
+                <div class="flex flex-wrap gap-1.5 mt-2 text-[11px]">${c.traits.map(t => `<span class="g-chip">${h(C.TRAITS[t.id][0])}: ${t.self}/5</span>`).join('')}</div>
+                ${c.ai ? `<div class="mt-2 text-xs bg-violet-500/10 border border-violet-500/30 rounded-lg p-2"><b class="text-violet-300">🤖 דירוג AI</b> <button class="text-slate-400 underline mr-2" onclick="clearAi('${h(c.id)}')">נקה</button>${c.ai.items.map(x => `<div class="mt-1"><b>${h(C.TRAITS[x.id][0])}: ${x.score}/5</b> - ${h(x.why)}${x.quote ? `<div class="text-slate-400 border-r-2 border-amber-400 pr-2 mt-0.5">"${h(x.quote)}"</div>` : ''}</div>`).join('')}${c.ai.summary ? `<div class="text-slate-300 mt-1">${h(c.ai.summary)}</div>` : ''}</div>` : `<div class="mt-2"><button class="g-btn" ${busy ? 'disabled' : ''} onclick="gradeAi('${h(c.id)}')">${busy === c.id ? '⏳ …' : '🤖 דרג עם AI'}</button>${key ? '' : ' <span class="text-[11px] text-amber-300">אין מפתח Gemini</span>'}</div>`}
+                ${msg[c.id] ? `<div class="text-xs text-amber-300 mt-1">${h(msg[c.id])}</div>` : ''}</div>`).join('') || '<div class="g-card text-center text-sm text-slate-400">עוד אין מקרים. רשום את הראשון, או התחל מהצעה למעלה.</div>';
+        }
+        function renderAll() { renderSum(); renderSug(); renderAdd(); renderList(); }
+        window.addEventListener('DOMContentLoaded', renderAll); window.addEventListener('storage', renderAll);
+    </script>
+</body>
+</html>

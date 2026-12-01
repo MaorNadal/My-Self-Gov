@@ -31,10 +31,10 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.29.0"></script>
-    <script src="gov-nav.js?v=0.29.0"></script>
-    <script src="gov-scen.js?v=0.29.0"></script>
-    <script src="gov-elements.js?v=0.29.0"></script>
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-scen.js?v=0.44.0"></script>
+    <script src="gov-elements.js?v=0.44.0"></script>
     <div id="tip"></div>
     <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">🪪 כרטיס אישי וקורות חיים</h1>
@@ -45,6 +45,7 @@
         <section id="pl-hero" class="g-card"></section>
         <section id="pl-domains" class="space-y-3"></section>
         <section id="pl-traits" class="g-card"></section>
+        <section id="pl-cases" class="g-card"></section>
         <section id="pl-cv" class="g-card"></section>
     </main>
     <script>
@@ -80,7 +81,7 @@
         }
 
         // ---------- כרטיס ראשי ----------
-        // תג היסוד המרכזי (v0.29.0): מהשאלון האחרון שהושלם ויש בו תוצאה. לא משפיע על הדירוג ועל שום חישוב אחר.
+        // תג היסוד המרכזי (v0.44.0): מהשאלון האחרון שהושלם ויש בו תוצאה. לא משפיע על הדירוג ועל שום חישוב אחר.
         function elTag() {
             const E = window.GOV_EL; if (!E) return ''; let a = null, s = null;
             let cb = null; try { cb = E.combined(); a = cb ? cb.scen : E.all().find(x => E.usable(x)) || null; s = cb || (a && E.score(a)); } catch (e) { a = null; }
@@ -204,7 +205,12 @@
             let done = false; try { done = localStorage.getItem('gov_remind_autorating') === '1'; } catch (e) { }
             $('pl-remind').innerHTML = done ? '' : '<div class="rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-xs flex flex-wrap items-center justify-between gap-2"><span>🔔 <b>תזכורת:</b> לבדוק שהדירוג האוטומטי של התחומים נראה לך סביר. אם לא, ספר מה לשנות (נוסחה, משקלים, תחומים).</span><button class="g-btn ok" onclick="try{localStorage.setItem(\'gov_remind_autorating\',\'1\')}catch(e){};renderRemind()">בדקתי, הסר תזכורת</button></div>';
         }
-        function renderAll() { renderRemind(); renderHero(); renderDomains(); renderTraits(); renderCV(); }
+        // דירוגי תכונות מיומן המקרים: תצוגה בלבד, לא משפיעים על הדירוג האוטומטי. רק תכונות שעברו סף.
+        function renderCases() {
+            const st = G.cases.traitStats(), ok = st.filter(t => t.enough), tot = G.cases.all().length;
+            $('pl-cases').innerHTML = `<div class="flex justify-between items-center mb-2"><h2 class="font-bold text-white text-sm">🧾 תכונות מיומן המקרים</h2><a href="cases.html" class="text-xs text-sky-300 underline">ליומן</a></div>${ok.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${ok.map(t => `<div class="bg-slate-900/70 border border-slate-700 rounded-lg p-2.5 text-xs"><div class="flex justify-between"><b class="text-white">${h(t.name)}</b><span class="text-slate-500">${t.n} מקרים</span></div><div class="mt-1">עצמי <b>${t.self}</b>/5${t.ai !== null ? ` · AI <b>${t.ai}</b>/5` : ''}</div></div>`).join('')}</div>` : `<div class="text-xs text-slate-500">עדיין אין תכונה שעברה את סף המקרים (${tot} מקרים נרשמו). עד אז אין דירוג, כי מעט מקרים הם רעש.</div>`}${ok.length && ok.length < st.length ? `<div class="text-[11px] text-slate-500 mt-2">${st.length - ok.length} תכונות נוספות עדיין מתחת לסף. הדירוג כאן לא משפיע על הדירוג האוטומטי של הכרטיס.</div>` : ''}`;
+        }
+        function renderAll() { renderRemind(); renderHero(); renderDomains(); renderTraits(); renderCases(); renderCV(); }
         window.addEventListener('DOMContentLoaded', renderAll); window.addEventListener('storage', renderAll);
     </script>
 </body>

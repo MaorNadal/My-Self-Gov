@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שותף אחריות - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-insights.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🤝 שותף אחריות</h1>
+        <p class="text-slate-400 text-sm mt-1">סיכום שבועי שאתם בוחרים מה בו, ושולחים בעצמכם.</p></header>
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-4">
+        <div class="g-card text-xs text-slate-300">שום דבר לא נשלח אוטומטית ואין שרת באמצע. המערכת רק מרכיבה טקסט שאתם מעתיקים או פותחים במייל. ברירת המחדל מינימלית: רק מספרים כלליים. שם התיקים ומשימות בשם נחשפים רק אם סימנתם.</div>
+        <section class="g-card space-y-1 text-sm" id="p-opts"></section>
+        <textarea id="p-text" readonly rows="12" class="w-full bg-slate-900 border border-slate-600 rounded p-3 text-sm"></textarea>
+        <div class="flex gap-2 noprint"><button id="p-copy" class="bg-sky-600 rounded px-4 py-2 text-sm font-bold">העתקה</button><a id="p-mail" class="bg-slate-700 rounded px-4 py-2 text-sm font-bold" href="#">פתיחה במייל</a><span id="p-msg" class="text-xs text-emerald-300 self-center"></span></div>
+    </main>
+    <script>
+        const G = window.GOV, $ = id => document.getElementById(id), KEY = 'gov_partner';
+        const OPTS = [['tasks', 'כמה משימות בוצעו'], ['time', 'זמן מתועד'], ['habits', 'מספר הרגלים שסומנו השבוע'], ['pnames', 'שמות תיקים (פעילים השבוע)'], ['gain', 'מה התקדם/ירד'], ['note', 'שורה חופשית שלי']];
+        const ld = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+        const sv = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
+        function build(sel, note) { const w = window.GOVINS.weekly(), T = w.totals, L = ['סיכום שבועי (' + w.from + ' עד ' + w.to + ')'];
+            if (sel.tasks) L.push('משימות שבוצעו: ' + T.done + ' (שבוע קודם: ' + T.donePrev + ')');
+            if (sel.time) L.push('זמן מתועד: ' + Math.round(T.mins / 6) / 10 + ' שעות');
+            if (sel.habits) { const d = []; for (let i = 0; i < 7; i++) d.push(G.addDays(w.to, -i)); L.push('סימוני הרגלים השבוע: ' + G.habits.all().reduce((a, x) => a + x.days.filter(y => d.includes(y)).length, 0)); }
+            if (sel.pnames) { const act = G.portfolios.all().filter(p => G.tasks.all().some(t => t.done && t.pid === p.id && t.doneAt >= w.from && t.doneAt <= w.to)); L.push('תיקים פעילים: ' + (act.map(p => p.name).join(', ') || 'אין')); }
+            if (sel.gain) w.insights.filter(i => i.k === 'gain' || i.k === 'drop').forEach(i => L.push(i.text));
+            if (sel.note && note) L.push(note);
+            return L.join('\n'); }
+        function render() { const o = ld(), sel = o.sel || {}; $('p-text').value = build(sel, o.note || ''); $('p-mail').href = 'mailto:?subject=' + encodeURIComponent('סיכום שבועי') + '&body=' + encodeURIComponent($('p-text').value); }
+        const o0 = ld(); $('p-opts').innerHTML = OPTS.map(([k, t]) => `<label class="block"><input type="checkbox" data-k="${k}" ${(o0.sel || {})[k] ? 'checked' : ''}> ${t}</label>`).join('') + '<input id="p-note" maxlength="200" placeholder="שורה חופשית" class="w-full mt-2 bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm">';
+        $('p-note').value = o0.note || '';
+        $('p-opts').onchange = $('p-opts').oninput = () => { const sel = {}; document.querySelectorAll('[data-k]').forEach(c => { sel[c.dataset.k] = c.checked; }); sv({ sel, note: $('p-note').value }); render(); };
+        $('p-copy').onclick = async () => { try { await navigator.clipboard.writeText($('p-text').value); $('p-msg').textContent = 'הועתק'; } catch (e) { $('p-text').select(); $('p-msg').textContent = 'סמנו והעתיקו ידנית'; } };
+        render();
+    </script>
+</body>
+</html>

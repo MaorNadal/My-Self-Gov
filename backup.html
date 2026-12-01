@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>גיבוי מוצפן - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-backup.js?v=0.44.0"></script>
+    <script src="gov-notify.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🛡️ גיבוי והתראות</h1></header>
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-4">
+        <div id="b-due"></div>
+        <section class="g-card space-y-2"><h2 class="font-bold text-white">גיבוי מוצפן לקובץ</h2>
+            <p class="text-xs text-slate-300">הקובץ מוצפן בסיסמה שלך (AES-256). הסיסמה לא נשמרת בשום מקום. שכחת סיסמה: הגיבוי אבוד ואין דרך לשחזר אותו. מפתחות AI, כתובת הענן, הנעילה והכספת אינם נכללים. הקלטות קול אינן נכללות.</p>
+            <input id="b-pw" type="password" autocomplete="new-password" placeholder="סיסמת גיבוי (לפחות 8 תווים)" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm">
+            <button id="b-make" class="bg-sky-600 rounded px-4 py-2 text-sm font-bold">הורדת גיבוי מוצפן</button>
+            <p id="b-msg" class="text-xs"></p>
+            <label class="text-xs text-slate-300 block">תזכורת כל <select id="b-days" class="bg-slate-900 border border-slate-600 rounded"><option value="7">7</option><option value="14">14</option><option value="30">30</option></select> ימים</label></section>
+        <section class="g-card space-y-2"><h2 class="font-bold text-white">שחזור מגיבוי מוצפן</h2>
+            <p class="text-xs text-amber-300">שחזור כותב מעל נתונים קיימים עם אותו שם. מומלץ לגבות לפני.</p>
+            <input id="r-file" type="file" accept=".govbak,application/json" class="text-xs">
+            <input id="r-pw" type="password" autocomplete="off" placeholder="סיסמת הגיבוי" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm">
+            <button id="r-go" class="bg-amber-600 rounded px-4 py-2 text-sm font-bold">שחזור</button> <button id="r-undo" class="hidden bg-slate-700 rounded px-4 py-2 text-sm font-bold">ביטול השחזור</button><p id="r-msg" class="text-xs"></p><p class="text-[11px] text-slate-500">ביטול זמין רק עד סגירת הדף. אם הסנכרון לענן פעיל, נתונים שנוצרו בשחזור ונמחקו בביטול עלולים לחזור מהענן.</p></section>
+        <section class="g-card space-y-2"><h2 class="font-bold text-white">התראות מקומיות</h2>
+            <p class="text-xs text-slate-300">התראה לפני משימה, אירוע או שגרה עם שעה. עובדות רק כשהאפליקציה (או הדפדפן) פתוחים: אין שרת ואין שליחה כשהכול סגור. ב-iPhone נדרשת התקנה למסך הבית ו-iOS 16.4 ומעלה, והתמיכה שם מוגבלת. לא נבדק על מכשיר אמיתי.</p>
+            <label class="text-sm"><input id="n-on" type="checkbox"> התראות פעילות</label>
+            <label class="text-xs text-slate-300 block">להתריע <select id="n-lead" class="bg-slate-900 border border-slate-600 rounded"><option>5</option><option>10</option><option>15</option><option>30</option><option>60</option></select> דקות לפני</label>
+            <p id="n-msg" class="text-xs text-amber-300"></p></section>
+    </main>
+    <script>
+        const G = window.GOV, B = window.GOVBACKUP, N = window.GOVNOTIFY, $ = id => document.getElementById(id);
+        function due() { const d = B.due(); $('b-due').innerHTML = d.due ? `<div class="g-card border border-amber-500 text-amber-200 text-sm">${d.never ? 'עדיין לא נעשה גיבוי מוצפן.' : 'הגיבוי המוצפן האחרון היה לפני ' + d.age + ' ימים.'}</div>` : (d.last ? `<div class="g-card text-xs text-slate-400">גיבוי אחרון: ${d.last}</div>` : ''); $('b-days').value = String(d.days); }
+        $('b-make').onclick = async () => { const r = await B.make($('b-pw').value); $('b-msg').className = 'text-xs ' + (r.ok ? 'text-emerald-300' : 'text-red-400'); $('b-msg').textContent = r.ok ? 'הגיבוי נוצר (' + r.keys + ' מפתחות). שמרו גם את הסיסמה.' : r.error; if (r.ok) { $('b-pw').value = ''; due(); } };
+        $('b-days').onchange = () => { B.setMeta({ days: Number($('b-days').value) }); due(); };
+        $('r-go').onclick = async () => { const f = $('r-file').files[0]; if (!f) { $('r-msg').textContent = 'בחרו קובץ.'; return; } const r = await B.restore(f, $('r-pw').value); $('r-msg').className = 'text-xs ' + (r.ok ? 'text-emerald-300' : 'text-red-400'); $('r-msg').textContent = r.ok ? 'שוחזרו ' + r.n + ' פריטים.' : r.error; $('r-undo').classList.toggle('hidden', !B.canUndo()); };
+        $('r-undo').onclick = async () => { const r = await B.undo(); $('r-msg').className = 'text-xs ' + (r.ok ? 'text-emerald-300' : 'text-red-400'); $('r-msg').textContent = r.ok ? 'השחזור בוטל (' + r.n + ' פריטים הוחזרו).' : r.error; $('r-undo').classList.toggle('hidden', !B.canUndo()); };
+        function nst() { const s = N.get(); $('n-on').checked = s.on; $('n-lead').value = String(s.lead); $('n-msg').textContent = N.supported() ? '' : 'הדפדפן הזה לא תומך בהתראות.'; }
+        $('n-on').onchange = async () => { if ($('n-on').checked) { const r = await N.enable(); if (!r.ok) { $('n-msg').textContent = r.error; $('n-on').checked = false; } } else N.disable(); };
+        $('n-lead').onchange = () => N.set({ lead: Number($('n-lead').value) });
+        due(); nst();
+    </script>
+</body>
+</html>

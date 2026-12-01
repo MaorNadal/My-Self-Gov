@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>חיפוש - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } body { background: #fff; color: #000; } .g-card { background: #fff !important; color: #000 !important; border: 1px solid #999 !important; break-inside: avoid; } .text-slate-400, .text-slate-500, .text-slate-300 { color: #333 !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-insights.js?v=0.44.0"></script>
+    <header class="max-w-4xl mx-auto px-4 pt-6 pb-2 text-center">
+        <h1 class="text-3xl font-black text-white">🔎 חיפוש בכל המערכת</h1>
+        <p class="text-slate-400 text-sm mt-1">הבטחות, משימות, סוגיות, עמדות, מקרים, נאומים, החלטות, חוקים, אנשים, אמנות ועוד. החיפוש מקומי: שום דבר לא נשלח.</p>
+    </header>
+    <main class="max-w-4xl mx-auto px-4 space-y-3 mt-4">
+        <div class="flex gap-2"><input id="sq" class="g-inp flex-1" placeholder="חפש (לפחות 2 תווים)" autofocus><button id="sv" type="button" class="hidden g-btn" title="חיפוש בקול">🎤</button></div><p id="sv-note" class="text-[11px] text-slate-500 hidden">חיפוש בקול: הדפדפן שולח את ההקלטה לשירות זיהוי הדיבור של ספק הדפדפן (בכרום: גוגל). זה היוצא מן הכלל היחיד בדף הזה, והוא קורה רק אחרי אישור שלך.</p>
+        <div id="sr" class="space-y-2"></div>
+    </main>
+    <script>
+        const G = window.GOV, I = window.GOVINS, h = G.esc, $ = id => document.getElementById(id);
+        function run() { const r = I.search($('sq').value, 60), q = $('sq').value.trim();
+            $('sr').innerHTML = q.length < 2 ? '<div class="text-xs text-slate-500">הקלד לפחות שני תווים.</div>' : !r.total ? '<div class="g-card text-sm text-slate-400">לא נמצאו תוצאות.</div>' : `<div class="text-[11px] text-slate-500">${r.total} תוצאות${r.total > 60 ? ' (מוצגות 60 הראשונות)' : ''}</div>` + r.results.map(x => `<a href="${h(x.file)}" class="g-card block"><div class="text-[11px] text-slate-500">${x.icon} ${h(x.label)}</div><div class="text-sm text-white">${h(x.title)}</div><div class="text-xs text-slate-400 mt-1">${h(x.snippet)}</div></a>`).join(''); }
+        $('sq').addEventListener('input', run); run();
+        // חיפוש בקול (v0.45): Web Speech API. הקלטה נשלחת לספק הדפדפן, ולכן רק אחרי אישור מפורש בכל טעינת דף. לא נתמך בכל דפדפן.
+        (function () { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return; $('sv').classList.remove('hidden'); $('sv-note').classList.remove('hidden'); let ok = false;
+            $('sv').onclick = () => { if (!ok) { if (!confirm('חיפוש בקול שולח את ההקלטה לשירות זיהוי הדיבור של ספק הדפדפן (בכרום: גוגל). להמשיך?')) return; ok = true; }
+                const r = new SR(); r.lang = document.documentElement.lang === 'en' ? 'en-US' : 'he-IL'; r.interimResults = false; r.maxAlternatives = 1; $('sv').textContent = '🔴';
+                r.onresult = e => { const t = e.results && e.results[0] && e.results[0][0] ? String(e.results[0][0].transcript || '').slice(0, 120) : ''; if (t) { $('sq').value = t; run(); } }; r.onend = () => { $('sv').textContent = '🎤'; }; r.onerror = () => { $('sv').textContent = '🎤'; }; try { r.start(); } catch (e) { $('sv').textContent = '🎤'; } }; })();
+    </script>
+</body>
+</html>

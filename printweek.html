@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שבוע להדפסה - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+        .pw-day { border: 1px solid #94a3b8; border-radius: 6px; padding: 6px 8px; margin: 6px 0; break-inside: avoid; }
+        .pw-day h2 { font-size: 13px; font-weight: 700; margin: 0 0 4px; }
+        .pw-item { font-size: 12px; margin: 2px 0; }
+        .pw-box { display: inline-block; width: 11px; height: 11px; border: 1px solid #475569; margin-left: 6px; vertical-align: -1px; }
+        .pw-note { font-size: 10px; color: #64748b; }
+        @media print { body { background: #fff !important; color: #000 !important; } .pw-day { border-color: #444; } .pw-note { color: #333; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-insights.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🖨️ שבוע להדפסה</h1>
+        <p id="p-range" class="text-slate-400 text-sm mt-1"></p>
+        <div class="noprint mt-2 text-sm"><button id="p-prev" class="text-sky-300">שבוע קודם</button> • <button id="p-next" class="text-sky-300">שבוע הבא</button> • <button onclick="window.print()" class="text-sky-300">הדפסה</button></div></header>
+    <main class="max-w-3xl mx-auto px-4 mt-4"><div id="p-pri"></div><div id="p-days"></div></main>
+    <script>
+        const G = window.GOV, I = window.GOVINS, h = G.esc, $ = id => document.getElementById(id), DN = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+        let ws = I.week.start(G.localDate());
+        function render() {
+            const we = G.addDays(ws, 6); $('p-range').textContent = ws + ' עד ' + we; const pri = I.week.get(ws).next, prev = I.week.get(G.addDays(ws, -7)).next;
+            $('p-pri').innerHTML = '<div class="pw-day"><h2>עדיפויות השבוע</h2>' + ((pri.length ? pri : prev).map(x => `<div class="pw-item"><span class="pw-box"></span>${h(x)}</div>`).join('') || '<div class="pw-item"><span class="pw-box"></span>&nbsp;</div><div class="pw-item"><span class="pw-box"></span>&nbsp;</div><div class="pw-item"><span class="pw-box"></span>&nbsp;</div>') + (!pri.length && prev.length ? '<div class="pw-note">נלקח מהסקירה השבועית של השבוע שעבר.</div>' : '') + '</div>';
+            let out = ''; for (let i = 0; i < 7; i++) { const d = G.addDays(ws, i), ev = G.events.on(d), tk = G.tasks.all().filter(t => !t.done && t.due === d), rt = G.routines.forDay(d);
+                out += `<div class="pw-day"><h2>יום ${DN[i]} ${h(d.slice(8))}/${h(d.slice(5, 7))}</h2>` + ev.map(e => `<div class="pw-item">🕒 ${h(e.start || '')} ${h(e.title)}${e.place ? ' (' + h(e.place) + ')' : ''}</div>`).join('') + tk.map(t => `<div class="pw-item"><span class="pw-box"></span>${h(t.time || '')} ${h(t.text)}</div>`).join('') + rt.map(x => `<div class="pw-item"><span class="pw-box"></span>${h(x.r.text || 'שגרה')} <span class="pw-note">(שגרה)</span></div>`).join('') + (!ev.length && !tk.length && !rt.length ? '<div class="pw-item pw-note">ריק</div>' : '') + '</div>'; }
+            $('p-days').innerHTML = out; }
+        $('p-prev').onclick = () => { ws = G.addDays(ws, -7); render(); }; $('p-next').onclick = () => { ws = G.addDays(ws, 7); render(); }; render();
+    </script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>תקציב לפי תיק - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-money.js?v=0.44.0"></script>
+    <script src="gov-track.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">💼 הוצאות לפי תיק</h1>
+        <p class="text-slate-400 text-sm mt-1">אתה קובע איזו קטגוריית הוצאה שייכת לאיזה תיק. רשומות ההוצאות לא משתנות.</p></header>
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-4">
+        <section class="g-card"><h2 class="font-bold text-white text-sm mb-2">מיפוי קטגוריות לתיקים</h2><div id="b-map" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div></section>
+        <div class="flex items-center gap-2 noprint"><label class="text-xs text-slate-300">חודש <input id="b-mk" type="month" class="bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm"></label></div>
+        <section id="b-out" class="g-card"></section>
+    </main>
+    <script>
+        const G = window.GOV, B = window.GOVTRACK.budget, M = window.GOV_MONEY.money, $ = id => document.getElementById(id), h = G.esc;
+        const mapOf = B.map(); $('b-map').innerHTML = Object.entries(M.CATS).map(([k, c]) => `<label class="flex justify-between gap-2 items-center"><span>${c[0]} ${h(c[1])}</span><select data-cat="${h(k)}" class="bg-slate-900 border border-slate-600 rounded px-1 py-1"><option value="">ללא תיק</option>${G.portfolios.all().map(p => `<option value="${h(p.id)}" ${mapOf[k] === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>`).join('');
+        $('b-map').onchange = e => { const s = e.target.closest('[data-cat]'); if (s) { B.setMap(s.dataset.cat, s.value); render(); } };
+        $('b-mk').value = G.monthOf(G.localDate()); $('b-mk').onchange = render;
+        const fm = n => '₪' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        function render() { const r = B.month($('b-mk').value || G.monthOf(G.localDate())); if (!r.ok) { $('b-out').textContent = 'מודול ההוצאות לא נטען.'; return; }
+            $('b-out').innerHTML = '<h2 class="font-bold text-white text-sm mb-2">' + h(r.mk) + '</h2>' + (r.rows.length ? r.rows.map(x => `<div class="flex justify-between text-sm mt-1"><span>${h(x.name)}</span><span>${fm(x.amount)} • ${x.hours} שעות מתועדות</span></div>`).join('') : '<div class="text-xs text-slate-500">אין הוצאות ממופות בחודש הזה.</div>') + `<div class="text-xs text-slate-400 mt-3">לא ממופה: ${fm(r.unmapped)} • סך הכול (בלי נסיעות): ${fm(r.total)}</div><p class="text-[11px] text-slate-500 mt-2">המיפוי הוא לפי קטגוריה, לא לפי הוצאה בודדת, ולכן הוא מקורב. שעות מוצגות לצד ההוצאות להשוואה בלבד.</p>`; }
+        render();
+    </script>
+</body>
+</html>

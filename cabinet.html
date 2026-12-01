@@ -13,8 +13,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.29.0"></script>
-    <script src="gov-nav.js?v=0.29.0"></script>
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
 
     <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">🏛️ קבינט הממשלה</h1>
@@ -100,7 +100,7 @@
         }
 
         function readDetail(d) {
-            if ($('dTitle')) { d.title = $('dTitle').value; d.context = $('dCtx').value; d.pid = $('dPid').value; }
+            if ($('dTitle')) { d.title = $('dTitle').value; d.context = $('dCtx').value; d.assume = $('dAssume').value; d.changeMind = $('dChange').value; d.pid = $('dPid').value; }
             d.options.forEach(o => { const t = $('ot_' + o.id); if (t) { o.text = t.value; o.pros = $('op_' + o.id).value; o.cons = $('oc_' + o.id).value; } });
         }
         function mut(fn) { const d = G.decisions.get(sel); if (!d || d.status !== 'open') return; readDetail(d); fn(d); G.decisions.save(d); render(); }
@@ -130,7 +130,7 @@
             const p = d.pid && G.portfolios.get(d.pid), who = p && p.minister ? p.minister : 'היועץ';
             return `<div class="rounded-xl border border-violet-500/40 bg-violet-500/5 p-3 space-y-2"><h3 class="font-bold text-violet-300 text-sm">🤖 ייעוץ שר${p ? ' ' + h(p.icon + ' ' + p.name) : ''} (Gemini)</h3>
                 <p class="text-[11px] text-slate-400">${h(who)} לא מחליט: הוא מציג את הטיעון החזק ביותר נגד כל אפשרות, מה חסר בניתוח ואילו שאלות כדאי לשאול. אתה תראה ותאשר את הטקסט המדויק לפני שליחה.</p>
-                <button class="g-btn" onclick="askMinister()">🤖 בקש ייעוץ</button><div id="aiOut" class="text-xs whitespace-pre-wrap text-slate-200"></div>
+                <button class="g-btn" onclick="askMinister()">🤖 בקש ייעוץ</button> <a class="g-btn" href="council.html?from=${h(d.id)}">🧑‍⚖️ העבר למועצה</a><div id="aiOut" class="text-xs whitespace-pre-wrap text-slate-200"></div>
                 ${d.aiNotes.slice().reverse().map(n => `<div class="text-xs bg-slate-900/70 border border-slate-700 rounded-lg p-2"><div class="text-[10px] text-slate-500 mb-1">ייעוץ שמור מ-${h(n.at)}</div><div class="whitespace-pre-wrap text-slate-300">${h(n.text)}</div></div>`).join('')}</div>`;
         }
         async function askMinister() {
@@ -158,7 +158,9 @@
             let html = `<div class="g-card space-y-4" style="border-right:4px solid ${s.c}"><div class="flex flex-wrap items-center justify-between gap-2"><span class="g-chip" style="color:${s.c};border-color:${s.c}55;background:${s.c}1a">${s.l}</span><span class="text-[11px] text-slate-500">נפתחה ${h(d.created)}${d.decidedAt ? ' • הוכרעה ' + h(d.decidedAt) : ''}</span></div>`;
             if (d.status === 'open') {
                 html += `<div class="grid grid-cols-1 md:grid-cols-3 gap-3"><label class="g-lab md:col-span-2">הנושא<input id="dTitle" class="g-inp" maxlength="160" value="${h(d.title)}"></label><label class="g-lab">תיק<select id="dPid" class="g-inp">${pOpts(d.pid)}</select></label>
-                    <label class="g-lab md:col-span-3">הרקע<textarea id="dCtx" rows="2" maxlength="800" class="g-inp">${h(d.context)}</textarea></label></div>
+                    <label class="g-lab md:col-span-3">הרקע<textarea id="dCtx" rows="2" maxlength="800" class="g-inp">${h(d.context)}</textarea></label>
+                    <label class="g-lab md:col-span-3">מה אני מניח כאן? (הנחות שאם הן שגויות ההחלטה נופלת)<textarea id="dAssume" rows="2" maxlength="600" class="g-inp">${h(d.assume)}</textarea></label>
+                    <label class="g-lab md:col-span-3">מה יגרום לי לשנות דעה? (תנאי מראש, לפני שאני מחליט)<textarea id="dChange" rows="2" maxlength="600" class="g-inp">${h(d.changeMind)}</textarea></label>${!d.assume.trim() || !d.changeMind.trim() ? '<div class="md:col-span-3 text-[11px] text-amber-300">מומלץ למלא את שתי השאלות לפני הכרעה. זה לא חובה, אבל זה מה שמאפשר לבדוק בדיעבד אם החלטת טוב או שפשוט התמזל מזלך.</div>' : ''}</div>
                     ${stancesBlock(d)}
                     <div><h3 class="font-bold text-white text-sm mb-2">🧩 אפשרויות (${d.options.length}/6)</h3><div class="space-y-3">${d.options.map(optionCard).join('') || '<p class="text-xs text-slate-500">עוד אין אפשרויות. החלטה דורשת לפחות שתיים, כולל "לא לעשות כלום" כשזה רלוונטי.</p>'}</div>
                     ${d.options.length < 6 ? `<div class="rounded-xl border border-dashed border-slate-600 p-3 mt-3 space-y-2"><input id="aoText" class="g-inp" style="margin:0" maxlength="200" placeholder="אפשרות חדשה…"><div class="grid grid-cols-1 md:grid-cols-2 gap-2"><input id="aoPros" class="g-inp" style="margin:0" maxlength="300" placeholder="יתרונות (אופציונלי)"><input id="aoCons" class="g-inp" style="margin:0" maxlength="300" placeholder="חסרונות וסיכונים (אופציונלי)"></div><button class="g-btn" onclick="addOption()">➕ הוסף אפשרות</button></div>` : ''}</div>
@@ -175,7 +177,7 @@
                 html += `<div><h2 class="text-xl font-black text-white">${pIcon(d.pid)} ${h(d.title)}</h2>${d.context ? `<p class="text-sm text-slate-300 mt-1 leading-relaxed">${G.nl(d.context)}</p>` : ''}</div>
                     ${d.status === 'revoked' ? `<div class="text-sm text-violet-200 bg-violet-500/10 border border-violet-500/30 rounded-xl p-3">ההחלטה בוטלה. נימוק: ${h(d.revokeReason)}</div>` : ''}
                     <div><h3 class="font-bold text-white text-sm mb-2">⚖️ האפשרויות וההשפעה ${d.impactSnapshot.length ? '(צילום מצב מרגע ההכרעה)' : '(החלטה ישנה ללא צילום: מחושב לפי המצב הנוכחי)'}</h3>${compareHtml(d)}</div>
-                    ${ch ? `<div class="rounded-xl border border-slate-700 bg-slate-900/60 p-3 text-sm space-y-2"><div><b class="text-emerald-300">הוחלט:</b> ${h(ch.text)}</div><div><b class="text-slate-300">נימוק:</b> ${G.nl(d.rationale)}</div>${d.doubts ? `<div><b class="text-slate-300">ספקות והתנגדויות שנרשמו מראש:</b> ${G.nl(d.doubts)}</div>` : ''}</div>` : ''}`;
+                    ${ch ? `<div class="rounded-xl border border-slate-700 bg-slate-900/60 p-3 text-sm space-y-2"><div><b class="text-emerald-300">הוחלט:</b> ${h(ch.text)}</div><div><b class="text-slate-300">נימוק:</b> ${G.nl(d.rationale)}</div>${d.doubts ? `<div><b class="text-slate-300">ספקות והתנגדויות שנרשמו מראש:</b> ${G.nl(d.doubts)}</div>` : ''}${d.assume ? `<div><b class="text-slate-300">הנחות שנרשמו מראש:</b> ${G.nl(d.assume)}</div>` : ''}${d.changeMind ? `<div><b class="text-slate-300">מה היה גורם לי לשנות דעה (נרשם מראש):</b> ${G.nl(d.changeMind)}</div>` : ''}</div>` : ''}`;
                 if (d.status === 'decided') {
                     if (d.reviewedAt) html += `<div class="rounded-xl border border-sky-500/40 bg-sky-500/5 p-3 text-sm space-y-1"><h3 class="font-bold text-sky-300">🔍 בדיקה בדיעבד (${h(d.reviewedAt)})</h3><div>${G.nl(d.outcome)}</div><div class="text-[12px] text-slate-300">איכות התהליך: <b>${d.processRating}/5</b> • איך זה יצא: <b>${d.outcomeRating}/5</b></div></div>`;
                     else if (d.reviewAt > NOW) html += `<div class="text-[12px] text-slate-400 bg-slate-900/60 border border-slate-700 rounded-xl p-3">הבדיקה בדיעבד תיפתח ב-${h(d.reviewAt)}. עד אז ההחלטה נעולה: זה מה שמונע לשכתב אותה מתוך ידיעה מה קרה.</div>`;

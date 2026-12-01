@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מועצה מייעצת - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-ai.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🧑‍⚖️ מועצה מייעצת</h1>
+        <p class="text-slate-400 text-sm mt-1">שאלה אחת, כמה זוויות. אתה מחליט.</p></header>
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-4">
+        <div class="g-card text-xs text-slate-300 space-y-1"><p>יועץ אמיתי (חבר, מנטור, מומחה): אתה מקליד את מה שהוא אמר. יועץ AI: עדשה שהמודל מדמה, בהסכמתך ובאנונימיזציה.</p><p class="text-amber-300">כל עדשות ה-AI הן אותו מודל, ולכן הן לא קולות עצמאיים והן נוטות להסכים זו עם זו. דעת AI היא הערכה של מודל, לא עובדה, ואינה משפיעה על הציון. קול של אדם אמיתי שווה יותר מכמה עדשות AI.</p></div>
+        <section class="g-card space-y-2"><div class="flex justify-between items-center"><h2 class="font-bold text-white">היועצים</h2><button id="c-defs" class="text-xs text-sky-300">הוספת 4 עדשות AI ברירת מחדל</button></div>
+            <div id="c-seats" class="space-y-1 text-sm"></div>
+            <form id="c-sform" class="flex flex-wrap gap-2"><input id="c-sname" maxlength="60" placeholder="שם היועץ" class="flex-1 min-w-[8rem] bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"><input id="c-slens" maxlength="240" placeholder="זווית או תחום" class="flex-1 min-w-[8rem] bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"><select id="c-skind" class="bg-slate-900 border border-slate-600 rounded px-2 text-sm"><option value="human">אדם אמיתי</option><option value="ai">עדשת AI</option></select><button class="bg-sky-600 rounded px-4 py-2 text-sm font-bold">הוספה</button><p id="c-serr" class="w-full text-xs text-red-400"></p></form></section>
+        <form id="c-form" class="g-card space-y-2"><h2 class="font-bold text-white">שאלה חדשה למועצה</h2><input id="c-q" maxlength="200" placeholder="מה השאלה או ההחלטה?" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"><textarea id="c-ctx" rows="3" maxlength="1500" placeholder="רקע, אפשרויות, מה חשוב" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"></textarea><button class="bg-sky-600 rounded px-4 py-2 text-sm font-bold">פתיחת מושב</button><p id="c-err" class="text-xs text-red-400"></p></form>
+        <div id="c-record"></div>
+        <section id="c-list" class="space-y-3"></section>
+    </main>
+    <script>
+        const G = window.GOV, C = G.council, h = G.esc, $ = id => document.getElementById(id), nl = t => G.nl ? G.nl(t) : h(t);
+        let open = '';
+        const stanceOpts = v => Object.entries(C.STANCES).map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${l}</option>`).join('');
+        $('c-defs').onclick = () => { C.addDefaults(); render(); };
+        $('c-sform').onsubmit = e => { e.preventDefault(); const r = C.addSeat($('c-sname').value, $('c-slens').value, $('c-skind').value); $('c-serr').textContent = r.ok ? '' : r.error; if (r.ok) { $('c-sname').value = ''; $('c-slens').value = ''; } render(); };
+        $('c-form').onsubmit = e => { e.preventDefault(); const r = C.open($('c-q').value, $('c-ctx').value); $('c-err').textContent = r.ok ? '' : r.error; if (r.ok) { open = r.item.id; $('c-q').value = ''; $('c-ctx').value = ''; } render(); };
+        function rmSeat(id) { if (confirm('להסיר את היועץ? דעות שכבר נרשמו במושבים נשארות.')) { C.removeSeat(id); render(); } }
+        function rmSes(id) { if (confirm('למחוק את המושב?')) { C.removeSession(id); render(); } }
+        function toggle(id) { open = open === id ? '' : id; render(); }
+        function saveView(sid, seat) { const r = C.setView(sid, seat, $('st-' + seat).value, $('tx-' + seat).value); if (!r.ok) alert(r.error); render(); }
+        async function askAi(sid) {
+            const s = C.session(sid), seats = C.seats().filter(x => x.kind === 'ai'); if (!s || !seats.length) { alert('אין עדשות AI. הוסף אחת.'); return; }
+            if (!window.GOVAI || !GOVAI.hasKey()) { alert('לא הוגדר מפתח Gemini. הגדר אותו פעם אחת בלוח הבקרה.'); return; }
+            $('ai-' + sid).textContent = 'ממתין לאישור…';
+            const data = 'שאלה: ' + s.question + '\nרקע: ' + (s.context || '(לא נכתב)') + '\nעדשות:\n' + seats.map((x, i) => (i + 1) + '. ' + x.name + ': ' + (x.lens || 'ללא הגדרה')).join('\n');
+            const r = await GOVAI.ask({ title: 'מועצה מייעצת: ' + s.question, names: G.people.all().map(x => x.name).concat([G.profile.get().name]), data, json: true,
+                task: 'לכל עדשה ברשימה כתוב דעה קצרה (עד 3 משפטים) מהזווית שלה, כולל הטיעון החזק ביותר שלה. אל תחליט במקום המשתמש. אל תסכים אוטומטית עם העדשות האחרות: אם הזווית מובילה למסקנה אחרת, כתוב אותה. החזר JSON בלבד: מערך של {"seat": מספר העדשה, "stance": "for" או "against" או "mixed", "text": הדעה}.' });
+            if (!r.ok) { $('ai-' + sid).textContent = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; return; }
+            const a = C.applyAi(sid, seats.map(x => x.id), r.text); if (!a.ok) { $('ai-' + sid).textContent = '⚠️ ' + a.error; return; } render();
+        }
+        function decide(sid) { const r = C.decide(sid, $('dc-' + sid).value, $('fl-' + sid).value); if (!r.ok) alert(r.error); render(); }
+        function review(sid) { const r = C.review(sid, $('oc-' + sid).value, $('on-' + sid).value); if (!r.ok) alert(r.error); render(); }
+        function seatBlock(s, x) { const v = s.views.find(y => y.seat === x.id);
+            if (x.kind === 'ai') return `<div class="text-xs"><b class="text-slate-200">${h(x.name)}</b> <span class="text-slate-500">(עדשת AI)</span>${v ? ` <span class="g-chip">${C.STANCES[v.stance]}</span><div class="text-slate-300 mt-1">${nl(v.text)}</div><div class="text-[10px] text-slate-500">הערכה של מודל</div>` : ' <span class="text-slate-500">עדיין לא נשאל</span>'}</div>`;
+            return `<div class="text-xs space-y-1"><b class="text-slate-200">${h(x.name)}</b> <span class="text-slate-500">(אדם אמיתי)</span><div class="flex gap-2"><select id="st-${x.id}" class="bg-slate-900 border border-slate-600 rounded px-1">${stanceOpts(v ? v.stance : 'mixed')}</select><textarea id="tx-${x.id}" rows="2" maxlength="1200" placeholder="מה הוא אמר" class="flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-1">${h(v ? v.text : '')}</textarea><button onclick="saveView('${s.id}','${x.id}')" class="text-sky-300">שמירה</button></div></div>`; }
+        function detail(s) { const seats = C.seats(), sm = C.summary(s), done = !!s.followed;
+            const seatIds = seats.map(x => x.id), old = s.views.filter(v => !seatIds.includes(v.seat));
+            return `<div class="mt-3 space-y-3">${s.decisionId && G.decisions.get(s.decisionId) ? '<a class="text-xs text-sky-300" href="cabinet.html">להחלטה בקבינט</a>' : ''}${s.context ? `<div class="text-xs text-slate-400">${nl(s.context)}</div>` : ''}${seats.some(x => x.kind === 'ai') ? `<button onclick="askAi('${s.id}')" class="bg-violet-700 rounded px-3 py-1 text-xs font-bold">שאל את עדשות ה-AI</button> <span id="ai-${s.id}" class="text-xs text-amber-300"></span>` : ''}
+                <div class="space-y-3">${seats.map(x => seatBlock(s, x)).join('') || '<div class="text-xs text-slate-500">הוסף יועצים למעלה.</div>'}${old.map(v => `<div class="text-xs text-slate-400"><b>${h(v.name)}</b> (יועץ שהוסר) ${C.STANCES[v.stance]}: ${nl(v.text)}</div>`).join('')}</div>
+                ${sm.n ? `<div class="rounded-lg bg-slate-900 p-3 text-xs space-y-1"><div>בעד ${sm.counts.for} • נגד ${sm.counts.against} • מעורב ${sm.counts.mixed}${sm.majority ? ' • הרוב: ' + C.STANCES[sm.majority] : ' • אין רוב ברור'}</div>${sm.dissent.length ? `<div class="text-amber-300">קול מתנגד: ${sm.dissent.map(v => h(v.name)).join(', ')}. כדאי לקרוא אותו ראשון.</div>` : ''}${sm.onlyAi ? '<div class="text-amber-300">כל הדעות כאן מ-AI. אין פה קול עצמאי. שקול לשאול גם אדם.</div>' : ''}</div>` : ''}
+                ${done ? `<div class="text-xs"><b class="text-emerald-300">החלטתי:</b> ${nl(s.decision)} <span class="g-chip">${C.FOLLOW[s.followed]}</span></div>` : `<div class="flex flex-wrap gap-2 text-xs"><input id="dc-${s.id}" maxlength="500" placeholder="מה החלטת?" class="flex-1 min-w-[10rem] bg-slate-900 border border-slate-600 rounded px-2 py-1"><select id="fl-${s.id}" class="bg-slate-900 border border-slate-600 rounded px-1">${Object.entries(C.FOLLOW).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button onclick="decide('${s.id}')" class="bg-emerald-700 rounded px-3 font-bold">רישום</button></div>`}
+                ${done && !s.outcome ? `<div class="flex flex-wrap gap-2 text-xs"><span class="text-slate-400 self-center">איך זה יצא בפועל?</span><select id="oc-${s.id}" class="bg-slate-900 border border-slate-600 rounded px-1">${Object.entries(C.OUTCOME).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><input id="on-${s.id}" maxlength="400" placeholder="הערה" class="flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-1"><button onclick="review('${s.id}')" class="bg-sky-700 rounded px-3 font-bold">סגירה</button></div>` : ''}${s.outcome ? `<div class="text-xs text-slate-300">תוצאה (${h(s.outcomeAt)}): ${C.OUTCOME[s.outcome]}${s.outcomeNote ? ' - ' + h(s.outcomeNote) : ''}</div>` : ''}
+                <button onclick="rmSes('${s.id}')" class="text-[11px] text-red-400">מחיקת המושב</button></div>`; }
+        function render() {
+            $('c-seats').innerHTML = C.seats().map(x => `<div class="flex justify-between gap-2"><span><b>${h(x.name)}</b> <span class="text-xs text-slate-500">${x.kind === 'ai' ? 'AI' : 'אדם'} • ${h(x.lens)}</span></span><button onclick="rmSeat('${x.id}')" class="text-xs text-red-400">הסרה</button></div>`).join('') || '<div class="text-xs text-slate-500">אין יועצים עדיין.</div>';
+            const r = C.record(); $('c-record').innerHTML = r.closed ? `<div class="g-card text-xs text-slate-300"><b class="text-white">מה יצא בפועל</b> (${r.closed} החלטות סגורות)<br>לפי המועצה: ${r.with.enough ? r.with.good + ' טוב, ' + r.with.bad + ' רע מתוך ' + r.with.n : 'מעט מדי נתונים (' + r.with.n + ')'} • נגד המועצה: ${r.against.enough ? r.against.good + ' טוב, ' + r.against.bad + ' רע מתוך ' + r.against.n : 'מעט מדי נתונים (' + r.against.n + ')'}<br><span class="text-slate-500">הערכה עצמית של התוצאה, ללא קבוצת ביקורת. לא מוכיח שהמועצה גרמה לתוצאה. מוצג מ-${C.MIN_N} החלטות בקבוצה.</span></div>` : '';
+            $('c-list').innerHTML = C.sessions().map(s => `<div class="g-card" data-s="${h(s.id)}"><button onclick="toggle('${s.id}')" class="w-full text-start flex justify-between gap-2"><span class="font-bold text-white text-sm">${h(s.question)}</span><span class="text-[11px] text-slate-500">${h(s.date)}${s.outcome ? ' • נסגר' : s.followed ? ' • הוחלט' : ''}</span></button>${open === s.id ? detail(s) : ''}</div>`).join('') || '<div class="g-card text-slate-400 text-sm text-center">אין מושבים עדיין.</div>';
+        }
+        const q = new URLSearchParams(location.search).get('from'); if (q) { const r = C.fromDecision(q); if (r.ok) { open = r.item.id; history.replaceState(null, '', 'council.html'); } else $('c-err').textContent = r.error; }
+        render();
+    </script>
+</body>
+</html>

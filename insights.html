@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>תובנות - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } body { background: #fff; color: #000; } .g-card { background: #fff !important; color: #000 !important; border: 1px solid #999 !important; break-inside: avoid; } .text-slate-400, .text-slate-500, .text-slate-300 { color: #333 !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-insights.js?v=0.44.0"></script>
+    <header class="max-w-4xl mx-auto px-4 pt-6 pb-2 text-center">
+        <h1 class="text-3xl font-black text-white">🔍 תובנות ואמינות</h1>
+        <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">מה הנתונים שרשמת אומרים על השבוע, האם מה שהצהרת תואם למה שנעשה, ועד כמה הציון רגיש להנחות. הכול מחושב בקוד, בלי AI, ועל מדגם קטן: אלה עובדות על מה שרשמת, לא פרשנות של כוונות.</p>
+    </header>
+    <main class="max-w-4xl mx-auto px-4 space-y-5 mt-4">
+        <section id="in-week" class="g-card"></section>
+        <section id="in-cons" class="g-card"></section>
+        <section id="in-sens" class="g-card"></section>
+    </main>
+    <script>
+        const G = window.GOV, I = window.GOVINS, h = G.esc, $ = id => document.getElementById(id);
+        function render() {
+            const w = I.weekly();
+            $('in-week').innerHTML = `<h2 class="font-bold text-white">📅 תובנות שבועיות</h2><div class="text-[11px] text-slate-500">${h(w.from)} עד ${h(w.to)}, מול 7 הימים שלפניהם</div>` + w.insights.map(x => `<div class="mt-2 text-sm text-slate-200">• ${h(x.text)} <span class="text-[11px] text-slate-500">(מדגם ${x.n})</span></div>`).join('');
+            const c = I.consistency();
+            $('in-cons').innerHTML = `<h2 class="font-bold text-white">⚖️ הצהרה מול התנהגות</h2>` + (c.flags.length ? c.flags.map(f => `<div class="mt-2 text-sm text-amber-200">⚠️ ${h(f.text)}</div>`).join('') : `<div class="mt-2 text-sm text-slate-400">${c.enough ? 'לא נמצאה סתירה בולטת בין החשיבות שהגדרת לבין הזמן שתועד.' : 'עוד לא תועד מספיק זמן (לפחות 5 שעות ב-28 הימים האחרונים) כדי להשוות.'}</div>`) + `<div class="text-[11px] text-slate-500 mt-2">פער אינו הוכחה לטעות: או שההצהרה לא מעודכנת, או שהחיים לא משקפים אותה. ההחלטה שלך.</div>`;
+            const s = I.sensitivity();
+            $('in-sens').innerHTML = `<h2 class="font-bold text-white">🧪 ביקורת הציון</h2>` + (!s.ok ? `<div class="mt-2 text-sm text-slate-400">${h(s.why)}</div>` : `<div class="text-xs text-slate-400 mt-1">ציון בסיס (בלי בונוס): ${s.base}. אותם נתונים, הנחות משקל אחרות:</div><table class="w-full text-xs mt-2">${s.rows.map(r => `<tr class="border-t border-slate-800"><td class="py-1">${h(r.label)}</td><td class="text-center">${r.total == null ? '-' : r.total}</td><td class="text-center ${r.delta > 0 ? 'text-emerald-300' : r.delta < 0 ? 'text-rose-300' : 'text-slate-500'}">${r.delta == null ? '' : (r.delta > 0 ? '+' : '') + r.delta}</td></tr>`).join('')}</table><div class="mt-2 text-sm ${s.sensitive ? 'text-amber-200' : 'text-slate-300'}">טווח: ${s.min} עד ${s.max} (${s.spread} נקודות). ${s.sensitive ? 'הציון רגיש להנחות המשקל: אל תיתן משקל יתר למספר אחד.' : 'הציון יציב יחסית להנחות המשקל.'}</div>`) + `<div class="text-[11px] text-slate-500 mt-2">המשקלים הם הנחת פתיחה שלי. הרגישות מראה כמה הציון תלוי בה.</div>`;
+        }
+        render();
+    </script>
+</body>
+</html>

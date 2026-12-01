@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>תובנות - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } body { background: #fff; color: #000; } .g-card { background: #fff !important; color: #000 !important; border: 1px solid #999 !important; break-inside: avoid; } .text-slate-400, .text-slate-500, .text-slate-300 { color: #333 !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-insights.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center">
+        <h1 class="text-3xl font-black text-white">☀️ היום</h1>
+        <p id="td-date" class="text-slate-400 text-sm mt-1"></p>
+    </header>
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-4">
+        <section id="td-main" class="space-y-4"></section>
+        <div class="text-center"><a href="index.html" class="text-xs text-sky-300">למסך המלא של לוח הבקרה</a></div>
+    </main>
+    <script>
+        const G = window.GOV, h = G.esc, $ = id => document.getElementById(id), td = G.localDate();
+        function togDaily(id) { const l = G.daily.get(td); const x = l.find(y => y.id === id); if (x) { x.done = !x.done; G.daily.set(td, l); } render(); }
+        function togTask(id) { G.tasks.toggle(id); render(); }
+        const box = (t, body, n) => `<div class="g-card"><h2 class="font-bold text-white text-sm">${t} <span class="text-slate-500 text-xs">(${n})</span></h2>${body}</div>`;
+        function render() {
+            $('td-date').textContent = new Date().toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'he-IL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            const daily = G.daily.get(td), rt = G.routines.forDay(td), tasks = G.tasks.all().filter(t => !t.done && !t.cancelled && !(t.expired && !t.done) && t.due && t.due <= td), ev = G.events.all().filter(e => e.date === td);
+            const late = tasks.filter(t => t.due < td), today = tasks.filter(t => t.due >= td);
+            const row = (done, text, on, extra) => `<label class="flex items-center gap-2 text-sm mt-2 ${done ? 'text-slate-500 line-through' : 'text-slate-100'}"><input type="checkbox" ${done ? 'checked' : ''} ${on ? 'onchange="' + on + '"' : 'disabled'}><span class="flex-1">${h(text)}</span>${extra || ''}</label>`;
+            const total = daily.length + rt.length + today.length, done = daily.filter(x => x.done).length + rt.filter(x => x.done).length;
+            const rv = G.decisions.all().filter(d => d.status === 'decided' && !d.reviewedAt && d.reviewAt && d.reviewAt <= td), rvBox = rv.length ? `<a href="cabinet.html" class="block g-card" style="border-color:#fbbf24"><div class="text-sm text-amber-200">🔁 ${rv.length === 1 ? 'החלטה אחת הגיע זמנה להיבדק בדיעבד' : rv.length + ' החלטות הגיע זמנן להיבדק בדיעבד'}: ${rv.slice(0, 2).map(d => h(d.title)).join(', ')}</div></a>` : '';
+            const vw = (() => { try { const v = G.rd('vocab', {}), w = v && v.w && typeof v.w === 'object' ? v.w : {}; return Object.keys(w).filter(k => w[k] && w[k].at && w[k].due && w[k].due <= td).length; } catch (e) { return 0; } })(), vBox = vw ? `<a href="vocab.html" class="block g-card"><div class="text-sm text-sky-200">🇧🇷 ${vw === 1 ? 'מילה אחת מחכה לחזרה היום' : vw + ' מילים מחכות לחזרה היום'}</div></a>` : '';
+            $('td-main').innerHTML = rvBox + vBox + `<div class="g-card text-center"><div class="text-4xl font-black text-white">${done}/${daily.length + rt.length}</div><div class="text-xs text-slate-400">פעולות היום שבוצעו</div>${late.length ? `<div class="text-xs text-rose-300 mt-1">${late.length} משימות באיחור</div>` : ''}</div>`
+                + (late.length ? box('באיחור', late.map(t => row(false, t.text, `togTask('${h(t.id)}')`, `<span class="text-[11px] text-rose-300">${h(t.due)}</span>`)).join(''), late.length) : '')
+                + box('פעולות היום', daily.map(x => row(x.done, x.text, `togDaily('${h(x.id)}')`)).join('') + rt.map(x => row(x.done, x.r.text || x.r.title || 'שגרה', null, '<span class="text-[11px] text-slate-500">שגרה, מסמנים בלוח הבקרה</span>')).join('') || '<div class="text-xs text-slate-500 mt-2">אין פעולות להיום.</div>', daily.length + rt.length)
+                + box('משימות להיום', today.map(t => row(false, t.text, `togTask('${h(t.id)}')`, t.time ? `<span class="text-[11px] text-slate-400">${h(t.time)}</span>` : '')).join('') || '<div class="text-xs text-slate-500 mt-2">אין משימות להיום.</div>', today.length)
+                + box('אירועים', ev.map(e => `<div class="text-sm mt-2">${h(e.start || '')} ${h(e.title)}</div>`).join('') || '<div class="text-xs text-slate-500 mt-2">אין אירועים היום.</div>', ev.length);
+        }
+        render();
+    </script>
+</body>
+</html>

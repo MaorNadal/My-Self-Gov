@@ -4,7 +4,7 @@
    ההגדרות (כתובת + מפתח) נשמרות ב-gov_sync ולעולם לא נכללות בגיבוי או בסנכרון. */
 (function () {
     'use strict';
-    const P = 'gov_', SKIP = [P + 'lock', P + 'sync', P + 'ai', P + 'vault'], URL_RE = /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[^/]+\/exec$/;
+    const P = 'gov_', SKIP = [P + 'lock', P + 'sync', P + 'ai', P + 'vault', P + 'lang', P + 'backup', P + 'notify'], URL_RE = /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[^/]+\/exec$/;
     const blank = () => ({ url: '', token: '', auto: false, base: 0, last: 0, state: 'idle', msg: '', kt: {}, kh: {}, conf: 0 });
     const V = () => window.GOV_VAULT;
     const sec = () => { const v = V() && V().get('sync'); return { url: v && typeof v.url === 'string' ? v.url : '', token: v && typeof v.token === 'string' ? v.token : '', enc: v && typeof v.enc === 'string' ? v.enc : '' }; };

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>נתונים: CSV ולוח שנה - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-data.js?v=0.44.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">📤 ייצוא וייבוא נתונים</h1>
+        <p class="text-slate-400 text-sm mt-1">קבצי CSV ולוח שנה (ICS). הכול מקומי.</p></header>
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-4">
+        <section class="g-card space-y-2"><h2 class="font-bold text-white text-sm">ייצוא ל-CSV (נפתח באקסל)</h2><p class="text-xs text-slate-400">הוצאות כבר מיוצאות במעקב ההוצאות. גיבוי מלא של המערכת נמצא בדף הגיבוי, וקובץ CSV אינו תחליף לו.</p>
+            <div class="flex flex-wrap gap-2"><button data-ex="tasks" class="bg-sky-600 rounded px-3 py-2 text-sm font-bold">משימות</button><button data-ex="habits" class="bg-sky-600 rounded px-3 py-2 text-sm font-bold">הרגלים (יום לשורה)</button><button data-ex="events" class="bg-sky-600 rounded px-3 py-2 text-sm font-bold">אירועים</button></div></section>
+        <section class="g-card space-y-2"><h2 class="font-bold text-white text-sm">ייבוא משימות מ-CSV</h2><p class="text-xs text-slate-400">שורה ראשונה בקובץ: text,due,time. הפורמט של due הוא 2026-12-31 ושל time הוא 14:30. רק text חובה. כפילויות (אותו טקסט ויעד) מדולגות. עד 500 שורות.</p>
+            <input id="t-file" type="file" accept=".csv,text/csv" class="text-xs"><div id="t-plan" class="text-xs text-slate-300"></div><button id="t-go" class="hidden bg-emerald-700 rounded px-4 py-2 text-sm font-bold">ייבוא</button></section>
+        <section class="g-card space-y-2"><h2 class="font-bold text-white text-sm">ייבוא אירועים מלוח שנה (ICS)</h2><p class="text-xs text-slate-400">ייצוא קובץ ics מהיומן שלך (Google, Apple, Outlook). אירועים חוזרים (RRULE) לא נתמכים: הם נספרים ולא נכנסים. שעות ב-UTC מומרות לשעון המקומי של הדפדפן.</p>
+            <input id="i-file" type="file" accept=".ics,text/calendar" class="text-xs"><div id="i-plan" class="text-xs text-slate-300"></div><button id="i-go" class="hidden bg-emerald-700 rounded px-4 py-2 text-sm font-bold">ייבוא</button></section>
+    </main>
+    <script>
+        const G = window.GOV, D = window.GOVDATA, $ = id => document.getElementById(id), rd = f => new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => res(''); r.readAsText(f); });
+        document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { const k = b.dataset.ex, txt = k === 'tasks' ? D.exportTasks() : k === 'habits' ? D.exportHabits() : D.exportEvents(); const a = document.createElement('a'), u = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.href = u; a.download = 'gov-' + k + '-' + G.localDate() + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); });
+        let tp = null, ip = null;
+        const sum = (p, extra) => p.ok ? 'יוכנסו: ' + p.items.length + '. כפילויות שדולגו: ' + p.dup + '. שורות לא תקינות: ' + p.bad + (extra || '') + (p.truncated ? '. הקובץ נחתך ל-' + D.MAX + ' הראשונות.' : '.') : p.error;
+        $('t-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; tp = D.planTasks(await rd(f)); $('t-plan').textContent = sum(tp); $('t-go').classList.toggle('hidden', !(tp.ok && tp.items.length)); };
+        $('t-go').onclick = () => { const n = D.applyTasks(tp); $('t-plan').textContent = 'יובאו ' + n + ' משימות.'; $('t-go').classList.add('hidden'); tp = null; };
+        $('i-file').onchange = async e => { const f = e.target.files[0]; if (!f) return; ip = D.parseIcs(await rd(f)); $('i-plan').textContent = sum(ip, '. אירועים חוזרים שדולגו: ' + ip.rec); $('i-go').classList.toggle('hidden', !ip.items.length); };
+        $('i-go').onclick = () => { const n = D.applyIcs(ip); $('i-plan').textContent = 'יובאו ' + n + ' אירועים.'; $('i-go').classList.add('hidden'); ip = null; };
+    </script>
+</body>
+</html>

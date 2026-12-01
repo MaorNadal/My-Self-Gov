@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>הקלטות קול - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .np { background: #f5efe0; color: #1c1917; border-radius: 10px; padding: 18px; font-family: Georgia, 'Times New Roman', serif; }
+        .np h2 { font-weight: 900; } .np .rule { border-top: 3px double #1c1917; margin: 6px 0 10px; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-voice.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <header class="max-w-4xl mx-auto px-4 pt-6 pb-2 text-center">
+        <h1 class="text-3xl font-black text-white">🎙️ הקלטות קול</h1>
+        <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">הקלט נאומים והבטחות בקול שלך (עד 5 דקות). <b class="text-amber-300">קובץ השמע נשמר רק במכשיר הזה</b> (לא בענן ולא בגיבוי). <b class="text-emerald-300">הכותרת והתמליל שאתה מקליד נשמרים בקביעות, גם בענן, וזמינים בכל מכשיר.</b> כדי לנגן במכשיר אחר, ייצא לקובץ וטען אותו שם. הדפדפן עלול למחוק נתוני אתר, ולכן הקלטה חשובה כדאי לייצא.</p>
+    </header>
+    <main class="max-w-4xl mx-auto px-4 space-y-5 mt-4">
+        <section id="vo-rec" class="g-card"></section>
+        <section id="vo-imp" class="g-card"></section>
+        <section id="vo-list" class="space-y-3"></section>
+    </main>
+    <script>
+        const G = window.GOV, V = window.GOVVOICE, h = G.esc, $ = id => document.getElementById(id);
+        let entries = [], st = { phase: 'idle', sec: 0, kind: 'speech', title: '', promiseId: '', msg: '', blob: null, mime: '', dur: 0 }, rec = null, stream = null, timer = null, chunks = [], urls = [], list = [], usage = null;
+        const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), mb = b => (b / 1048576).toFixed(1) + 'MB';
+        function renderRec() {
+            const ok = V.supported(), prs = G.promises.all().filter(p => p.month === G.monthOf(G.localDate()) && p.status !== 'dropped');
+            const form = `<div class="space-y-2 mt-2"><div class="flex flex-wrap gap-2"><select id="vk" class="g-inp" style="width:auto">${Object.entries(V.KINDS).map(([k, l]) => `<option value="${k}"${st.kind === k ? ' selected' : ''}>${l}</option>`).join('')}</select><select id="vp" class="g-inp" style="width:auto"><option value="">ללא הבטחה מקושרת</option>${prs.map(p => `<option value="${h(p.id)}"${st.promiseId === p.id ? ' selected' : ''}>${h(p.text.slice(0, 50))}</option>`).join('')}</select></div><input id="vt" class="g-inp" maxlength="100" placeholder="כותרת (חובה)" value="${h(st.title)}"></div>`;
+            $('vo-rec').innerHTML = `<h2 class="font-bold text-white text-sm">⏺️ הקלטה חדשה</h2>${!ok ? '<div class="text-xs text-amber-300 mt-2">הדפדפן הזה לא תומך בהקלטה (או שהאתר לא רץ ב-HTTPS). אפשר עדיין לטעון קבצים בהמשך.</div>' : st.phase === 'idle' ? `${form}<div class="mt-2"><button class="g-btn" onclick="startRec()">⏺️ התחל להקליט</button></div>` : st.phase === 'rec' ? `<div class="mt-2 flex items-center gap-3"><span style="color:#fb7185">● מקליט</span><b class="text-white text-lg" id="vtimer">${fmt(st.sec)}</b><span class="text-xs text-slate-500">עד ${fmt(V.MAX_SEC)}</span><button class="g-btn" onclick="stopRec()">⏹️ עצור</button></div>` : `<div class="mt-2"><audio controls src="${urlFor(st.blob)}" style="width:100%"></audio><div class="text-xs text-slate-400 mt-1">${fmt(st.dur)} · ${mb(st.blob.size)}</div>${form}<div class="flex gap-2 mt-2"><button class="g-btn" onclick="saveRec()">💾 שמור במכשיר</button><button class="g-btn" onclick="discardRec()">🗑️ זרוק</button></div></div>`}${st.msg ? `<div class="text-xs text-amber-300 mt-2">${h(st.msg)}</div>` : ''}`;
+        }
+        const urlFor = b => { const u = URL.createObjectURL(b); urls.push(u); return u; };
+        function keepForm() { const t = $('vt'); if (t) { st.title = t.value; st.kind = $('vk').value; st.promiseId = $('vp').value; } }
+        async function startRec() {
+            keepForm(); st.msg = ''; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { st.msg = e && e.name === 'NotAllowedError' ? 'ההרשאה למיקרופון נדחתה. אשר אותה בהגדרות הדפדפן.' : 'לא נמצא מיקרופון או שאי אפשר לגשת אליו.'; renderRec(); return; }
+            const mt = V.pickMime(); try { rec = mt ? new MediaRecorder(stream, { mimeType: mt }) : new MediaRecorder(stream); } catch (e) { stream.getTracks().forEach(t => t.stop()); st.msg = 'ההקלטה לא נתמכת בדפדפן הזה.'; renderRec(); return; }
+            chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+            rec.onstop = () => { clearInterval(timer); stream.getTracks().forEach(t => t.stop()); const mime = (rec.mimeType || mt || 'audio/webm'), b = new Blob(chunks, { type: mime }); if (!b.size) { st.phase = 'idle'; st.msg = 'לא נקלט שמע. בדוק את המיקרופון ונסה שוב.'; } else { st.phase = 'review'; st.blob = b; st.mime = mime; st.dur = Math.min(V.MAX_SEC, st.sec); } renderRec(); };
+            st.phase = 'rec'; st.sec = 0; rec.start(1000); timer = setInterval(() => { st.sec++; const el = $('vtimer'); if (el) el.textContent = fmt(st.sec); if (st.sec >= V.MAX_SEC) stopRec(); }, 1000); renderRec();
+        }
+        function stopRec() { if (rec && rec.state !== 'inactive') rec.stop(); }
+        function discardRec() { st.phase = 'idle'; st.blob = null; st.msg = ''; renderRec(); }
+        async function saveRec() {
+            keepForm(); const p = st.promiseId ? G.promises.get(st.promiseId) : null; const r = await V.add({ blob: st.blob, mime: st.mime, dur: st.dur, kind: st.kind, title: st.title, promiseId: st.promiseId, promiseText: p ? p.text : '' });
+            if (!r.ok) { st.msg = r.error; renderRec(); return; } G.speeches.save({ id: r.item.id, kind: r.item.kind, title: r.item.title, created: r.item.created, dur: r.item.dur, promiseText: r.item.promiseText, note: '' }); st = { phase: 'idle', sec: 0, kind: 'speech', title: '', promiseId: '', msg: 'ההקלטה נשמרה במכשיר.', blob: null, mime: '', dur: 0 }; V.persist(); await refresh();
+        }
+        function renderImp() { $('vo-imp').innerHTML = `<h2 class="font-bold text-white text-sm">📥 טעינה ממכשיר אחר</h2><p class="text-[11px] text-slate-500 mt-1">בחר קובץ <b>.govrec</b> שיוצא ממערכת זו, או קובץ שמע רגיל (webm, m4a, mp3, ogg, wav).</p><div class="mt-2"><input id="vf" type="file" accept=".govrec,.json,audio/*" class="text-xs" onchange="impF(this)"></div>${st.imp ? `<div class="text-xs text-amber-300 mt-2">${h(st.imp)}</div>` : ''}`; }
+        async function impF(el) { const f = el.files && el.files[0]; if (!f) return; const r = await V.importFile(f); if (r.ok) { const m = await V.get(r.item.id); G.speeches.merge({ id: r.item.id, kind: r.item.kind, title: r.item.title, created: r.item.created, dur: r.item.dur, promiseText: r.item.promiseText, note: (m && m.note) || '' }); } st.imp = r.ok ? 'נטענה: ' + r.item.title : '⚠️ ' + r.error; await refresh(); }
+        function dl(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+        async function dlAudio(id) { const f = await V.audioFile(id); if (f) dl(f.name, f.blob); }
+        async function dlRec(id) { const f = await V.exportFile(id); if (f) dl(f.name, f.blob); }
+        async function delAudio(id) { if (!confirm('למחוק את קובץ השמע מהמכשיר? הכותרת והתמליל יישארו. אם לא ייצאת את הקובץ, השמע יאבד.')) return; await V.remove(id); await refresh(); }
+        async function delAll(id) { if (!confirm('למחוק לגמרי: גם את השמע במכשיר וגם את הכותרת והתמליל (בכל המכשירים)?')) return; await V.remove(id); G.speeches.remove(id); await refresh(); }
+        async function saveMeta(id) {
+            const t = document.getElementById('mt-' + id), n = document.getElementById('mn-' + id), cur = G.speeches.get(id); if (!cur) return;
+            const r = G.speeches.save(Object.assign({}, cur, { title: t.value, note: n.value })); if (!r.ok) { st.msg2 = r.error; await refresh(); return; }
+            try { if (await V.get(id)) await V.update(id, { title: r.item.title, note: r.item.note }); } catch (e) {} st.msg2 = ''; await refresh();
+        }
+        // סטטוס הצפנה: הצפנה חלה רק כשיש סיסמת כניסה פתוחה. בלי סיסמה ההקלטות נשמרות גלויות במכשיר.
+        function secBox(x) { if (!x.total && !x.vault) return `<div class="text-[11px] text-slate-500">🔓 אין סיסמת כניסה, ולכן הקלטות חדשות יישמרו גלויות במכשיר. קבע סיסמה בלוח הבקרה כדי להצפין.</div>`; return `<div class="g-card text-xs"><b class="text-white">🔐 הצפנה במכשיר</b> · ${x.enc} מוצפנות, ${x.plain} גלויות${x.plain && x.open ? ' <button class="g-btn mr-2" onclick="encAll()">הצפן את הקיימות</button>' : ''}${!x.open && x.vault ? '<div class="text-amber-300 mt-1">הכספת נעולה: אי אפשר לשמור או לנגן מוצפנות.</div>' : ''}${!x.vault ? '<div class="text-amber-300 mt-1">אין סיסמת כניסה: קבע סיסמה כדי להצפין.</div>' : ''}<div class="text-[11px] text-slate-500 mt-1">המפתח נשמר בכספת (מוצפן בסיסמה), לא בענן ולא בגיבוי. שכחת סיסמה = ההקלטות המוצפנות אבודות. קבצי ייצוא (.govrec, הורדת שמע) נשמרים גלויים.</div></div>`; }
+        async function encAll() { const r = await V.encryptAll(); st.msg2 = r.ok ? 'הוצפנו ' + r.n + (r.bad ? ', נכשלו ' + r.bad : '') : r.error; await refresh(); }
+        async function renderList() {
+            urls.forEach(u => URL.revokeObjectURL(u)); urls = []; const blobs = await Promise.all(entries.map(m => m.audio ? V.get(m.id) : null)), sec = await V.status();
+            $('vo-list').innerHTML = secBox(sec) + (usage ? `<div class="text-[11px] text-slate-500">${list.length}/${V.MAX_N} קבצי שמע במכשיר · ${entries.length} נאומים רשומים · אחסון האתר בדפדפן: ${mb(usage.used)} מתוך ${mb(usage.quota)}</div>` : '') + (entries.map((m, i) => `<div class="g-card"><div class="flex justify-between text-[11px] text-slate-500"><span>${h(V.KINDS[m.kind])} · ${h(m.created)} · ${fmt(m.dur)}${m.audio ? ' · ' + mb(m.audio.size) : ''}</span><span>${m.audio ? '🔊 שמע במכשיר' : '🔇 שמע לא במכשיר הזה'}</span></div>
+                <input id="mt-${h(m.id)}" class="g-inp mt-1" maxlength="100" value="${h(m.title)}" onchange="saveMeta('${h(m.id)}')">${m.promiseText ? `<div class="text-[11px] text-sky-300 mt-1">🔗 ${h(m.promiseText)}</div>` : ''}
+                ${blobs[i] && blobs[i].locked ? '<div class="text-[11px] text-amber-300 mt-2">🔒 ההקלטה מוצפנת והכספת נעולה. הזן את סיסמת הכניסה ורענן.</div>' : blobs[i] ? `<audio controls preload="none" src="${urlFor(blobs[i].blob)}" style="width:100%" class="mt-2"></audio>` : '<div class="text-[11px] text-slate-500 mt-2">כדי לנגן כאן, טען את קובץ ה-.govrec של ההקלטה (הוא מיוצא מהמכשיר שבו הוקלטה). התמליל זמין.</div>'}
+                <textarea id="mn-${h(m.id)}" class="g-inp mt-2" rows="3" maxlength="5000" placeholder="תמלול או הערות (מקלידים בעצמך, נשמר בענן)" onchange="saveMeta('${h(m.id)}')">${h(m.note)}</textarea>
+                <div class="flex flex-wrap gap-2 mt-2">${m.audio ? `<button class="g-btn" onclick="dlRec('${h(m.id)}')">📦 ייצוא לקובץ .govrec (למכשיר אחר)</button><button class="g-btn" onclick="dlAudio('${h(m.id)}')">⬇️ הורד שמע</button><button class="text-amber-300 text-xs" onclick="delAudio('${h(m.id)}')">מחק שמע בלבד</button>` : ''}<button class="text-rose-400 text-xs mr-auto" onclick="delAll('${h(m.id)}')">מחק הכול</button></div></div>`).join('') || '<div class="g-card text-center text-sm text-slate-400">עוד אין נאומים.</div>') + (st.msg2 ? `<div class="text-xs text-amber-300">${h(st.msg2)}</div>` : '');
+        }
+        async function refresh() {
+            try { list = await V.all(); usage = await V.usage(); } catch (e) { list = []; st.msg = 'המאגר המקומי לא זמין בדפדפן הזה (מצב גלישה פרטית?). התמלילים עדיין זמינים.'; }
+            list.forEach(m => { if (!G.speeches.get(m.id)) G.speeches.save({ id: m.id, kind: m.kind, title: m.title, created: m.created, dur: m.dur, promiseText: m.promiseText, note: m.note }); });
+            const byId = new Map(list.map(m => [m.id, m])); entries = G.speeches.all().map(sp => Object.assign({}, sp, { audio: byId.get(sp.id) || null })); renderRec(); renderImp(); await renderList();
+        }
+        window.addEventListener('DOMContentLoaded', refresh);
+    </script>
+</body>
+</html>

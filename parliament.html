@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>פרלמנט והצעות חוק - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .np { background: #f5efe0; color: #1c1917; border-radius: 10px; padding: 18px; font-family: Georgia, 'Times New Roman', serif; }
+        .np h2 { font-weight: 900; } .np .rule { border-top: 3px double #1c1917; margin: 6px 0 10px; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.44.0"></script>
+    <script src="gov-nav.js?v=0.44.0"></script>
+    <header class="max-w-4xl mx-auto px-4 pt-6 pb-2 text-center">
+        <h1 class="text-3xl font-black text-white">📜 פרלמנט והצעות חוק</h1>
+        <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">חוק הוא כלל שאתה מחייב את עצמך בו. המפלגות (או אתה) מציעות, אתה מציג יתרונות וחסרונות, עונה להתנגדויות ומכריע. <b class="text-amber-300">אי אפשר לקבל חוק בלי שהצגת יתרון וחיסרון וענית על כל התנגדות.</b> התנגדויות ה-AI הן הצעות של מודל, לא עובדות.</p>
+    </header>
+    <main class="max-w-4xl mx-auto px-4 space-y-5 mt-4">
+        <section id="pa-new" class="g-card"></section>
+        <section id="pa-list" class="space-y-4"></section>
+    </main>
+    <script>
+        const G = window.GOV, h = G.esc, $ = id => document.getElementById(id);
+        let busy = '', msg = {}, draft = { t: '', x: '' };
+        const parseJ = t => { try { const x = String(t || '').replace(/^\\s*```(?:json)?/i, '').replace(/```\\s*$/, '').trim(), i = x.indexOf('{'), j = x.lastIndexOf('}'); return JSON.parse(x.slice(i, j + 1)); } catch (e) { return null; } };
+        const lines = v => String(v || '').split('\\n').map(x => x.trim()).filter(Boolean);
+        function partyMap() { const map = {}, ps = G.parties.all().slice(0, 8); const txt = ps.map((p, i) => { map['P' + (i + 1)] = p.id; return 'P' + (i + 1) + ' ' + p.name + ': ' + p.platform + (p.stanceIds.length ? ' | עמדות: ' + p.stanceIds.map(x => G.stances.get(x)).filter(Boolean).map(x => x.topic + ': ' + x.text).join('; ') : ''); }).join('\\n'); return { map, txt, n: ps.length }; }
+        function renderNew() {
+            const key = window.GOVAI && window.GOVAI.hasKey(), np = G.parties.all().length;
+            $('pa-new').innerHTML = `<h2 class="font-bold text-white text-sm mb-2">➕ הצעת חוק חדשה</h2><div class="space-y-2"><input id="bt" class="g-inp" maxlength="120" placeholder="שם החוק, למשל: חוק שעת השינה" value="${h(draft.t)}"><textarea id="bx" class="g-inp" rows="3" maxlength="1200" placeholder="הנוסח: מה נאסר או מותר, מתי, ומה קורה כשמפרים אותו">${h(draft.x)}</textarea>
+                <div class="flex flex-wrap gap-2 items-center"><button class="g-btn" onclick="createB()">הגש הצעה</button><button class="g-btn" ${busy || np < 2 ? 'disabled' : ''} onclick="aiBills()">${busy === 'new' ? '⏳ …' : '🤖 המפלגות מציעות חוקים'}</button>${np < 2 ? '<span class="text-[11px] text-slate-500">דרושות לפחות שתי מפלגות (דף מפלגות ובחירות)</span>' : key ? '' : '<span class="text-[11px] text-amber-300">אין מפתח Gemini</span>'}</div>${msg.new ? `<div class="text-xs text-amber-300">${h(msg.new)}</div>` : ''}</div>`;
+        }
+        function createB() { draft = { t: $('bt').value, x: $('bx').value }; const r = G.bills.create({ title: draft.t, text: draft.x }); if (!r.ok) { msg.new = r.error; renderNew(); return; } draft = { t: '', x: '' }; msg.new = 'ההצעה הוגשה.'; renderAll(); }
+        async function aiBills() {
+            if (busy) return; const pm = partyMap(); if (pm.n < 2) return; busy = 'new'; msg.new = ''; renderNew();
+            const td = G.localDate(), sc = G.score(G.monthOf(td)), is = G.issues.all().filter(i => ['open', 'handling'].includes(i.status)).slice(0, 6), ex = G.bills.all().map(b => b.title).slice(0, 15);
+            const r = await window.GOVAI.ask({ title: 'המפלגות מציעות חוקים', names: [G.profile.get().name], json: true, temperature: 0.7, data: 'ציון חי: ' + (sc.total == null ? 'אין מספיק נתונים' : sc.total) + '\\nסוגיות פתוחות:\\n' + (is.map(i => '- ' + i.title).join('\\n') || '(אין)') + '\\nחוקים שכבר הוצעו (אל תחזור עליהם):\\n' + (ex.join('\\n') || '(אין)') + '\\n\\nמפלגות:\\n' + pm.txt,
+                task: 'כל מפלגה מציעה חוק אישי אחד שמשרת את המצע שלה וקשור למצב שבנתונים. חוק = כלל שהמשתמש מחייב את עצמו בו, ברור ובר-בדיקה. לכל הצעה: party = P1..Pn (מפלגה אחת בכל הצעה), title = שם קצר, text = נוסח של 2-3 משפטים כולל מה קורה כשמפרים אותו. אל תמציא עובדות על המשתמש. החזר JSON בלבד: {"bills":[{"party":"P1","title":"...","text":"..."}]}' });
+            busy = ''; if (!r.ok) { msg.new = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderNew(); return; }
+            const j = parseJ(r.text); if (!j) { msg.new = '⚠️ ה-AI לא החזיר הצעות תקינות.'; renderNew(); return; }
+            const a = G.bills.addProposals(pm.map, j, r.model || ''); msg.new = a.ok ? a.n + ' הצעות חוק הוגשו' + (a.dropped ? ' (' + a.dropped + ' לא תקינות הוסרו)' : '') + '. אלה הצעות של מודל.' : '⚠️ ' + a.error; renderAll();
+        }
+        function saveL(id, f, el) { const r = G.bills.setField(id, f, lines(el.value)); if (!r.ok) { msg[id] = r.error; } renderList(); }
+        function ans(id, i, el) { const r = G.bills.answer(id, i, el.value); if (!r.ok) msg[id] = r.error; renderList(); }
+        function rmO(id, i) { G.bills.removeObjection(id, i); renderList(); }
+        function addO(id) { const by = $('ob-' + id), tx = $('ot-' + id), r = G.bills.addObjection(id, by.value.trim(), tx.value.trim()); msg[id] = r.ok ? '' : r.error; renderList(); }
+        async function aiObj(id) {
+            const b = G.bills.get(id); if (!b || busy) return; const pm = partyMap(), others = Object.keys(pm.map).filter(k => pm.map[k] !== b.partyId); if (!others.length) { msg[id] = 'אין מפלגות אחרות שיתנגדו.'; renderList(); return; }
+            busy = id; msg[id] = ''; renderList();
+            const r = await window.GOVAI.ask({ title: 'התנגדויות המפלגות לחוק', names: [G.profile.get().name], json: true, temperature: 0.5, data: 'הצעת החוק: ' + b.title + '\\n' + b.text + (b.partyName ? '\\nהוצעה על ידי: ' + b.partyName : '') + '\\n\\nהמפלגות:\\n' + pm.txt,
+                task: 'כל מפלגה (פרט למציעה) שבאמת הייתה מתנגדת לחוק לפי המצע שלה מציגה התנגדות אחת ממוקדת וענינית, שנשענת על המצע שבנתונים. מפלגה שלא הייתה מתנגדת לא מופיעה. אל תמציא עובדות. party = P1..Pn, text = משפט או שניים. החזר JSON בלבד: {"objections":[{"party":"P2","text":"..."}]}' });
+            busy = ''; if (!r.ok) { msg[id] = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderList(); return; }
+            const j = parseJ(r.text); if (!j) { msg[id] = '⚠️ ה-AI לא החזיר התנגדויות תקינות.'; renderList(); return; }
+            const a = G.bills.addAiObjections(id, pm.map, j); msg[id] = a.ok ? a.n + ' התנגדויות נוספו. עליך לענות לכל אחת.' : '⚠️ ' + a.error; renderList();
+        }
+        function decide(id) { const st = $('ds-' + id).value, rs = $('dr-' + id).value, r = G.bills.decide(id, st, rs); msg[id] = r.ok ? '' : r.error; renderList(); }
+        function markL(id, kept, date) { const note = kept ? '' : (prompt('מה קרה? (אפשר להשאיר ריק)') || ''); const r = G.bills.mark(id, date || G.localDate(), kept, note); if (!r.ok) msg[id] = r.error; renderList(); }
+        function unmarkL(id, date) { G.bills.unmark(id, date); renderList(); }
+        function compHtml(b) {
+            const c = G.bills.compliance(b.id, 30); if (!c) return ''; const td = G.localDate(), today = b.log.find(x => x.date === td), COLS = { kept: '#34d399', broke: '#fb7185', none: '#334155' };
+            return `<div class="mt-3 bg-slate-900/70 border border-slate-700 rounded-lg p-2.5 text-xs"><div class="font-bold text-slate-200 mb-1">📅 קיום החוק (${c.span} ימים אחרונים מאז קבלתו)</div>
+                <div class="flex flex-wrap gap-0.5 mb-2">${c.strip.map(x => `<span title="${h(x.date)}" onclick="${x.state === 'none' ? `markL('${h(b.id)}',true,'${x.date}')` : `unmarkL('${h(b.id)}','${x.date}')`}" style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${COLS[x.state]};cursor:pointer"></span>`).join('')}</div>
+                <div class="text-slate-300">${c.pct === null ? 'עוד לא סומן אף יום.' : (c.enoughData ? '<b>' + c.pct + '%</b> קיום מהימים שסומנו' : 'קיימת ' + c.kept + ' מתוך ' + c.marked + ' ימים שסומנו (עוד מוקדם לאחוז)')} · רצף: ${c.streak} · הפרות: ${c.broke} · <span class="text-slate-500">לא סומנו: ${c.unmarked}</span></div>
+                <div class="flex gap-2 mt-2 items-center">${today ? `<span style="color:${today.kept ? '#34d399' : '#fb7185'}">היום סומן: ${today.kept ? 'קיימתי' : 'הפרתי'}${today.note ? ' (' + h(today.note) + ')' : ''}</span>` : `<button class="g-btn" onclick="markL('${h(b.id)}',true)">✓ קיימתי היום</button><button class="g-btn" onclick="markL('${h(b.id)}',false)">✗ הפרתי היום</button>`}</div><div class="text-[10px] text-slate-500 mt-1">לחיצה על ריבוע ריק מסמנת "קיימתי" לאותו יום, ולחיצה על ריבוע מסומן מנקה אותו. יום שלא סומן אינו נספר כקיום וגם לא כהפרה.</div></div>`;
+        }
+        function reopen(id) { G.bills.reopen(id); renderList(); }
+        function toP(id) { const r = G.bills.toPromise(id, $('pp-' + id).value); msg[id] = r.ok ? 'נוצרה הבטחה לחודש הנוכחי.' : r.error; renderList(); }
+        function del(id) { if (confirm('למחוק את הצעת החוק?')) { G.bills.remove(id); renderList(); } }
+        const COL = { open: '#38bdf8', adopted: '#34d399', rejected: '#fb7185', withdrawn: '#94a3b8' };
+        function card(b) {
+            const open = b.status === 'open', unans = b.objections.filter(o => !o.answer).length;
+            return `<div class="g-card" style="border-right:4px solid ${COL[b.status]}"><div class="flex flex-wrap justify-between gap-1 text-[11px] text-slate-500"><span>${b.source === 'ai' ? '🤖 הוצע ע"י ' + h(b.partyName) : b.partyName ? '🎗️ ' + h(b.partyName) : '✍️ חוק אישי'} · ${h(b.created)}</span><span style="color:${COL[b.status]}">${G.bills.STATUS[b.status]}${b.decidedAt ? ' · ' + h(b.decidedAt) : ''}</span></div>
+                <div class="font-bold text-white mt-1">${h(b.title)}</div><div class="text-xs text-slate-300 mt-1" style="white-space:pre-wrap">${h(b.text)}</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3"><div><div class="text-[11px] font-bold text-emerald-300">👍 יתרונות (אחד בכל שורה)</div><textarea class="g-inp" rows="3" ${open ? '' : 'disabled'} onchange="saveL('${h(b.id)}','pros',this)">${h(b.pros.join('\\n'))}</textarea></div><div><div class="text-[11px] font-bold text-rose-300">👎 חסרונות (אחד בכל שורה)</div><textarea class="g-inp" rows="3" ${open ? '' : 'disabled'} onchange="saveL('${h(b.id)}','cons',this)">${h(b.cons.join('\\n'))}</textarea></div></div>
+                <div class="mt-3"><div class="text-[11px] font-bold text-amber-300">🗣️ התנגדויות ${unans ? '· ' + unans + ' ללא מענה' : ''}</div>${b.objections.map((o, i) => `<div class="mt-1.5 bg-slate-900/70 border border-slate-700 rounded-lg p-2 text-xs"><div class="flex justify-between"><span><b>${h(o.by)}</b>${o.ai ? ' <span class="text-violet-300">(AI)</span>' : ''}: ${h(o.text)}</span>${open ? `<button class="text-rose-400" onclick="rmO('${h(b.id)}',${i})">הסר</button>` : ''}</div><input class="g-inp" ${open ? '' : 'disabled'} maxlength="400" placeholder="התשובה שלי להתנגדות" value="${h(o.answer)}" onchange="ans('${h(b.id)}',${i},this)"></div>`).join('') || '<div class="text-[11px] text-slate-500">עוד אין התנגדויות.</div>'}
+                ${open ? `<div class="flex flex-wrap gap-2 mt-2 items-center"><input id="ob-${h(b.id)}" class="g-inp" style="width:9rem" maxlength="50" placeholder="מי מתנגד"><input id="ot-${h(b.id)}" class="g-inp flex-1 min-w-[10rem]" maxlength="300" placeholder="ההתנגדות"><button class="g-btn" onclick="addO('${h(b.id)}')">הוסף</button><button class="g-btn" ${busy ? 'disabled' : ''} onclick="aiObj('${h(b.id)}')">${busy === b.id ? '⏳ …' : '🤖 התנגדויות מהמפלגות'}</button></div>` : ''}</div>
+                ${open ? `<div class="mt-3 flex flex-wrap gap-2 items-center"><select id="ds-${h(b.id)}" class="g-inp" style="width:auto"><option value="adopted">קבל</option><option value="rejected">דחה</option><option value="withdrawn">משוך</option></select><input id="dr-${h(b.id)}" class="g-inp flex-1 min-w-[10rem]" maxlength="600" placeholder="נימוק ההכרעה (חובה)"><button class="g-btn" onclick="decide('${h(b.id)}')">הכרע</button></div>` : `<div class="mt-3 text-sm bg-slate-900/70 border border-slate-700 rounded-lg p-2.5">📌 ${h(b.decision)}</div>${b.status === 'adopted' ? compHtml(b) : ''}<div class="flex flex-wrap gap-2 mt-2 items-center">${b.status === 'adopted' ? (b.promiseId && G.promises.get(b.promiseId) ? '<span class="text-xs text-emerald-300">✓ קיימת הבטחה לחוק</span>' : `<select id="pp-${h(b.id)}" class="g-inp" style="width:auto"><option value="">ללא תיק</option>${G.portfolios.all().map(p => `<option value="${h(p.id)}">${h(p.icon + ' ' + p.name)}</option>`).join('')}</select><button class="g-btn" onclick="toP('${h(b.id)}')">➕ הפוך להבטחה לחודש</button>`) : ''}<button class="g-btn" onclick="reopen('${h(b.id)}')">פתח מחדש</button></div>`}
+                ${msg[b.id] ? `<div class="text-xs text-amber-300 mt-2">${h(msg[b.id])}</div>` : ''}<div class="text-left"><button class="text-rose-400 text-[11px]" onclick="del('${h(b.id)}')">מחק</button></div></div>`;
+        }
+        function renderList() { const all = G.bills.all(), o = all.filter(b => b.status === 'open'), c = all.filter(b => b.status !== 'open'); $('pa-list').innerHTML = (o.length ? o : []).map(card).join('') + (c.length ? `<h2 class="font-bold text-white text-sm">🗄️ הוכרעו (${c.length})</h2>` + c.map(card).join('') : '') || '<div class="g-card text-center text-sm text-slate-400">עוד אין הצעות חוק.</div>'; }
+        function renderAll() { renderNew(); renderList(); }
+        window.addEventListener('DOMContentLoaded', renderAll); window.addEventListener('storage', renderList);
+    </script>
+</body>
+</html>

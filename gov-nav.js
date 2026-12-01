@@ -3,13 +3,34 @@
     'use strict';
     const G = window.GOV;
     const PAGES = [
+        { file: 'today.html', icon: '☀️', title: 'היום', desc: 'מסך אחד למה שחייב לקרות היום: פעולות, משימות, איחורים ואירועים.' },
+        { file: 'search.html', icon: '🔎', title: 'חיפוש', desc: 'חיפוש מקומי בכל המערכת: הבטחות, משימות, סוגיות, עמדות, מקרים ועוד.' },
+        { file: 'habits.html', icon: '🔁', title: 'הרגלים', desc: 'סימון יומי, רצפים ואחוזי עקביות. בלי שיפוט.' },
+        { file: 'data.html', icon: '📤', title: 'ייצוא וייבוא', desc: 'CSV של משימות, הרגלים ואירועים, וייבוא משימות ולוח שנה (ICS).' },
+        { file: 'backup.html', icon: '🛡️', title: 'גיבוי והתראות', desc: 'גיבוי מוצפן בסיסמה לקובץ והתראות מקומיות לפני משימות ואירועים.' },
+        { file: 'partner.html', icon: '🤝', title: 'שותף אחריות', desc: 'סיכום שבועי שאתם בוחרים מה בו ושולחים בעצמכם.' },
+        { file: 'council.html', icon: '🧑‍⚖️', title: 'מועצה מייעצת', desc: 'שאלה אחת מכמה זוויות: יועצים אמיתיים ועדשות AI, קול מתנגד ומה יצא בפועל.' },
+        { file: 'year.html', icon: '📅', title: 'שנת ממשל', desc: 'סיכום שנתי: ציונים, הבטחות, החלטות, מועצה והרגלים. מחושב בקוד, להדפסה.' },
+        { file: 'health.html', icon: '🩺', title: 'בדיקת בריאות', desc: 'מה במערכת נשחק: משימות בלי תיק, הבטחות תקועות, הרגלים רדומים, החלטות לבדיקה. ספירה בלבד.' },
+        { file: 'week.html', icon: '🗓️', title: 'סקירה שבועית', desc: 'סקירה מודרכת של 5 דקות: מה הושלם, מה נתקע, מה לוקחים ומה עדיפויות השבוע הבא.' },
+        { file: 'log.html', icon: '🌡️', title: 'יומן יומי', desc: 'מצב רוח, אנרגיה ושינה ביומן של 10 שניות, וקשרים רק ממדגם מספיק.' },
+        { file: 'goals.html', icon: '📈', title: 'יעדים מספריים', desc: 'יעד עם מספר פתיחה, יעד ומדידות, והערכת קצב כשיש מספיק נתונים.' },
+        { file: 'budget.html', icon: '💼', title: 'הוצאות לפי תיק', desc: 'מיפוי קטגוריות הוצאה לתיקי הממשל והשוואה לשעות מתועדות.' },
+        { file: 'printweek.html', icon: '🖨️', title: 'שבוע להדפסה', desc: 'אירועים, משימות ושגרות של השבוע על דף אחד, עם תיבות סימון.' },
+        { file: 'insights.html', icon: '🔍', title: 'תובנות ואמינות', desc: 'תובנות שבועיות, הצהרה מול התנהגות וביקורת הציון. מחושב בקוד, בלי AI.' },
+        { file: 'book.html', icon: '📖', title: 'ספר הממשלה', desc: 'סיכום חודש להדפסה או לשמירה כ-PDF.' },
         { file: 'index.html', icon: '🏠', title: 'לוח בקרה', desc: 'היום, החודש והסוגיות שעל הפרק במקום אחד.' },
         { file: 'schedule.html', icon: '🗓️', title: 'לוח זמן', desc: 'יומן זמן ממשלתי, ניצול זמן ופגישות.', sections: [['sch-today', 'היום'], ['sch-pie', 'חלוקת זמן'], ['sch-events', 'פגישות']] },
-        { file: 'plan.html', icon: '🗺️', title: 'תכנון שבועי', desc: 'בלוקי זמן מראש, יעד שעות לתיק והשוואה לביצוע בפועל.', sections: [['pl-grid', 'השבוע'], ['pl-cmp', 'תכנון מול ביצוע'], ['pl-tg', 'יעדי שעות']] },
+        { file: 'plan.html', icon: '🗺️', title: 'תכנון שבועי', desc: 'בלוקי זמן מראש, יעד שעות לתיק והשוואה לביצוע בפועל.', sections: [['pl-grid', 'השבוע'], ['pl-cmp', 'תכנון מול ביצוע'], ['pl-tg', 'יעדי שעות'], ['pl-alloc', 'עדיפויות בין תיקים']] },
         { file: 'press.html', icon: '📰', title: 'עיתונות', desc: 'עיתון שבועי מנתוני אמת ומסיבת עיתונאים עם שאלות קשות.', sections: [['pr-paper', 'העיתון'], ['pr-conf', 'מסיבת עיתונאים'], ['pr-hist', 'היסטוריה']] },
+        { file: 'elections.html', icon: '🏛️', title: 'מפלגות ובחירות', desc: 'מפלגות פנימיות עם מצע, בחירות לחודש הבא והפיכת הזוכה לדוקטרינה.', sections: [['e-parties', 'מפלגות'], ['e-open', 'בחירות חדשות'], ['e-list', 'בחירות']] },
+        { file: 'parliament.html', icon: '📜', title: 'פרלמנט והצעות חוק', desc: 'חוקים שאני מחייב את עצמי בהם: הצעה, יתרונות וחסרונות, התנגדויות והכרעה.', sections: [['pa-new', 'הצעה חדשה'], ['pa-list', 'הצעות החוק']] },
+        { file: 'cases.html', icon: '🧾', title: 'יומן מקרים', desc: 'מקרים שקרו ואיזו תכונה הם חושפים. דירוג תכונה רק אחרי מספר מקרים.', sections: [['ca-sum', 'תכונות'], ['ca-sug', 'הצעות'], ['ca-add', 'מקרה חדש'], ['ca-list', 'המקרים']] },
+        { file: 'voice.html', icon: '🎙️', title: 'הקלטות קול', desc: 'נאומים והבטחות בקול. נשמרים רק במכשיר, עם ייצוא וטעינה בין מכשירים.', sections: [['vo-rec', 'הקלטה'], ['vo-imp', 'טעינה'], ['vo-list', 'ההקלטות']] },
+        { file: 'opinion.html', icon: '📣', title: 'דעת קהל', desc: 'שש דמויות מדומות מגיבות לכותרות השבוע. לא ציבור אמיתי, לא משפיע על הציון.', sections: [['op-run', 'מדידה'], ['op-list', 'מדידות']] },
         { file: 'vote.html', icon: '🗳️', title: 'משאל עם והצבעות', desc: 'שאלות להכרעה, קולות אמיתיים ופאנל מדומה. קלט לדיון, לא החלטה.', sections: [['v-new', 'משאל חדש'], ['v-list', 'משאלים']] },
         { file: 'trends.html', icon: '📈', title: 'מגמות והתקדמות', desc: 'הבטחות מכריעות מול הזמן, מגמת הציון, שבועות אחרונים ומצב התיקים.', sections: [['tr-key', 'הבטחות מכריעות'], ['tr-score', 'מגמת ציון'], ['tr-week', 'שבועות'], ['tr-pf', 'תיקים']] },
-        { file: 'stances.html', icon: '🧭', title: 'העדפות ועמדות', desc: 'מה אני חושב ומעדיף בכל תחום, ואיך זה משתנה.', sections: [['st-sum', 'סיכום'], ['st-list', 'עמדות'], ['st-chg', 'שינויי דעה']] },
+        { file: 'stances.html', icon: '🧭', title: 'העדפות ועמדות', desc: 'מה אני חושב ומעדיף בכל תחום, ואיך זה משתנה.', sections: [['st-sum', 'סיכום'], ['st-list', 'עמדות'], ['st-chg', 'שינויי דעה'], ['st-chk', 'בדיקת סתירות']] },
         { file: 'tasks.html', icon: '☑️', title: 'משימות', desc: 'כל המשימות, משימות עצמאיות והיסטוריית מה שהושלם.', sections: [['tk-add', 'משימה חדשה'], ['tk-list', 'הרשימה']] },
         { file: 'wish.html', icon: '🎞️', title: 'רשימה צדדית', desc: 'רצונות לזמן הפנוי (סרטים, טיולים, מקומות...), מחוץ לסדר העדיפויות ולציון.', sections: [['w-add', 'הוספה'], ['w-list', 'הרשימות']] },
         { file: 'promises.html', icon: '📜', title: 'הבטחות', desc: 'הבטחות הממשלה לחודש, עדיפויות והתקדמות.', sections: [['promises-add', 'הבטחה חדשה'], ['promises-list', 'רשימת ההבטחות']] },
@@ -41,13 +62,13 @@
 
     // תפריט מקובץ: כפתורים שנפתחים (קבוצה = כפתור). דף חדש מוסיפים ל-PAGES ולקבוצה המתאימה כאן.
     const GROUPS = [
-        { id: 'home', icon: '🏠', title: 'בית', files: ['index.html', 'live.html'] },
+        { id: 'home', icon: '🏠', title: 'בית', files: ['index.html', 'today.html', 'week.html', 'printweek.html', 'health.html', 'habits.html', 'log.html', 'goals.html', 'search.html', 'live.html'] },
         { id: 'today', icon: '🗓️', title: 'היום והזמן', files: ['schedule.html', 'plan.html', 'tasks.html', 'wish.html'] },
         { id: 'goals', icon: '🎯', title: 'יעדים', files: ['promises.html', 'issues.html', 'operations.html', 'portfolios.html'] },
-        { id: 'gov', icon: '🏛️', title: 'ממשל', files: ['cabinet.html', 'treaties.html', 'people.html', 'ministers.html', 'press.html', 'vote.html'] },
-        { id: 'me', icon: '🪪', title: 'אני', files: ['player.html', 'stances.html', 'career.html', 'lang.html', 'vocab.html', 'articles.html', 'lab.html', 'quiz.html', 'elements.html', 'central.html'] },
-        { id: 'life', icon: '🧭', title: 'חיים', files: ['money.html', 'trip.html'] },
-        { id: 'score', icon: '📊', title: 'ציון והישגים', files: ['review.html', 'trends.html', 'wins.html'] }
+        { id: 'gov', icon: '🏛️', title: 'ממשל', files: ['cabinet.html', 'treaties.html', 'people.html', 'ministers.html', 'council.html', 'press.html', 'vote.html', 'elections.html', 'parliament.html', 'voice.html', 'opinion.html'] },
+        { id: 'me', icon: '🪪', title: 'אני', files: ['player.html', 'backup.html', 'data.html', 'cases.html', 'stances.html', 'career.html', 'lang.html', 'vocab.html', 'articles.html', 'lab.html', 'quiz.html', 'elements.html', 'central.html'] },
+        { id: 'life', icon: '🧭', title: 'חיים', files: ['money.html', 'budget.html', 'trip.html'] },
+        { id: 'score', icon: '📊', title: 'ציון והישגים', files: ['review.html', 'trends.html', 'insights.html', 'book.html', 'year.html', 'partner.html', 'wins.html'] }
     ];
     const pg = f => PAGES.find(x => x.file === f);
     const itemHtml = p => `<a href="${p.file}" class="gn-item${p.file === cur ? ' on' : ''}"><span class="gn-ic">${p.icon}</span><span><b>${p.title}</b><small>${p.desc}</small></span></a>`;
@@ -68,6 +89,10 @@
 
     const st = document.createElement('style');
     st.textContent = `section[id]{scroll-margin-top:5rem}
+.g-card{min-width:0;overflow-wrap:anywhere}.g-card img,.g-card svg,.g-card canvas{max-width:100%}
+textarea.g-inp,input.g-inp,select.g-inp{max-width:100%;box-sizing:border-box}
+body{overflow-x:clip}
+@media(max-width:640px){.g-btn{min-height:40px;padding:8px 12px}.g-inp{font-size:16px}.g-card{padding:12px;border-radius:14px}}
 .g-card{background:#1e293b80;border:1px solid #334155;border-radius:18px;padding:16px}
 .g-lab{display:block;color:#94a3b8;font-size:12px}
 .g-inp{width:100%;margin-top:3px;background:#020617;border:1px solid #475569;border-radius:9px;padding:7px 9px;color:#fff;font-size:13px;font-family:inherit}
@@ -116,11 +141,11 @@
     })();
 
     // אם נטען gov-core.js ישן (מטמון, או קובץ שלא הועלה): מציגים הודעה ברורה במקום דף ריק
-    if (!window.GOV || window.GOV.VERSION !== '0.29.0') { window.addEventListener('DOMContentLoaded', () => { document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:2000;background:#7f1d1d;color:#fff;padding:10px 14px;font:14px Rubik,sans-serif;direction:rtl;text-align:right">⚠️ גרסאות הקבצים לא תואמות (נטען gov-core.js ' + ((window.GOV && window.GOV.VERSION) || 'ישן') + ', נדרש 0.29.0). פתרון: ודא שהעלית את כל הקבצים מה-zip (בעיקר gov-core.js) ל-GitHub, המתן דקה-שתיים, ורענן בלי מטמון (באנדרואיד: הגדרות הדפדפן ← נקה נתוני אתר מטמון בלבד, לא "נתוני אתר" כי זה ימחק את הנתונים!).</div>'); }); }
-    document.write('<script src="gov-vault.js?v=0.29.0"><\/script>');   // כספת המפתחות (נטענת לפני הסנכרון וה-AI)
-    document.write('<script src="gov-sync.js?v=0.29.0"><\/script>');
-    document.write('<script src="gov-ai.js?v=0.29.0"><\/script>');
-    document.write('<script src="gov-review.js?v=0.29.0"><\/script>');    // הערכת ביטול (סוגיות והבטחות)    // שכבת AI משותפת (מפתח Gemini של המשתמש)    // סנכרון לענן: נטען סינכרונית בכל דף, כדי שכל שמירה תופעל אוטומטית
+    if (!window.GOV || window.GOV.VERSION !== '0.44.0') { window.addEventListener('DOMContentLoaded', () => { document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:2000;background:#7f1d1d;color:#fff;padding:10px 14px;font:14px Rubik,sans-serif;direction:rtl;text-align:right">⚠️ גרסאות הקבצים לא תואמות (נטען gov-core.js ' + ((window.GOV && window.GOV.VERSION) || 'ישן') + ', נדרש 0.44.0). פתרון: ודא שהעלית את כל הקבצים מה-zip (בעיקר gov-core.js) ל-GitHub, המתן דקה-שתיים, ורענן בלי מטמון (באנדרואיד: הגדרות הדפדפן ← נקה נתוני אתר מטמון בלבד, לא "נתוני אתר" כי זה ימחק את הנתונים!).</div>'); }); }
+    document.write('<script src="gov-vault.js?v=0.44.0"><\/script>');   // כספת המפתחות (נטענת לפני הסנכרון וה-AI)
+    document.write('<script src="gov-sync.js?v=0.44.0"><\/script>');
+    document.write('<script src="gov-ai.js?v=0.44.0"><\/script>');
+    document.write('<script src="gov-review.js?v=0.44.0"><\/script>');    // הערכת ביטול (סוגיות והבטחות)    // שכבת AI משותפת (מפתח Gemini של המשתמש)    // סנכרון לענן: נטען סינכרונית בכל דף, כדי שכל שמירה תופעל אוטומטית
 
 
     // מכשיר חדש: קישור חיבור (#setup=...) או gov-config.enc.json. מזינים סיסמה: מפענחים, קובעים אותה כסיסמת כניסה, שומרים את הכתובת והמפתח בכספת ומושכים נתונים.
@@ -189,3 +214,6 @@ window.GOV_REC = (function () {
     }
     return { form, kind, read };
 })();
+
+// טעינת מעבר השפה (v0.38): נטען בכל דף דרך gov-nav.js כדי לא לערוך כל דף
+(function () { try { const s = document.createElement('script'); s.src = 'gov-i18n.js?v=0.44.0'; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
