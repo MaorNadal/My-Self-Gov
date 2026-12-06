@@ -92,7 +92,9 @@
 .g-card{min-width:0;overflow-wrap:anywhere}.g-card img,.g-card svg,.g-card canvas{max-width:100%}
 textarea.g-inp,input.g-inp,select.g-inp{max-width:100%;box-sizing:border-box}
 body{overflow-x:clip}
-@media(max-width:640px){.g-btn{min-height:40px;padding:8px 12px}.g-inp{font-size:16px}.g-card{padding:12px;border-radius:14px}}
+@media(max-width:640px){.g-btn{min-height:40px;padding:8px 12px}.g-inp{font-size:16px}.g-card{padding:12px;border-radius:14px}
+/* שורות עם כותרת + תגית + טקסט משני: בטלפון הכותרת לא נדחסת לאות בשורה, השורה יורדת לשורה נוספת */
+.flex.items-center:not(.g-nowrap){flex-wrap:wrap}.flex>.flex-1{min-width:7.5em}}
 .g-card{background:#1e293b80;border:1px solid #334155;border-radius:18px;padding:16px}
 .g-lab{display:block;color:#94a3b8;font-size:12px}
 .g-inp{width:100%;margin-top:3px;background:#020617;border:1px solid #475569;border-radius:9px;padding:7px 9px;color:#fff;font-size:13px;font-family:inherit}
@@ -141,11 +143,11 @@ body{overflow-x:clip}
     })();
 
     // אם נטען gov-core.js ישן (מטמון, או קובץ שלא הועלה): מציגים הודעה ברורה במקום דף ריק
-    if (!window.GOV || window.GOV.VERSION !== '0.44.0') { window.addEventListener('DOMContentLoaded', () => { document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:2000;background:#7f1d1d;color:#fff;padding:10px 14px;font:14px Rubik,sans-serif;direction:rtl;text-align:right">⚠️ גרסאות הקבצים לא תואמות (נטען gov-core.js ' + ((window.GOV && window.GOV.VERSION) || 'ישן') + ', נדרש 0.44.0). פתרון: ודא שהעלית את כל הקבצים מה-zip (בעיקר gov-core.js) ל-GitHub, המתן דקה-שתיים, ורענן בלי מטמון (באנדרואיד: הגדרות הדפדפן ← נקה נתוני אתר מטמון בלבד, לא "נתוני אתר" כי זה ימחק את הנתונים!).</div>'); }); }
-    document.write('<script src="gov-vault.js?v=0.44.0"><\/script>');   // כספת המפתחות (נטענת לפני הסנכרון וה-AI)
-    document.write('<script src="gov-sync.js?v=0.44.0"><\/script>');
-    document.write('<script src="gov-ai.js?v=0.44.0"><\/script>');
-    document.write('<script src="gov-review.js?v=0.44.0"><\/script>');    // הערכת ביטול (סוגיות והבטחות)    // שכבת AI משותפת (מפתח Gemini של המשתמש)    // סנכרון לענן: נטען סינכרונית בכל דף, כדי שכל שמירה תופעל אוטומטית
+    if (!window.GOV || window.GOV.VERSION !== '0.45.0') { window.addEventListener('DOMContentLoaded', () => { document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:2000;background:#7f1d1d;color:#fff;padding:10px 14px;font:14px Rubik,sans-serif;direction:rtl;text-align:right">⚠️ גרסאות הקבצים לא תואמות (נטען gov-core.js ' + ((window.GOV && window.GOV.VERSION) || 'ישן') + ', נדרש 0.45.0). פתרון: ודא שהעלית את כל הקבצים מה-zip (בעיקר gov-core.js) ל-GitHub, המתן דקה-שתיים, ורענן בלי מטמון (באנדרואיד: הגדרות הדפדפן ← נקה נתוני אתר מטמון בלבד, לא "נתוני אתר" כי זה ימחק את הנתונים!).</div>'); }); }
+    document.write('<script src="gov-vault.js?v=0.45.0"><\/script>');   // כספת המפתחות (נטענת לפני הסנכרון וה-AI)
+    document.write('<script src="gov-sync.js?v=0.45.0"><\/script>');
+    document.write('<script src="gov-ai.js?v=0.45.0"><\/script>');
+    document.write('<script src="gov-review.js?v=0.45.0"><\/script>');    // הערכת ביטול (סוגיות והבטחות)    // שכבת AI משותפת (מפתח Gemini של המשתמש)    // סנכרון לענן: נטען סינכרונית בכל דף, כדי שכל שמירה תופעל אוטומטית
 
 
     // מכשיר חדש: קישור חיבור (#setup=...) או gov-config.enc.json. מזינים סיסמה: מפענחים, קובעים אותה כסיסמת כניסה, שומרים את הכתובת והמפתח בכספת ומושכים נתונים.
@@ -216,4 +218,4 @@ window.GOV_REC = (function () {
 })();
 
 // טעינת מעבר השפה (v0.38): נטען בכל דף דרך gov-nav.js כדי לא לערוך כל דף
-(function () { try { const s = document.createElement('script'); s.src = 'gov-i18n.js?v=0.44.0'; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
+(function () { try { const s = document.createElement('script'); s.src = 'gov-i18n.js?v=0.45.0'; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();

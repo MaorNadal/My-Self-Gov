@@ -14,8 +14,8 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.44.0"></script>
-    <script src="gov-nav.js?v=0.44.0"></script>
+    <script src="gov-core.js?v=0.45.0"></script>
+    <script src="gov-nav.js?v=0.45.0"></script>
 
     <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">📊 ציון הממשלה</h1>
@@ -29,6 +29,7 @@
             <button class="g-btn" onclick="shift(1)">←</button>
         </div>
         <section id="review-current" class="space-y-4"></section>
+        <section id="review-fix" class="g-card"></section>
         <section id="review-progress" class="g-card"></section>
         <section id="review-history" class="g-card"></section>
     </main>
@@ -140,7 +141,40 @@
             const r = await window.GOVAI.ask({ title: 'סיכום התקדמות', names, data: progressText(ps), task: 'אתה יועץ ישר ולא חנפן. כתוב סיכום קצר (4-6 משפטים) של במה המשתמש התקדם החודש, על סמך הנתונים בלבד: מה בולט לטובה, מה נראה תקוע או חסר (למשל תיקים בלי פעילות, שגרות שלא מתבצעות, סוגיות פתוחות בלי משימות), והמלצה אחת קונקרטית לשבוע הבא. אל תמציא עובדות. אם מעט נתונים - אמור זאת.' });
             if (!r.ok) { m.textContent = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; return; } aiSummary = { mk, text: r.text }; m.textContent = ''; renderProgress();
         }
-        function render() { renderCurrent(); renderProgress(); renderHistory(); }
+
+        // ---------- תיקון ביצוע לפני סגירת החודש: שגרות, הבטחות, סוגיות (בתאריך האמיתי; מתועד בגלוי) ----------
+        let fixTab = 'routines', fixMsg = '';
+        const mEnd = m => { const e = m + '-' + String(G.daysInMonth(m)).padStart(2, '0'); return e < NOW ? e : NOW; };
+        function fixTabBtn(k, label) { return `<button class="g-btn ${fixTab === k ? 'g-btn' : ''}" style="${fixTab === k ? 'background:#f59e0b;color:#0f172a;font-weight:700' : ''}" onclick="fixTab='${k}';fixMsg='';renderFix()">${label}</button>`; }
+        function fixAct(r) { fixMsg = r && r.ok ? '' : ((r && r.error) || 'השמירה נכשלה.'); render(); }
+        function fxRoutine(d, id, on) { fixAct(G.monthfix.setRoutine(d, id, on)); }
+        function fxPromise(id, done) { const el = $('fx-d-' + id); fixAct(G.monthfix.setPromise(id, done, el ? el.value : '')); }
+        function fxIssue(id) { const d = $('fx-d-' + id).value, n = ($('fx-n-' + id).value || '').trim(); fixAct(G.monthfix.resolveIssue(id, d, n)); }
+        function fxIssueDate(id) { fixAct(G.monthfix.setIssueDate(id, $('fx-d-' + id).value)); }
+        function fxHandling(id) { G.issues.setStatus(id, 'handling'); render(); }
+        function renderFix() {
+            const box = $('review-fix'), rv = G.review.get(mk);
+            if (mk > NOW_MK) { box.style.display = 'none'; return; } box.style.display = '';
+            const head = `<h2 class="font-bold text-white text-sm mb-1">✏️ תיקון ביצוע לפני סגירת החודש</h2>`;
+            if (rv.closed) { box.innerHTML = head + '<p class="text-xs text-slate-400">החודש סגור ונעול לתיקונים. כדי לתקן, פתח אותו מחדש בסיכום החודש.</p>'; return; }
+            const it = G.monthfix.items(mk), lo = mk + '-01', hi = mEnd(mk);
+            let body = '';
+            if (fixTab === 'routines') {
+                const g = G.monthfix.routineGrid(mk);
+                body = !g.rows.length ? '<p class="text-xs text-slate-500">אין שגרות שחלות בחודש הזה.</p>' : `<div class="overflow-x-auto"><table class="text-[11px]" style="border-collapse:separate;border-spacing:2px"><thead><tr><th class="text-right p-1 text-slate-400">שגרה</th>${g.days.map(d => `<th class="text-slate-500 font-normal" style="min-width:22px">${Number(d.slice(8))}</th>`).join('')}<th class="text-slate-400 p-1">ביצוע</th></tr></thead><tbody>${g.rows.map(x => { const due = x.cells.filter(Boolean), dn = due.filter(c => c.done).length; return `<tr><td class="p-1 text-slate-200 whitespace-nowrap">${h(x.r.text)}</td>${x.cells.map(c => c ? `<td class="text-center"><input type="checkbox" ${c.done ? 'checked' : ''} onchange="fxRoutine('${c.d}','${x.r.id}',this.checked)" title="${c.d}"></td>` : '<td class="text-center text-slate-700">·</td>').join('')}<td class="p-1 text-slate-300 whitespace-nowrap">${dn}/${due.length}</td></tr>`; }).join('')}</tbody></table></div><p class="text-[10px] text-slate-500 mt-2">מסומנים רק ימים שבהם השגרה חלה, עד היום. סימון של יום שעבר נרשם ביומן התיקונים.</p>`;
+            } else if (fixTab === 'promises') {
+                body = !it.promises.length ? '<p class="text-xs text-slate-500">אין הבטחות פתוחות או שבוצעו בחודש הזה.</p>' : '<div class="space-y-2">' + it.promises.map(p => { const st = G.STATUS[p.status], done = p.status === 'done'; return `<div class="bg-slate-900/60 border border-slate-700 rounded-xl p-2 flex flex-wrap items-center gap-2 text-xs"><div class="flex-1 min-w-[200px]"><div class="text-slate-100">${h(p.text)}</div><div class="text-[10px]" style="color:${st.c}">${st.l}${done && p.doneAt ? ' • ' + h(p.doneAt) : ''}</div></div><input type="date" id="fx-d-${p.id}" class="g-inp" style="width:140px" min="${lo}" max="${hi}" value="${done ? h(p.doneAt || hi) : hi}">${done ? `<button class="g-btn" onclick="fxPromise('${p.id}',true)">עדכן תאריך</button><button class="g-btn" onclick="if(confirm('לבטל את הסימון? ההתקדמות תתאפס.'))fxPromise('${p.id}',false)">בטל סימון</button>` : `<button class="g-btn" style="background:#059669;color:#fff" onclick="fxPromise('${p.id}',true)">✔ בוצעה בתאריך</button>`}</div>`; }).join('') + '</div>';
+            } else {
+                body = !it.issues.length ? '<p class="text-xs text-slate-500">אין סוגיות פתוחות או שנסגרו בחודש הזה.</p>' : '<div class="space-y-2">' + it.issues.map(i => { const st = G.ISSUE_STATUS[i.status], res = i.status === 'resolved', pg = G.issues.progress(i.id);
+                    return `<div class="bg-slate-900/60 border border-slate-700 rounded-xl p-2 text-xs space-y-2"><div class="flex flex-wrap items-center gap-2"><div class="flex-1 min-w-[200px]"><div class="text-slate-100">${h(i.title)}</div><div class="text-[10px]" style="color:${st.c}">${st.l}${res ? ' • ' + h(i.resolvedAt) : ''}${pg.n ? ' • משימות ' + pg.done + '/' + pg.n : ''}</div></div>${i.status === 'open' ? `<button class="g-btn" onclick="fxHandling('${i.id}')">התחלתי לטפל</button>` : ''}<input type="date" id="fx-d-${i.id}" class="g-inp" style="width:140px" min="${h(i.created)}" max="${NOW}" value="${res ? h(i.resolvedAt) : hi}">${res ? `<button class="g-btn" onclick="fxIssueDate('${i.id}')">עדכן תאריך סיום</button>` : ''}</div>${res ? '' : `<div class="flex flex-wrap gap-2"><input id="fx-n-${i.id}" class="g-inp flex-1 min-w-[200px]" placeholder="מה טופל ואיך (לפחות 10 תווים)"><button class="g-btn" style="background:#059669;color:#fff" onclick="fxIssue('${i.id}')">✔ סגור סוגיה בתאריך</button></div>`}</div>`; }).join('') + '</div>';
+            }
+            const lg = G.monthfix.log.forMonth(mk).slice(-8).reverse(), KIND = { routine: 'שגרה', promise: 'הבטחה', issue: 'סוגיה' };
+            box.innerHTML = head + '<p class="text-[11px] text-slate-400 mb-3">ביצוע אמיתי שלא הספקת לסמן? תקן כאן בתאריך האמיתי. כל תיקון רטרואקטיבי נרשם ביומן התיקונים בגלוי, וחודש סגור נעול.</p>'
+                + `<div class="flex gap-2 mb-3">${fixTabBtn('routines', '🔁 שגרות')}${fixTabBtn('promises', '📜 הבטחות')}${fixTabBtn('issues', '🔥 סוגיות')}</div>`
+                + (fixMsg ? `<div class="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2 mb-2">⚠️ ${h(fixMsg)}</div>` : '') + body
+                + (lg.length ? `<details class="mt-3 text-[11px] text-slate-400"><summary class="cursor-pointer">🧾 יומן תיקונים בחודש (${lg.length})</summary><ul class="mt-1 space-y-0.5">${lg.map(x => `<li>${h(x.date)} • ${KIND[x.kind] || ''}: ${h(x.text)} ${x.on ? '(סומן בדיעבד)' : '(הסימון בוטל)'} <span class="text-slate-600">נרשם ${h(x.at)}</span></li>`).join('')}</ul></details>` : '');
+        }
+        function render() { renderCurrent(); renderFix(); renderProgress(); renderHistory(); }
         window.addEventListener('DOMContentLoaded', render);
     </script>
 </body>

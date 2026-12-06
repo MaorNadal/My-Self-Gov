@@ -116,11 +116,12 @@
         remove(id) { tasks.all().filter(t => t.issueId === id).forEach(t => { t.issueId = ''; tasksCol.save(t); }); return issuesCol.remove(id); },
         setStatus(id, st) { const x = issuesCol.get(id); if (!x || x.status === 'resolved' || x.status === 'dropped' || !['open', 'handling'].includes(st)) return false; x.status = st; return !!issuesCol.save(x); },
         link(id, promiseId, on) { const x = issuesCol.get(id); if (!x || x.status === 'resolved' || x.status === 'dropped') return false; x.promiseIds = on ? x.promiseIds.concat([promiseId]) : x.promiseIds.filter(v => v !== promiseId); return !!issuesCol.save(x); },
-        resolve(id, note) {
+        resolve(id, note, date) {
             const x = issuesCol.get(id); if (!x) return ERR0('הסוגיה לא נמצאה.'); if (x.status === 'resolved') return ERR0('הסוגיה כבר נסגרה.'); if (x.status === 'dropped') return ERR0('הסוגיה בוטלה.');
+            if (date != null && date !== '') { if (!DATE_RE.test(date) || date > localDate() || date < x.created) return ERR0('תאריך הסיום חייב להיות בין יצירת הסוגיה (' + x.created + ') להיום.'); if (review.isClosed(monthOf(date))) return ERR0('החודש של התאריך הזה כבר נסגר.'); }
             note = str(note, 400); if (note.length < 10) return ERR0('סגירת סוגיה דורשת תיעוד: מה טופל ואיך (לפחות 10 תווים).');
             tasks.sweepOrphans(); const openT = issues.allTasks(id).filter(t => !t.done).length; if (openT) return ERR0('יש ' + openT + ' משימות פתוחות בסוגיה (כולל משימות של הבטחות מקושרות). השלם אותן, נתק אותן, או סגור אותן ללא השלמה עם נימוק (כפתור בדף הסוגיה).');
-            x.status = 'resolved'; x.resolvedAt = localDate(); x.note = note; return issuesCol.save(x) ? { ok: true } : ERR0('השמירה נכשלה.');
+            x.status = 'resolved'; x.resolvedAt = date || localDate(); x.note = note; return issuesCol.save(x) ? { ok: true } : ERR0('השמירה נכשלה.');
         },
         dropEffects(id) {   // תצוגה מקדימה: מה יבוטל איתה (לא משנה דבר)
             const x = issuesCol.get(id); if (!x) return { promises: [], tasks: [] };
@@ -1382,8 +1383,11 @@
     const SEAT_TOTAL = 120;
     elections.SEAT_TOTAL = SEAT_TOTAL; elections.THRESHOLDS = [0, 2, 3.25, 5]; elections.METHODS = { hamilton: 'שאריות גדולות (המילטון)', dhondt: 'דהונט' };
     // מקור הקולות: manual / panel / both. שיטה: hamilton / dhondt. אחוז חסימה: 0..10. מחזיר שורה לכל מפלגה: קולות, אחוז, עברה את החסימה, מושבים.
-    elections.seats = function (id, opt) { const e = electionCol.get(id); if (!e) return null; opt = base(opt); const src = ['manual', 'panel', 'both'].includes(opt.source) ? opt.source : 'manual', method = opt.method === 'dhondt' ? 'dhondt' : 'hamilton', th = Math.max(0, Math.min(10, Number(opt.threshold) || 0)), total = clampInt(opt.total, 3, 400, SEAT_TOTAL);
+    elections.seats = function (id, opt) { const e = electionCol.get(id); if (!e) return null; opt = base(opt); const src = ['manual', 'panel', 'both'].includes(opt.source) ? opt.source : 'manual';
         const r = elections.result(id), votes = {}; e.partyIds.forEach(k => { votes[k] = (src !== 'panel' ? (r.manual.counts[k] || 0) : 0) + (src !== 'manual' ? (r.panel.counts[k] || 0) : 0); });
+        return elections.seatsFromVotes(e.snap, e.partyIds, votes, Object.assign({}, opt, { source: src })); };
+    // חישוב מושבים טהור מקולות נתונים (משמש גם את ספירת הקולות החיה, עם ספירה חלקית)
+    elections.seatsFromVotes = function (snap, partyIds, votes, opt) { opt = base(opt); const src = ['manual', 'panel', 'both'].includes(opt.source) ? opt.source : 'manual', method = opt.method === 'dhondt' ? 'dhondt' : 'hamilton', th = Math.max(0, Math.min(10, Number(opt.threshold) || 0)), total = clampInt(opt.total, 3, 400, SEAT_TOTAL); const e = { snap, partyIds };
         const valid = e.partyIds.reduce((a, k) => a + votes[k], 0); const rows = e.snap.map(p => ({ id: p.id, name: p.name, color: p.color, votes: votes[p.id] || 0, share: valid ? Math.round((votes[p.id] || 0) / valid * 1000) / 10 : 0, passed: valid > 0 && (votes[p.id] || 0) > 0 && (votes[p.id] || 0) / valid * 100 >= th, seats: 0 }));
         const pass = rows.filter(x => x.passed), pv = pass.reduce((a, x) => a + x.votes, 0); if (pv > 0) {
             if (method === 'dhondt') { for (let n = 0; n < total; n++) { let b = null, bq = -1; pass.forEach(x => { const q = x.votes / (x.seats + 1); if (q > bq || (q === bq && b && x.votes > b.votes)) { bq = q; b = x; } }); b.seats++; } }
@@ -1428,6 +1432,55 @@
         while (free.length && q.some(x => rem[x.id] > 0)) { let best = null; q.forEach(x => { if (rem[x.id] <= 0) return; free.forEach((pt, i) => { const sc = props(x.id, pt).length; if (!best || sc > best.sc || (sc === best.sc && (i < best.i || (i === best.i && x.seats > best.x.seats)))) best = { x, pt, i, sc }; }); }); if (!best) break; out[best.pt] = best.x.id; rem[best.x.id]--; free.splice(free.indexOf(best.pt), 1); }
         const rows = ports.map(p => { const pid = out[p.id], sc = pid ? props(pid, p.id) : []; return { portfolioId: p.id, portfolio: p.name, partyId: pid || '', party: pid ? (S.rows.find(r => r.id === pid) || {}).name : '', proposals: sc.map(x => x.text), preference: sc.length > 0 }; });
         return { ok: true, seats, need: S.need, quotas: q.map(x => ({ id: x.id, name: x.name, seats: x.seats, quota: x.quota })), rows, noPref: rows.filter(x => !x.preference).length }; };
+
+    // ---------- תיקון ביצוע לפני סגירת חודש ----------
+    // מטרה: ביצוע אמיתי שלא סומן בזמן (שגרה, הבטחה, סוגיה) ניתן לתיקון עד סגירת החודש, בתאריך האמיתי.
+    // כל תיקון רטרואקטיבי (תאריך קודם להיום) נרשם ביומן תיקונים ('fixlog') ומוצג בגלוי: אין שכתוב שקט של ההיסטוריה.
+    // חודש סגור נעול: אין תיקון בו (פתיחה מחדש דרך סיכום החודש בלבד).
+    const fixLog = { all() { const v = rd('fixlog', []); return (Array.isArray(v) ? v : []).slice(-300).map(x => { const o = base(x); return { at: dateOr(o.at, localDate()), kind: str(o.kind, 12), ref: str(o.ref, 40), text: str(o.text, 200), date: dateOr(o.date, ''), on: o.on !== false }; }); },
+        add(e) { const l = fixLog.all(); l.push(Object.assign({ at: localDate(), on: true }, e)); return wr('fixlog', l.slice(-300)); },
+        forMonth(mk) { return fixLog.all().filter(x => (x.date || x.at).slice(0, 7) === mk); } };
+    const monthfix = {
+        log: fixLog,
+        // שגרות: לכל שגרה, הימים בחודש שבהם היא חלה (עד היום) ואם סומנה
+        routineGrid(mk) {
+            if (!MONTH_RE.test(mk)) return { mk, days: [], rows: [], locked: false }; const td = localDate(), last = Math.min(daysInMonth(mk), mk === monthOf(td) ? Number(td.slice(8)) : 99), days = [];
+            for (let i = 1; i <= last; i++) days.push(mk + '-' + pad(i)); if (mk > monthOf(td)) return { mk, days: [], rows: [], locked: false };
+            const doneBy = {}; days.forEach(d => { doneBy[d] = routines.doneIds(d); });
+            const rows = routinesCol.all().map(r => ({ r, cells: days.map(d => (r.since <= d && (!r.endedAt || d <= r.endedAt) && recOn(r, d)) ? { d, done: doneBy[d].includes(r.id) } : null) })).filter(x => x.cells.some(Boolean));
+            return { mk, days, rows, locked: review.isClosed(mk) };
+        },
+        setRoutine(ds, id, on) {
+            if (!DATE_RE.test(ds || '') || ds > localDate()) return ERR0('אפשר לסמן רק עד היום.'); if (review.isClosed(monthOf(ds))) return ERR0('החודש נסגר ונעול לשינויים.');
+            const r = routinesCol.get(id); if (!r || !(r.since <= ds && (!r.endedAt || ds <= r.endedAt) && recOn(r, ds))) return ERR0('השגרה לא חלה ביום הזה.');
+            if (!routines.setDone(ds, id, !!on)) return ERR0('השמירה נכשלה.'); if (ds < localDate()) fixLog.add({ kind: 'routine', ref: id, text: r.text, date: ds, on: !!on }); return { ok: true };
+        },
+        // הבטחות: סימון בוצעה בתאריך אמיתי, או ביטול סימון
+        setPromise(id, done, date) {
+            const p = promises.get(id); if (!p) return ERR0('ההבטחה לא נמצאה.'); if (review.isClosed(p.month)) return ERR0('החודש של ההבטחה נסגר ונעול לשינויים.');
+            if (!['open', 'progress', 'done'].includes(p.status)) return ERR0('אפשר לתקן רק הבטחה פתוחה או שבוצעה.');
+            if (done) {
+                const d = date || localDate(); if (!DATE_RE.test(d) || d > localDate() || d < p.month + '-01') return ERR0('תאריך הביצוע חייב להיות מתחילת חודש ההבטחה (' + p.month + '-01) ועד היום.');
+                const open = tasks.forPromise(id).filter(t => !t.done).length; if (open) return ERR0('יש ' + open + ' משימות פתוחות בהבטחה. סמן אותן כבוצעו (או סגור אותן) לפני שמסמנים אותה כבוצעה.');
+                p.status = 'done'; p.progress = 100; p.doneAt = d;
+            } else { if (p.status !== 'done') return ERR0('ההבטחה לא מסומנת כבוצעה.'); p.status = 'open'; p.progress = 0; p.doneAt = ''; }
+            if (!promises.save(p)) return ERR0('השמירה נכשלה.'); if (!done || (p.doneAt && p.doneAt < localDate())) fixLog.add({ kind: 'promise', ref: id, text: p.text, date: done ? p.doneAt : localDate(), on: !!done }); return { ok: true };
+        },
+        // סוגיות: סגירה בתאריך אמיתי (עם תיעוד), או תיקון תאריך סיום של סוגיה שנסגרה בחודש פתוח
+        resolveIssue(id, date, note) { const r = issues.resolve(id, note, date); if (r.ok) fixLog.add({ kind: 'issue', ref: id, text: (issuesCol.get(id) || {}).title || '', date: date || localDate(), on: true }); return r; },
+        setIssueDate(id, date) {
+            const x = issuesCol.get(id); if (!x || x.status !== 'resolved') return ERR0('אפשר לתקן תאריך רק לסוגיה שנסגרה.');
+            if (!DATE_RE.test(date || '') || date > localDate() || date < x.created) return ERR0('התאריך חייב להיות בין יצירת הסוגיה (' + x.created + ') להיום.');
+            if (review.isClosed(monthOf(x.resolvedAt)) || review.isClosed(monthOf(date))) return ERR0('אחד החודשים נסגר ונעול לשינויים.');
+            const old = x.resolvedAt; x.resolvedAt = date; if (!issuesCol.save(x)) return ERR0('השמירה נכשלה.'); fixLog.add({ kind: 'issue', ref: id, text: x.title + ' (תאריך סיום ' + old + ' ← ' + date + ')', date, on: true }); return { ok: true };
+        },
+        // מה פתוח וניתן לתיקון בחודש: הבטחות החודש, וסוגיות שנוצרו עד סוף החודש ופתוחות או נסגרו בו
+        items(mk) {
+            const end = mk + '-' + pad(daysInMonth(mk));
+            return { promises: promises.all().filter(p => p.month === mk && ['open', 'progress', 'done'].includes(p.status)),
+                issues: issuesCol.all().filter(i => i.created <= end && ((['open', 'handling'].includes(i.status) && monthOf(localDate()) >= mk) || (i.status === 'resolved' && (i.resolvedAt || '').slice(0, 7) === mk))) };
+        }
+    };
 
     // ---------- פרלמנט והצעות חוק (v0.34): מפלגות מציעות, ראש הממשלה מציג יתרונות/חסרונות ועונה להתנגדויות ומכריע ----------
     const BILL_STATUS = { open: 'פתוחה לדיון', adopted: 'התקבלה', rejected: 'נדחתה', withdrawn: 'נמשכה' };
@@ -1521,5 +1574,5 @@
         calibration() { const l = opCol.all().filter(m => m.score != null); if (l.length < 3) return { n: l.length, ok: false }; const d = l.map(m => m.avg - m.score); return { n: l.length, ok: true, bias: Math.round(d.reduce((x, y) => x + y, 0) / d.length), mad: Math.round(d.reduce((x, y) => x + Math.abs(y), 0) / d.length) }; },
         trend() { return opCol.all().sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)).slice(-24).map(x => ({ at: x.at, avg: x.avg, n: x.voters.length })); }
     };
-    window.GOV = { council, habits, minMsgs, speeches, opinion, cases, bills, parties, elections, press, refs, stances, plan, wins, VERSION: '0.44.0', esc, uid, pad, localDate, monthOf, addDays, addMonths, monthLabel, daysInMonth, HEB_MONTHS, DATE_RE, MONTH_RE, STATUS, PRIORITY, gradeFor, portfolios: Object.assign({}, portfolios, { save(p) { const r = portfolios.save(p); ministers.ensure(); return r; }, remove(id) { const r = portfolios.remove(id); ministers.ensure(); return r; } }), promises, ideas, daily, term, review, profile, score, lock, exportAll, importAll, rd, wr, TREATY_STATUS, PARTY_KIND, LEVEL, DECISION_STATUS, treaties, decisions, impactItem, optionImpact, nl, gauge, critStatus, wish, DROP_SCALE, dropStats, HORIZON, historyItems, pmProfile, tasks, routines, dayItems, issues: issues, ISSUE_STATUS, events, timelog, ministers, difficulty, history, METHODS, DOW, dowOf, cleanDays, people, relEvents, REL, closeness, contactStatus, relationAlerts, treatyTimeline, SECRET_KEYS, ops, caps, careers, langs, quiz, learnScore, LEARN_SHARE, DROP_CATS, DROP_MIN, progressRange, progressSummary };
+    window.GOV = { council, habits, minMsgs, speeches, opinion, cases, bills, parties, elections, press, refs, stances, plan, wins, monthfix, VERSION: '0.45.0', esc, uid, pad, localDate, monthOf, addDays, addMonths, monthLabel, daysInMonth, HEB_MONTHS, DATE_RE, MONTH_RE, STATUS, PRIORITY, gradeFor, portfolios: Object.assign({}, portfolios, { save(p) { const r = portfolios.save(p); ministers.ensure(); return r; }, remove(id) { const r = portfolios.remove(id); ministers.ensure(); return r; } }), promises, ideas, daily, term, review, profile, score, lock, exportAll, importAll, rd, wr, TREATY_STATUS, PARTY_KIND, LEVEL, DECISION_STATUS, treaties, decisions, impactItem, optionImpact, nl, gauge, critStatus, wish, DROP_SCALE, dropStats, HORIZON, historyItems, pmProfile, tasks, routines, dayItems, issues: issues, ISSUE_STATUS, events, timelog, ministers, difficulty, history, METHODS, DOW, dowOf, cleanDays, people, relEvents, REL, closeness, contactStatus, relationAlerts, treatyTimeline, SECRET_KEYS, ops, caps, careers, langs, quiz, learnScore, LEARN_SHARE, DROP_CATS, DROP_MIN, progressRange, progressSummary };
 })();

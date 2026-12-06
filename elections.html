@@ -11,13 +11,26 @@
         body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
         .np { background: #f5efe0; color: #1c1917; border-radius: 10px; padding: 18px; font-family: Georgia, 'Times New Roman', serif; }
         .np h2 { font-weight: 900; } .np .rule { border-top: 3px double #1c1917; margin: 6px 0 10px; }
+        .lv { position: fixed; inset: 0; z-index: 1000; background: radial-gradient(circle at 50% 0, #1e293b 0, #020617 70%); color: #f1f5f9; overflow: auto; padding: 14px; }
+        .lv-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+        .lv-live { display: inline-flex; align-items: center; gap: 6px; background: #be123c; color: #fff; border-radius: 6px; padding: 2px 9px; font-size: 12px; font-weight: 800; }
+        .lv-live i { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: lvBlink 1s infinite; } .lv-done .lv-live { background: #475569; } .lv-done .lv-live i { animation: none; }
+        @keyframes lvBlink { 50% { opacity: .2; } }
+        .lv-grid { display: grid; grid-template-columns: 1fr; gap: 14px; max-width: 1100px; margin: 0 auto; } @media (min-width: 900px) { .lv-grid { grid-template-columns: 1fr 1fr; } }
+        .lv-box { background: #0f172acc; border: 1px solid #334155; border-radius: 16px; padding: 12px; }
+        .lv-prog { height: 12px; background: #1e293b; border-radius: 99px; overflow: hidden; } .lv-prog i { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #a78bfa); transition: width .4s; }
+        .lv-race { position: relative; } .lv-row { position: absolute; right: 0; left: 0; height: 46px; transition: top .6s cubic-bezier(.2,.8,.2,1); }
+        .lv-bar { height: 14px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-top: 3px; } .lv-bar i { display: block; height: 100%; border-radius: 99px; transition: width .5s; }
+        .lv-tick { font-size: 11px; color: #94a3b8; min-height: 18px; } .lv-win { text-align: center; padding: 10px; border-radius: 14px; background: linear-gradient(135deg, #78350f55, #4c1d9555); border: 1px solid #fbbf2455; animation: lvIn .6s both; }
+        @keyframes lvIn { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+        .lv-conf { position: fixed; top: -30px; font-size: 22px; animation: lvFall linear forwards; pointer-events: none; z-index: 1001; } @keyframes lvFall { to { transform: translateY(110vh) rotate(360deg); opacity: .8; } }
     </style>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.44.0"></script>
-    <script src="gov-nav.js?v=0.44.0"></script>
-    <script src="gov-viz.js?v=0.44.0"></script>
+    <script src="gov-core.js?v=0.45.0"></script>
+    <script src="gov-nav.js?v=0.45.0"></script>
+    <script src="gov-viz.js?v=0.45.0"></script>
     <header class="max-w-4xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">🏛️ מפלגות ובחירות</h1>
         <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">"מפלגה" היא כיוון או קול פנימי עם מצע ברור (למשל "החסכן" מול "ההרפתקן"). לפני חודש חדש עורכים בחירות: קולות אמיתיים בספירה ידנית ופאנל מדומה מ-Gemini. <b class="text-amber-300">ההצבעה היא קלט, אתה בוחר את הזוכה ורושם למה.</b> אפשר להפוך את המצע של הזוכה לדוקטרינת החודש.</p>
@@ -77,7 +90,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2"><div><div class="text-[11px] font-bold text-emerald-300 mb-1">👥 קולות אמיתיים · ${mt}</div>${e.snap.map(p => `<div class="mb-1.5"><div class="flex items-center justify-between text-xs"><span><span style="color:${h(p.color)}">●</span> ${h(p.name)}</span><span class="flex items-center gap-1"><b>${res.manual.counts[p.id]}</b>${closed ? '' : `<button class="g-btn" style="padding:0 8px" onclick="vote('${h(e.id)}','${h(p.id)}',-1)">−</button><button class="g-btn" style="padding:0 8px" onclick="vote('${h(e.id)}','${h(p.id)}',1)">+</button>`}</span></div>${bar(res.manual.counts[p.id], mt, p.color)}</div>`).join('')}</div>
                 <div><div class="text-[11px] font-bold text-violet-300 mb-1">🤖 פאנל מדומה (לא ציבור) · ${pt}</div>${pt ? e.snap.map(p => `<div class="mb-1.5"><div class="flex justify-between text-xs"><span>${h(p.name)}</span><b>${res.panel.counts[p.id]}</b></div>${bar(res.panel.counts[p.id], pt, p.color)}</div>`).join('') + `<details class="text-[11px] text-slate-400"><summary class="cursor-pointer">נימוקי הדמויות</summary>${e.panel.map(x => `<div class="mt-1"><b>${h(x.persona)}</b>: ${h((e.snap.find(p => p.id === x.partyId) || {}).name)} - ${h(x.reason)}</div>`).join('')}</details>` : '<div class="text-xs text-slate-500">עוד אין פאנל.</div>'}${closed ? '' : `<button class="g-btn mt-1" ${busy ? 'disabled' : ''} onclick="panel('${h(e.id)}')">${busy === e.id ? '⏳ …' : '🤖 הפעל פאנל'}</button>${key ? '' : ' <span class="text-[11px] text-amber-300">אין מפתח Gemini</span>'}`}</div></div>
                 ${(() => { const f = []; if (res.manual.thin) f.push('⚠️ הקולות האמיתיים דלים או צמודים (' + mt + ' קולות, הפרש ' + res.manual.margin + '%). לא מובהק.'); if (res.panelAgrees === false) f.push('↔️ הפאנל המדומה והקולות האמיתיים מובילים למפלגות שונות. שים לב לפער.'); const op = G.opinion.all()[0]; if (!closed && op) f.push('📣 דעת קהל מדומה אחרונה (' + h(op.at) + '): ' + op.avg + '/100, ' + h(G.opinion.mood(op.avg)) + '. מודל, לא ציבור.'); return f.length ? '<div class="mt-2 text-[11px] text-amber-300 space-y-0.5">' + f.map(x => '<div>' + x + '</div>').join('') + '</div>' : ''; })()}
-                ${seatBlock(e, res)}${pt ? `<div class="mt-2"><button class="g-btn" onclick="night('${h(e.id)}')">🎬 ליל בחירות: ספירת הפאנל</button><div id="night-${h(e.id)}" class="mt-2"></div></div>` : ''}
+                ${seatBlock(e, res)}${(mt >= 3 || pt >= 3) ? `<div class="mt-2"><button class="g-btn" onclick="live('${h(e.id)}')">📺 ספירת קולות חיה (מסך מלא)</button></div>` : ''}${pt ? `<div class="mt-2"><button class="g-btn" onclick="night('${h(e.id)}')">🎬 ליל בחירות: ספירת הפאנל</button><div id="night-${h(e.id)}" class="mt-2"></div></div>` : ''}
                 <details class="mt-2 text-[11px] text-slate-400"><summary class="cursor-pointer">המצעים (נשמרו בעת פתיחת הבחירות)</summary>${e.snap.map(p => `<div class="mt-1"><b style="color:${h(p.color)}">${h(p.name)}</b>: <span style="white-space:pre-wrap">${h(p.platform)}</span></div>`).join('')}</details>
                 ${closed ? `<div class="mt-3 text-sm bg-violet-500/10 border border-violet-500/30 rounded-lg p-2.5">🏆 <b>${h(w ? w.name : '')}</b> · ${h(e.decision)}${w && w.props.length ? `<div class="mt-2 text-xs"><b class="text-amber-300">📜 הבטחות מוצעות מהמצע (מאשרים אחת אחת):</b>${w.props.map((r, i) => `<div class="flex items-center gap-2 mt-1"><span class="flex-1">${h(r.text)}</span>${r.added ? '<span class="text-emerald-300">✓ נוספה</span>' : `<button class="g-btn" onclick="addPr('${h(e.id)}',${i})">➕ הוסף כהבטחה</button>`}</div>`).join('')}</div>` : ''}${e.snap.filter(x => x.id !== e.winnerId && x.props.length).map(x => `<div class="mt-2 text-xs"><b class="text-sky-300">🤝 מהמפלגה שהפסידה: ${h(x.name)} (ממשלת אחדות, אימוץ אחת אחת):</b>${x.props.map((r, i) => `<div class="flex items-center gap-2 mt-1"><span class="flex-1">${h(r.text)}</span>${r.added ? '<span class="text-emerald-300">✓ אומצה</span>' : `<button class="g-btn" onclick="addPr('${h(e.id)}',${i},'${h(x.id)}')">➕ אמץ</button>`}</div>`).join('')}</div>`).join('')}${(() => { const ac = G.elections.accountability(e.id); if (!ac || (!ac.added && !ac.cross.length)) return ''; return '<div class="mt-2 text-xs text-slate-300">📊 אחריות: ' + ac.done + ' מתוך ' + ac.added + ' הבטחות מהמצע בוצעו' + (ac.gone ? ' (' + ac.gone + ' נמחקו)' : '') + '<div class="text-[11px] text-slate-400">' + (ac.cross.length ? '<div class="text-[11px] text-sky-300">אומצו ממפלגות אחרות: ' + ac.cross.map(x => h(x.party) + ': ' + h(x.text) + ' (' + (x.status === 'gone' ? 'נמחקה' : (G.STATUS[x.status] ? G.STATUS[x.status].l : x.status)) + ')').join(' · ') + '</div>' : '') + ac.items.map(x => h(x.text) + ' - ' + (x.status === 'gone' ? 'נמחקה' : x.status === 'unknown' ? 'לא מקושרת' : (G.STATUS[x.status] ? G.STATUS[x.status].l : x.status)) + (x.progress != null ? ' ' + x.progress + '%' : '')).join(' · ') + '</div></div>'; })()}${e.applied ? ' <span class="text-emerald-300">· הוחל כדוקטרינה</span>' : ` <button class="g-btn mr-2" onclick="applyE('${h(e.id)}')">קבע כדוקטרינת החודש</button>`}</div>` : `<div class="mt-3 flex flex-wrap gap-2 items-center"><select id="win-${h(e.id)}" class="g-inp" style="width:auto">${e.snap.map(p => `<option value="${h(p.id)}"${p.id === lead ? ' selected' : ''}>${h(p.name)}</option>`).join('')}</select><input id="dec-${h(e.id)}" class="g-inp flex-1 min-w-[12rem]" maxlength="600" placeholder="למה הזוכה הזה? (ההחלטה שלך)"><button class="g-btn" onclick="closeE('${h(e.id)}')">סגור בחירות</button></div>`}
                 ${msg[e.id] ? `<div class="text-xs text-amber-300 mt-2">${h(msg[e.id])}</div>` : ''}<div class="text-left"><button class="text-rose-400 text-[11px]" onclick="delE('${h(e.id)}')">מחק</button></div></div>`;
@@ -123,7 +136,7 @@
             const mine = o.coal.reduce((a, id) => a + ((S.rows.find(x => x.id === id) || {}).seats || 0), 0), won = mine >= S.need;
             return `<details class="mt-3" open><summary class="cursor-pointer text-xs font-bold text-sky-300">🏛️ מושבים וקואליציות (סימולציה)</summary>
               <div class="flex flex-wrap gap-2 items-center mt-2 text-[11px] text-slate-300"><label>מקור ${sel('source', [['manual', 'קולות אמיתיים'], ['panel', 'פאנל מדומה'], ['both', 'שניהם']])}</label><label>חסימה ${sel('threshold', G.elections.THRESHOLDS.map(t => [t, t + '%']))}</label><label>שיטה ${sel('method', Object.entries(G.elections.METHODS))}</label></div>
-              ${S.valid ? VZ.parliament(S.rows.filter(x => x.seats > 0).map(x => ({ l: x.name + ': ' + x.seats, v: x.seats, c: x.color })), { sub: 'מושבים' }) : '<div class="text-xs text-slate-500 mt-2">אין קולות במקור שנבחר.</div>'}
+              ${S.valid ? hemiBlock(e, S, o) : '<div class="text-xs text-slate-500 mt-2">אין קולות במקור שנבחר.</div>'}
               <div class="mt-2 space-y-1">${S.rows.map(x => `<div class="flex items-center justify-between text-xs"><span><span style="color:${h(x.color)}">●</span> ${h(x.name)}</span><span>${x.votes} קולות (${x.share}%) → <b>${x.seats}</b> מושבים${x.passed ? '' : ' <span class="text-rose-300">מתחת לחסימה</span>'}</span></div>`).join('')}</div>
               <div class="text-[11px] text-slate-400 mt-1">קולות שהלכו לאיבוד מתחת לחסימה: ${S.wastedPct}%. נדרשים ${S.need} מתוך ${S.total} להרכבת קואליציה.</div>
               ${S.thin ? '<div class="text-[11px] text-amber-300 mt-1">⚠️ ' + S.valid + ' קולות בלבד: חלוקת המושבים כאן היא תרגיל חישובי, לא תוצאה משמעותית.</div>' : ''}
@@ -135,6 +148,83 @@
               ${spatialBlock(e, S, o)}
               ${agreementBlock(e, S, o, mine, won)}
               <div class="text-[10px] text-slate-500 mt-2">סימולציה אישית בלבד: היא הופכת את הקולות שלך (או של פאנל מדומה) לחלוקת מושבים לפי השיטה והחסימה שבחרת. אינה מייצגת ציבור ואינה תחזית.</div></details>`;
+        }
+        // ---------- פרלמנט חצי-קשת (v0.45): נקודה לכל מושב, פלחים לפי סדר המפלגות ----------
+        function hemiOrder(rows) {   // לפי הציר שהגדרת (X) אם כל המפלגות ממוקמות, אחרת לפי גודל
+            const M = G.elections.polmap.get(), seated = rows.filter(x => x.seats > 0), placed = seated.every(x => M.pos[x.id] && M.pos[x.id].x != null);
+            return { rows: seated.slice().sort((a, b) => placed ? M.pos[a.id].x - M.pos[b.id].x : b.seats - a.seats), byAxis: placed && seated.length > 1, axis: M.x };
+        }
+        function hemiBlock(e, S, o) {
+            const ord = hemiOrder(S.rows), parts = ord.rows.map(x => ({ id: x.id, l: x.name + ': ' + x.seats, v: x.seats, c: x.color }));
+            return `<div class="mt-2 rounded-2xl p-2" style="background:radial-gradient(circle at 50% 100%,#1e293b,#0f172a 70%);border:1px solid #334155">
+                ${VZ.hemicycle(parts, { w: 560, need: S.need, hl: o.coal, animate: o.anim ? 28 : 0, label: 'הפרלמנט שנבחר', sub: 'מושבים' })}
+                <div class="flex flex-wrap justify-center gap-x-3 gap-y-1 mt-2 text-xs">${ord.rows.map(x => `<span><span style="color:${h(x.color)}">●</span> ${h(x.name)} <b>${x.seats}</b></span>`).join('')}</div>
+                <div class="text-[10px] text-slate-500 text-center mt-1">${ord.byAxis ? 'מסודר משמאל לימין לפי הציר שהגדרת: ' + h(ord.axis.left) + ' ← → ' + h(ord.axis.right) + '.' : 'מסודר לפי גודל. הגדר מיקום למפלגות במפה הפוליטית כדי לסדר אותן לפי הציר.'} הקו המקווקו מציין את גבול הרוב (${S.need}).</div>
+                <div class="text-center mt-2"><button class="g-btn" onclick="sxAnim('${h(e.id)}')">▶ הצג מושב אחרי מושב</button> <button class="g-btn" onclick="live('${h(e.id)}')">📺 ספירת קולות חיה</button></div></div>`;
+        }
+        function sxAnim(id) { sx[id].anim = true; renderList(); sx[id].anim = false; }
+
+        // ---------- ספירת קולות חיה (ליל בחירות) ----------
+        // שחזור מדורג של קולות שכבר נרשמו: סדר הקולות אקראי (קבוע לכל בחירות) והתוצאה הסופית ידועה מראש. אין כאן נתונים חדשים.
+        let LV = null;
+        function seeded(str) { let a = 0; for (let i = 0; i < str.length; i++) a = (a * 31 + str.charCodeAt(i)) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+        function liveSeq(e, src) {
+            const r = G.elections.result(e.id), seq = [];
+            if (src === 'panel') e.panel.forEach(v => { if (v.partyId) seq.push({ p: v.partyId, t: v.persona || '' }); });
+            else e.snap.forEach(p => { for (let k = 0; k < (r.manual.counts[p.id] || 0); k++) seq.push({ p: p.id, t: '' }); });
+            const rnd = seeded(e.id + src); for (let i = seq.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = seq[i]; seq[i] = seq[j]; seq[j] = t; }
+            if (src === 'panel') { const o = []; e.panel.forEach(v => { if (v.partyId) o.push({ p: v.partyId, t: v.persona || '' }); }); return o; }   // בפאנל: לפי הסדר שנרשם
+            return seq;
+        }
+        function live(id, src) {
+            const e = G.elections.get(id); if (!e) return; const r = G.elections.result(id); if (!src) src = r.manual.total ? 'manual' : 'panel';
+            const seq = liveSeq(e, src); stopLive(); const o = sxOf(e);
+            if (seq.length < 3) { alert('נדרשים לפחות 3 קולות לספירה חיה. כרגע: ' + seq.length + (src === 'manual' && r.panel.total >= 3 ? ' (אפשר לנסות את הפאנל המדומה).' : '.')); return; }
+            LV = { id, src, seq, i: 0, speed: 1, paused: false, lead: '', changes: 0, timer: null, tick: [], cnt: {}, e, opt: o, hasPanel: r.panel.total >= 3, hasManual: r.manual.total >= 3 };
+            e.snap.forEach(p => { LV.cnt[p.id] = 0; });
+            const el = document.createElement('div'); el.className = 'lv'; el.id = 'lv'; el.innerHTML = '<div id="lv-in"></div>'; document.body.appendChild(el); document.body.style.overflow = 'hidden';
+            liveFrame(); liveStart();
+        }
+        function stopLive() { if (LV && LV.timer) clearInterval(LV.timer); LV = null; const el = document.getElementById('lv'); if (el) el.remove(); document.body.style.overflow = ''; document.querySelectorAll('.lv-conf').forEach(x => x.remove()); }
+        function liveFrame() {
+            const L = LV, e = L.e, srcBtn = (k, l, ok) => ok ? `<button class="g-btn" style="${L.src === k ? 'background:#f59e0b;color:#0f172a;font-weight:700' : ''}" onclick="live('${h(L.id)}','${k}')">${l}</button>` : '';
+            document.getElementById('lv-in').innerHTML = `<div class="lv-top"><div class="flex items-center gap-2"><span class="lv-live"><i></i><span id="lv-state">שידור חי</span></span><b style="font-size:18px">🗳️ ליל בחירות · ${h(G.monthLabel(e.mk))}</b></div>
+                <div class="flex flex-wrap gap-1.5 items-center">${srcBtn('manual', '👥 קולות אמיתיים', L.hasManual)}${srcBtn('panel', '🤖 פאנל מדומה', L.hasPanel)}
+                <button class="g-btn" onclick="liveSpeed(0.5)">🐢 איטי</button><button class="g-btn" onclick="liveSpeed(1)">רגיל</button><button class="g-btn" onclick="liveSpeed(3)">🐇 מהיר</button>
+                <button class="g-btn" id="lv-pp" onclick="livePause()">⏸ עצור</button><button class="g-btn" onclick="liveEnd()">⏭ לסיום</button><button class="g-btn" onclick="stopLive()">✕ סגור</button></div></div>
+                <div class="lv-box mb-3" style="max-width:1100px;margin:0 auto 12px"><div class="flex justify-between text-xs mb-1" style="color:#cbd5e1"><span id="lv-pct">0% נספרו</span><span></span></div><div class="lv-prog"><i id="lv-bar" style="width:0%"></i></div></div>
+                <div class="lv-grid"><div class="lv-box"><div class="text-xs font-bold mb-2" style="color:#7dd3fc">📊 מירוץ הקולות</div><div class="lv-race" id="lv-race" style="height:${e.snap.length * 48}px"></div><div class="lv-tick mt-2" id="lv-tick"></div></div>
+                <div class="lv-box"><div class="text-xs font-bold mb-1" style="color:#c4b5fd">🏛️ הערכת מושבים לפי הספירה עד כה</div><div id="lv-hemi"></div><div class="text-[11px] text-center" style="color:#94a3b8" id="lv-seatnote"></div></div></div>
+                <div id="lv-final" style="max-width:1100px;margin:12px auto 0"></div>
+                <div class="text-[10px] mt-3 text-center" style="color:#64748b;max-width:700px;margin:12px auto 0">שחזור מדורג של קולות שכבר נרשמו (לא ניבוי ולא נתוני ציבור). הקולות נחשפים בהדרגה. חלוקת המושבים לפי החסימה והשיטה שבחרת (${L.opt.threshold}%, ${h(G.elections.METHODS[L.opt.method] || '')}).</div>`;
+            const race = document.getElementById('lv-race'); race.innerHTML = e.snap.map(p => `<div class="lv-row" id="lvr-${h(p.id)}" style="top:0"><div class="flex justify-between items-baseline text-sm"><span><span style="color:${h(p.color)}">●</span> <b>${h(p.name)}</b></span><span><b id="lvv-${h(p.id)}">0</b> <span style="color:#94a3b8;font-size:11px" id="lvp-${h(p.id)}"></span></span></div><div class="lv-bar"><i id="lvb-${h(p.id)}" style="width:0%;background:${h(p.color)}"></i></div></div>`).join('');
+            liveDraw();
+        }
+        function liveDraw() {
+            const L = LV; if (!L) return; const e = L.e, N = L.seq.length, i = L.i, tot = i, order = e.snap.slice().sort((a, b) => L.cnt[b.id] - L.cnt[a.id] || a.name.localeCompare(b.name)), mx = Math.max(1, L.cnt[order[0].id]);
+            document.getElementById('lv-pct').textContent = Math.round(i / N * 100) + '% נספרו'; document.getElementById('lv-bar').style.width = (i / N * 100) + '%';
+            order.forEach((p, k) => { const row = document.getElementById('lvr-' + p.id); if (!row) return; row.style.top = (k * 48) + 'px'; document.getElementById('lvv-' + p.id).textContent = L.cnt[p.id]; document.getElementById('lvp-' + p.id).textContent = tot ? Math.round(L.cnt[p.id] / tot * 1000) / 10 + '%' : ''; document.getElementById('lvb-' + p.id).style.width = (L.cnt[p.id] / mx * 100) + '%'; });
+            const S = G.elections.seatsFromVotes(e.snap, e.partyIds, L.cnt, { source: 'manual', method: L.opt.method, threshold: L.opt.threshold }), ord = hemiOrder(S.rows);
+            document.getElementById('lv-hemi').innerHTML = tot ? VZ.hemicycle(ord.rows.map(x => ({ id: x.id, l: x.name + ': ' + x.seats, v: x.seats, c: x.color })), { w: 460, need: S.need, sub: 'מושבים' }) : '<div class="text-xs text-center py-8" style="color:#64748b">ממתינים לקולות הראשונים…</div>';
+                        document.getElementById('lv-seatnote').textContent = tot ? (S.rows.filter(x => x.seats >= S.need).map(x => '🏆 ' + x.name + ' עם רוב עצמאי').join('') || ('אף מפלגה לא מגיעה ל-' + S.need + ' מושבים בלי שותפים')) + (L.changes ? ' • החלפות בראש: ' + L.changes : '') : '';
+            document.getElementById('lv-tick').innerHTML = L.tick.slice(-4).reverse().map((t, k) => `<div style="opacity:${1 - k * 0.22}">🗳️ ${t.t ? h(t.t.slice(0, 80)) + ' → ' : 'קול נספר ל־'}<b style="color:${h(t.c)}">${h(t.n)}</b></div>`).join('');
+        }
+        function liveStart() {
+            const L = LV; if (!L) return; clearInterval(L.timer); const N = L.seq.length, batch = Math.max(1, Math.ceil(N / 50));
+            L.timer = setInterval(() => { if (!LV || L.paused) return; for (let b = 0; b < batch && L.i < N; b++) liveStep(); liveDraw(); if (L.i >= N) liveFinish(); }, Math.round(520 / L.speed));
+        }
+        function liveStep() { const L = LV, v = L.seq[L.i++]; if (L.cnt[v.p] == null) return; L.cnt[v.p]++; const p = L.e.snap.find(x => x.id === v.p); L.tick.push({ n: p.name, c: p.color, t: v.t }); if (L.tick.length > 12) L.tick.shift();
+            const top = Object.keys(L.cnt).sort((a, b) => L.cnt[b] - L.cnt[a])[0]; if (L.cnt[top] > 0 && top !== L.lead) { if (L.lead && L.cnt[top] > L.cnt[L.lead]) L.changes++; L.lead = top; } }
+        function liveSpeed(x) { if (!LV) return; LV.speed = x; liveStart(); }
+        function livePause() { if (!LV) return; LV.paused = !LV.paused; document.getElementById('lv-pp').textContent = LV.paused ? '▶ המשך' : '⏸ עצור'; }
+        function liveEnd() { const L = LV; if (!L) return; while (L.i < L.seq.length) liveStep(); liveDraw(); liveFinish(); }
+        function liveFinish() {
+            const L = LV; if (!L || L.done) return; L.done = true; clearInterval(L.timer); const e = L.e, el = document.getElementById('lv'); if (el) el.classList.add('lv-done'); document.getElementById('lv-state').textContent = 'הספירה הסתיימה'; document.getElementById('lv-pp').style.display = 'none';
+            const S = G.elections.seatsFromVotes(e.snap, e.partyIds, L.cnt, { source: 'manual', method: L.opt.method, threshold: L.opt.threshold }), order = S.rows.slice().sort((a, b) => b.votes - a.votes), w = order[0], two = order[1], tie = two && two.votes === w.votes, single = S.rows.find(x => x.seats >= S.need);
+            document.getElementById('lv-final').innerHTML = `<div class="lv-win"><div style="font-size:12px;color:#fcd34d">${tie ? '🤝 תיקו בראש' : '🏆 הראשונה בקולות'}</div><div style="font-size:24px;font-weight:900;color:${h(w.color)}">${h(tie ? w.name + ' ו' + two.name : w.name)}</div>
+                <div style="font-size:13px;color:#e2e8f0">${w.votes} קולות (${w.share}%)${single ? ' • רוב עצמאי: ' + single.seats + ' מושבים' : ' • אין רוב עצמאי: נדרשת קואליציה'}</div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:4px">הכרעה רשמית נעשית בכרטיס הבחירות (סגירת בחירות עם נימוק).</div></div>`;
+            if (!tie) for (let k = 0; k < 26; k++) { const c = document.createElement('div'); c.className = 'lv-conf'; c.textContent = ['🎉', '🎊', '⭐', '✨'][k % 4]; c.style.right = Math.round(Math.random() * 96) + '%'; c.style.animationDuration = (2.5 + Math.random() * 2.5) + 's'; c.style.animationDelay = (Math.random() * 1.2) + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 7000); }
         }
         // ליל בחירות: ספירה מצטברת של הפאנל המדומה, דמות אחרי דמות, לפי הסדר שנרשם. אין כאן נתונים חדשים, רק הצגה מדורגת של הקיים.
         let nightT = null;
