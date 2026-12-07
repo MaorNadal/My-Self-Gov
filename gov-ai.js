@@ -73,7 +73,7 @@
                 let r;
                 try {
                     r = await fetchT(API + '/models/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key },
-                        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: opts.contents || [{ role: 'user', parts: [{ text: prompt }] }],
                             generationConfig: Object.assign({ temperature: opts.temperature == null ? 0.4 : opts.temperature, maxOutputTokens: 2048 }, opts.json ? { responseMimeType: 'application/json' } : {}) }) });
                 } catch (e) { last = err('transient', e && e.name === 'AbortError' ? 'הבקשה ארכה יותר מדי.' : 'שגיאת רשת.', { transient: true }); continue; }
                 if (r.ok) {
@@ -117,6 +117,7 @@
                 <div style="font-size:11px;color:#64748b;margin-top:6px">הנחיית מערכת:</div><pre id="govAiSys" style="white-space:pre-wrap;font-size:11px;background:#020617;border:1px solid #334155;border-radius:9px;padding:8px;max-height:110px;overflow:auto"></pre>
                 <div style="font-size:11px;color:#64748b;margin-top:6px">נתונים ובקשה:</div><pre id="govAiPrompt" style="white-space:pre-wrap;font-size:12px;background:#020617;border:1px solid #334155;border-radius:9px;padding:8px;max-height:240px;overflow:auto"></pre>
                 <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end"><button type="button" class="g-btn" id="govAiNo">ביטול</button><button type="button" class="g-btn pri" id="govAiYes">✅ אשר ושלח</button></div></div>`;
+            if (info.note) { const nt = document.createElement('p'); nt.style.cssText = 'font-size:12px;color:#fbbf24;margin:6px 0'; nt.textContent = info.note; d.querySelector('p').after(nt); }
             document.body.appendChild(d);
             d.querySelector('#govAiSys').textContent = info.system; d.querySelector('#govAiPrompt').textContent = info.prompt;
             const done = v => { d.remove(); res(v); };
@@ -135,7 +136,20 @@
         if (r.ok) r.text = an.decode(r.text);
         return r;
     }
+    /* converse({ sessionId, title, system, turns:[{role:'user'|'model',text}], json, temperature, note })
+       שיחה רב-תורית. אישור שליחה מוצג פעם אחת לכל sessionId (עם הנחיית המערכת והתור הראשון), ואחר כך כל תור שולח את השיחה עד כה.
+       אין החלפת שמות: אין להכניס פרטים אישיים. endSession(id) מבטל את האישור. */
+    const SESS = {};
+    async function converse(o) {
+        if (!hasKey()) return err('noKey', 'לא הוגדר מפתח Gemini. הגדר אותו בלוח הבקרה (פעם אחת).', { noKey: true });
+        const turns = (Array.isArray(o.turns) ? o.turns : []).filter(t => t && (t.role === 'user' || t.role === 'model') && String(t.text || '').trim()).slice(-40).map(t => ({ role: t.role, text: String(t.text).slice(0, 1500) }));
+        if (!turns.length || turns[0].role !== 'user') return err('bad', 'שיחה ריקה.');
+        const sid = String(o.sessionId || 'default'), system = String(o.system || '').slice(0, 6000);
+        if (!SESS[sid]) { const okc = await consent({ title: o.title, system, prompt: turns.map(t => (t.role === 'user' ? 'אתה: ' : 'דמות: ') + t.text).join('\n'), nAnon: 0, note: o.note || 'זו שיחה: בכל תור נשלחת לשרתי Google השיחה עד כה. האישור הזה תקף עד סוף השיחה. אל תכתוב בשיחה פרטים אישיים.' }); if (!okc) return { ok: false, cancelled: true, code: 'cancelled', error: 'בוטל.' }; SESS[sid] = 1; }
+        return raw(system, null, { contents: turns.map(t => ({ role: t.role, parts: [{ text: t.text }] })), json: !!o.json, temperature: o.temperature == null ? 0.85 : o.temperature });
+    }
+    function endSession(id) { delete SESS[String(id || 'default')]; }
     async function test() { const r = await raw('ענה במילה אחת בלבד.', 'כתוב: תקין', { temperature: 0 }); return r; }
 
-    window.GOVAI = { hasKey, setKey, clearKey, mask, importQbKey, ask, test, anonymizer, BASE_SYSTEM, KEY };
+    window.GOVAI = { hasKey, setKey, clearKey, mask, importQbKey, ask, converse, endSession, test, anonymizer, BASE_SYSTEM, KEY };
 })();

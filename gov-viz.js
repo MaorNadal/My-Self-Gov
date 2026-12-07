@@ -53,6 +53,26 @@
         const band = `<path d="M ${cx - r1 - dot * 2.2} ${cy} A ${r1 + dot * 2.2} ${r1 + dot * 2.2} 0 0 1 ${cx + r1 + dot * 2.2} ${cy} L ${cx + r0 - dot * 2.2} ${cy} A ${r0 - dot * 2.2} ${r0 - dot * 2.2} 0 0 0 ${cx - r0 + dot * 2.2} ${cy} Z" fill="#1e293b" opacity="0.55"/>`;
         return `<svg viewBox="0 0 ${w} ${H.toFixed(0)}" style="width:100%;max-width:${w}px;height:auto;display:block;margin:auto" dir="ltr" role="img" aria-label="${esc(o.label || 'פרלמנט')}"><style>@keyframes gvPop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}circle{transform-box:fill-box;transform-origin:center}</style>${band}${out}${lab}${need}<text x="${cx}" y="${cy - w * 0.045}" text-anchor="middle" fill="#f1f5f9" font-size="${w * 0.13}" font-weight="900">${tot}</text><text x="${cx}" y="${cy + w * 0.005}" text-anchor="middle" fill="#94a3b8" font-size="${w * 0.032}">${esc(o.sub || 'מושבים')}</text></svg>`;
     }
+    // ---------- סמל/לוגו למפלגה: צורה + צבע + סמל (אימוג'י או עד 4 אותיות). נבנה כ-SVG בלי קבצים חיצוניים ----------
+    const PARTY_COLORS = ['#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#10b981', '#14b8a6', '#06b6d4', '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#f43f5e', '#78716c',
+        '#fca5a5', '#fdba74', '#fcd34d', '#fde047', '#bef264', '#86efac', '#6ee7b7', '#5eead4', '#67e8f9', '#7dd3fc', '#93c5fd', '#a5b4fc', '#c4b5fd', '#d8b4fe', '#f0abfc', '#f9a8d4',
+        '#b91c1c', '#c2410c', '#b45309', '#a16207', '#4d7c0f', '#15803d', '#047857', '#0f766e', '#0e7490', '#0369a1', '#1d4ed8', '#4338ca', '#6d28d9', '#7e22ce', '#a21caf', '#be185d', '#1e293b', '#fafaf9'];
+    const PARTY_SYMBOLS = ['⭐', '🌟', '🔥', '🌳', '🌿', '🌱', '🌊', '⚡', '🛡️', '⚖️', '🕊️', '🦅', '🦁', '🐺', '🐻', '🐘', '🦉', '🐝', '🐬', '🦋', '🌞', '🌙', '❄️', '🌈', '🏔️', '🏠', '🏗️', '🔧', '⚙️', '💡', '📚', '🎓', '🧠', '💪', '🤝', '❤️', '💎', '🚀', '🧭', '⛵', '🌍', '🏛️', '🎯', '🔑', '🧩', '🍀', '🪴', '✊'];
+    const PARTY_SHAPES = ['circle', 'shield', 'hex', 'rounded', 'diamond', 'star'];
+    const PARTY_SHAPE_NAMES = { circle: 'עיגול', shield: 'מגן', hex: 'משושה', rounded: 'ריבוע מעוגל', diamond: 'מעוין', star: 'כוכב' };
+    let logoN = 0;
+    function lum(hex) { const n = parseInt(String(hex).slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
+    function shade(hex, f) { const n = parseInt(String(hex).slice(1), 16), c = k => Math.max(0, Math.min(255, Math.round(k * f))); return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(k => c(k).toString(16).padStart(2, '0')).join(''); }
+    // p: {color, symbol, shape, name}. אם אין סמל: ראשי התיבות של השם.
+    function logo(p, size) {
+        p = p || {}; size = size || 28; const col = /^#[0-9a-fA-F]{6}$/.test(p.color || '') ? p.color : '#38bdf8', shape = PARTY_SHAPES.includes(p.shape) ? p.shape : 'circle', id = 'lg' + (++logoN);
+        let sym = String(p.symbol || '').replace(/[<>&"'`]/g, '').slice(0, 4); if (!sym) sym = String(p.name || '?').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2);
+        const isEmoji = /\p{Extended_Pictographic}/u.test(sym), tc = lum(col) > 0.62 ? '#0f172a' : '#ffffff', fs = isEmoji ? 19 : (sym.length > 2 ? 11 : sym.length === 2 ? 14 : 18);
+        const sp = { circle: '<circle cx="20" cy="20" r="18"/>', shield: '<path d="M20 2 L35 7 V19 C35 29 28 35 20 38 C12 35 5 29 5 19 V7 Z"/>', hex: '<polygon points="20,2 35.6,11 35.6,29 20,38 4.4,29 4.4,11"/>', rounded: '<rect x="3" y="3" width="34" height="34" rx="10"/>', diamond: '<polygon points="20,1.5 38.5,20 20,38.5 1.5,20"/>',
+            star: '<polygon points="20,1.5 25.4,13.6 38.5,15 28.7,23.8 31.5,36.7 20,30.2 8.5,36.7 11.3,23.8 1.5,15 14.6,13.6"/>' }[shape];
+        const ty = shape === 'star' ? 25 : 26;
+        return `<svg viewBox="0 0 40 40" width="${size}" height="${size}" role="img" aria-label="${esc(p.name || 'מפלגה')}" style="vertical-align:middle;flex:none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(col, 1.18)}"/><stop offset="1" stop-color="${shade(col, 0.78)}"/></linearGradient></defs><g fill="url(#${id})" stroke="#ffffffcc" stroke-width="1.6" stroke-linejoin="round">${sp}</g><text x="20" y="${ty}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${isEmoji ? '#000' : tc}" font-family="Rubik,Arial,sans-serif">${esc(sym)}</text></svg>`;
+    }
     // מפה דו-ממדית: points [{l, x(0-100), y(0-100|null), r(גודל), c, ring?}], ax {x:{left,right,name}, y:{left,right,name}|null}, links: מזהי נקודות לחיבור בקו (קואליציה). בלי y: כל הנקודות על קו אחד, מוסטות אנכית כשהן חופפות.
     function scatter(points, o) {
         o = o || {}; const w = o.w || 360, h = o.h || (o.y2 ? 260 : 150), L = 34, R = 14, T = 12, B = 30, X = x => L + x / 100 * (w - L - R), Y = y => T + (100 - y) / 100 * (h - T - B), ax = o.axes || {};
@@ -62,5 +82,5 @@
         const yl = o.y2 ? `<text x="4" y="${T + 8}" fill="#94a3b8" font-size="9">${esc((ax.y || {}).right || '')}</text><text x="4" y="${h - B - 2}" fill="#94a3b8" font-size="9">${esc((ax.y || {}).left || '')}</text>` : '';
         return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:${w}px;height:auto;display:block;margin:auto" dir="ltr" role="img" aria-label="${esc(o.label || 'מפה')}"><rect x="${L}" y="${T}" width="${w - L - R}" height="${h - T - B}" fill="#0f172a" stroke="#334155"/><line x1="${X(50)}" x2="${X(50)}" y1="${T}" y2="${h - B}" stroke="#334155" stroke-dasharray="3 3"/>${o.y2 ? `<line x1="${L}" x2="${w - R}" y1="${Y(50)}" y2="${Y(50)}" stroke="#334155" stroke-dasharray="3 3"/>` : ''}${line}${circ}${yl}<text x="${L}" y="${h - 14}" fill="#94a3b8" font-size="10">${esc((ax.x || {}).left || '')}</text><text x="${w - R}" y="${h - 14}" text-anchor="end" fill="#94a3b8" font-size="10">${esc((ax.x || {}).right || '')}</text><text x="${w / 2}" y="${h - 3}" text-anchor="middle" fill="#64748b" font-size="9">${esc((ax.x || {}).name || '')}</text></svg>`;
     }
-    window.GOV_VIZ = { donut, gauge, line, bars, parliament, hemicycle, scatter, PAL, esc };
+    window.GOV_VIZ = { donut, gauge, line, bars, parliament, hemicycle, logo, PARTY_COLORS, PARTY_SYMBOLS, PARTY_SHAPES, PARTY_SHAPE_NAMES, scatter, PAL, esc };
 })();

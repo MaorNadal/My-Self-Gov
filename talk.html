@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שיחה עם דמויות - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .tk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+        .tk-card { text-align: right; border-radius: 16px; padding: 14px; color: #fff; border: 1px solid #ffffff33; position: relative; overflow: hidden; min-height: 190px; transition: transform .15s; }
+        .tk-card:hover { transform: translateY(-3px); }
+        .tk-card .ic { position: absolute; left: 10px; top: 4px; font-size: 54px; opacity: .9; filter: drop-shadow(0 4px 8px #0006); }
+        .tk-pill { display: inline-block; font-size: 10px; font-weight: 800; border-radius: 999px; padding: 2px 8px; background: #00000055; margin-left: 4px; }
+        .tk-scene { border-radius: 18px; padding: 14px; color: #fff; border: 1px solid #ffffff33; }
+        .tk-chat { height: 46vh; min-height: 260px; overflow-y: auto; padding: 10px 4px; scroll-behavior: smooth; }
+        .tk-b { max-width: 86%; padding: 9px 13px; border-radius: 16px; margin: 7px 0; font-size: 15px; line-height: 1.55; width: fit-content; }
+        .tk-b.ch { background: #1e293b; border: 1px solid #475569; border-bottom-right-radius: 4px; margin-left: auto; direction: ltr; text-align: left; unicode-bidi: plaintext; }
+        .tk-b.me { background: #0369a1; border-bottom-left-radius: 4px; margin-right: auto; direction: ltr; text-align: left; unicode-bidi: plaintext; }
+        .tk-av { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; background: #ffffff26; border: 2px solid #ffffff66; flex: none; }
+        .tk-chip { display: inline-flex; gap: 4px; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; background: #1e293b; border: 1px solid #475569; color: #cbd5e1; direction: ltr; }
+        .tk-chip.on { background: #064e3b; border-color: #34d399; color: #a7f3d0; }
+        .tk-ring { --p: 0; width: 54px; height: 54px; border-radius: 50%; background: conic-gradient(#fbbf24 calc(var(--p) * 1%), #ffffff2a 0); display: flex; align-items: center; justify-content: center; flex: none; }
+        .tk-ring.done { background: conic-gradient(#34d399 100%, #34d399 0); }
+        .tk-ring span { background: #0f172a; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+        .tk-btn { background: #1e293b; border: 1px solid #475569; color: #e2e8f0; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 700; }
+        .tk-btn.pri { background: #fbbf24; border-color: #fbbf24; color: #0f172a; } .tk-btn:disabled { opacity: .45; }
+        .tk-box { background: #1e293b99; border: 1px solid #334155; border-radius: 14px; padding: 14px; }
+        .tk-dots span { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; margin: 0 2px; animation: tkd 1s infinite; } .tk-dots span:nth-child(2) { animation-delay: .2s } .tk-dots span:nth-child(3) { animation-delay: .4s }
+        @keyframes tkd { 0%, 80%, 100% { opacity: .2 } 40% { opacity: 1 } }
+        .pt { direction: ltr; unicode-bidi: plaintext; text-align: left; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.46.0"></script>
+    <script src="gov-nav.js?v=0.46.0"></script>
+    <script src="gov-ai.js?v=0.46.0"></script>
+    <script src="gov-vocab-data.js?v=0.46.0"></script>
+    <script src="gov-vocab-more.js?v=0.46.0"></script>
+    <script src="gov-vocab-more2.js?v=0.46.0"></script>
+    <script src="gov-vocab.js?v=0.46.0"></script>
+    <script src="gov-talk-data.js?v=0.46.0"></script>
+    <script src="gov-talk.js?v=0.46.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🎭 שיחה עם דמויות</h1>
+        <p class="text-slate-400 text-sm mt-1">שיחה אמיתית בפורטוגזית, לפחות שתי דקות, בסיטואציות שקורות בחיים. הדמות משתמשת במילים שצברת, והתיקונים מגיעים בסוף.</p></header>
+    <main class="max-w-3xl mx-auto px-4"><div id="app"></div>
+        <p class="text-[11px] text-slate-500 mt-6">הדמות מושמעת על ידי Gemini עם המפתח שלך, ולכן היא עלולה לטעות, וגם בפורטוגזית שלה וגם בתיקונים. התיקונים הם הערכה של מודל ולא פסק דין של מורה. כל תור שולח את השיחה עד כה לשרתי Google (אישור פעם אחת בתחילת השיחה). אל תכתוב פרטים אישיים.</p></main>
+    <script>
+        const G = window.GOV, V = window.GOV_VOCAB, T = window.GOV_TALK, h = G.esc, $ = id => document.getElementById(id);
+        const EN = (() => { try { return localStorage.getItem('gov_lang') === 'en'; } catch (e) { return false; } })();
+        const L = s => EN ? s.en : s.he;
+        const LV = { all: 'הכול', A2: 'קל (A2)', B1: 'בינוני (B1)', B2: 'מתקדם (B2)' };
+        let lvl = 'all', S = null, tick = null, debrief = null, autoSay = true;
+        const norm = s => String(s || '').replace(/[*_`#>]/g, '').trim();
+
+        function list() {
+            const st = T.stats(), sc = T.scenarios().filter(x => lvl === 'all' || x.level === lvl), done = new Set(T.state().sessions.filter(x => x.counted).map(x => x.sc));
+            const hasKey = window.GOVAI && GOVAI.hasKey();
+            return `${hasKey ? '' : '<div class="tk-box mb-3 text-sm text-amber-200">השיחות דורשות מפתח Gemini (מזינים פעם אחת בלוח הבקרה). בלי מפתח אפשר לראות את התרחישים אבל לא להתחיל שיחה.</div>'}
+            <div class="tk-box mb-3"><div class="grid grid-cols-3 gap-2 text-center text-xs"><div><div class="text-xl font-black text-amber-400">${st.n}</div>שיחות שנספרו</div><div><div class="text-xl font-black text-emerald-400">${st.mins}</div>דקות שיחה</div><div><div class="text-xl font-black text-sky-400">${st.avg == null ? '-' : st.avg}</div>ציון ממוצע (הערכת מודל)</div></div>
+            <div class="text-[11px] text-slate-400 mt-2">שיחה נספרת אחרי לפחות ${T.MIN_SECS / 60} דקות ו-${T.MIN_TURNS} הודעות שלך. ${st.done} מתוך ${T.scenarios().length} תרחישים נוסו.</div></div>
+            <div class="flex gap-1 flex-wrap justify-center mb-3">${Object.keys(LV).map(k => `<button class="tk-btn ${lvl === k ? 'pri' : ''}" onclick="lvl='${k}';render()">${LV[k]}</button>`).join('')}</div>
+            <div class="tk-grid">${sc.map(x => `<button class="tk-card" style="background:linear-gradient(135deg,${x.grad[0]},${x.grad[1]})" onclick="start('${x.id}')"><span class="ic">${x.icon}</span><div><span class="tk-pill">${x.level}</span>${done.has(x.id) ? '<span class="tk-pill">✓</span>' : ''}</div><div class="font-black text-lg mt-2 pr-1" style="max-width:68%">${h(L(x).title)}</div><div class="text-xs mt-2 opacity-90 leading-relaxed">${h(L(x).situation)}</div><div class="text-[11px] mt-2 font-bold opacity-95">🎯 ${h(L(x).goal)}</div></button>`).join('')}</div>`;
+        }
+
+        // ---------- שיחה ----------
+        function start(id) {
+            if (!window.GOVAI || !GOVAI.hasKey()) { alert(EN ? 'A Gemini key is needed to start a conversation.' : 'צריך מפתח Gemini כדי להתחיל שיחה.'); return; }
+            const sc = T.byId(id); if (!sc) return; const words = T.pickWords(6, sc);
+            S = { sc, words, level: sc.level, sid: 'talk' + Date.now(), turns: [{ role: 'model', text: sc.open }], t0: 0, busy: false, err: '', used: {}, users: 0, tr: {}, finishing: false, mic: false };
+            debrief = null; clearInterval(tick); tick = setInterval(upd, 500); if (autoSay) V.speak && V.speak(sc.open, false); render(); window.scrollTo(0, 0);
+        }
+        function secs() { return S && S.t0 ? Math.floor((Date.now() - S.t0) / 1000) : 0; }
+        function chat() {
+            const sc = S.sc, c = sc.char;
+            return `<div class="tk-scene" style="background:linear-gradient(135deg,${sc.grad[0]},${sc.grad[1]})"><div class="flex items-center gap-3"><div class="tk-av">${c.avatar}</div><div class="flex-1 min-w-0"><div class="font-black">${h(c.name)} <span class="tk-pill">${h(L(sc).role)}</span></div><div class="text-xs opacity-90">${h(L(sc).title)}</div></div><div id="ring" class="tk-ring"><span id="ringT">0:00</span></div></div>
+                <div class="text-xs mt-2 opacity-95">🎯 ${h(L(sc).goal)}</div></div>
+            <div class="mt-2 flex flex-wrap gap-1.5 items-center"><span class="text-[11px] text-slate-400">מילים לתרגול:</span>${S.words.map((w, i) => `<span class="tk-chip ${S.used[i] ? 'on' : ''}" title="${h(w.he)}">${S.used[i] ? '✓' : ''} ${h(w.pt)}</span>`).join('')}</div>
+            <div id="chat" class="tk-chat">${S.turns.map((t, i) => `<div class="tk-b ${t.role === 'model' ? 'ch' : 'me'}">${h(t.text)}${t.role === 'model' ? `<div class="mt-1 flex gap-3 text-[11px] opacity-80" dir="rtl"><button onclick="sayT(${i})">🔊</button><button onclick="trT(${i})">🔍 תרגום</button></div>${S.tr[i] ? `<div class="text-xs text-amber-200 mt-1" dir="rtl" style="text-align:right">${h(S.tr[i])}</div>` : ''}` : ''}</div>`).join('')}${S.busy ? '<div class="tk-b ch"><span class="tk-dots"><span></span><span></span><span></span></span></div>' : ''}</div>
+            ${S.err ? `<div class="text-xs text-amber-300 mb-1">${h(S.err)} <button class="underline" onclick="retry()">נסה שוב</button></div>` : ''}
+            <form onsubmit="event.preventDefault();send()" class="flex gap-2 items-end"><textarea id="inp" rows="2" maxlength="400" class="flex-1 bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-sm pt" placeholder="כתוב בפורטוגזית..." ${S.busy || S.finishing ? 'disabled' : ''} onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}"></textarea>
+                ${(window.SpeechRecognition || window.webkitSpeechRecognition) ? `<button type="button" class="tk-btn" onclick="mic()" ${S.busy || S.finishing ? 'disabled' : ''}>${S.mic ? '🎙️...' : '🎤'}</button>` : ''}<button class="tk-btn pri" ${S.busy || S.finishing ? 'disabled' : ''}>שלח</button></form>
+            <div class="flex flex-wrap gap-2 items-center mt-3 text-xs"><label class="flex items-center gap-1 text-slate-400"><input type="checkbox" ${autoSay ? 'checked' : ''} onchange="autoSay=this.checked"> הקראה אוטומטית</label><span class="flex-1"></span>
+                <button id="finBtn" class="tk-btn pri" onclick="finish()" ${S.finishing ? 'disabled' : ''}>סיום ופידבק</button><button class="tk-btn" onclick="leave()">יציאה</button></div>
+            <div id="finNote" class="text-[11px] text-slate-400 mt-1"></div>`;
+        }
+        function upd() {
+            if (!S || !$('ring')) return; const s = secs(), p = Math.min(100, Math.round(s / T.MIN_SECS * 100)), r = $('ring'); r.style.setProperty('--p', p); r.classList.toggle('done', s >= T.MIN_SECS); $('ringT').textContent = s >= T.MIN_SECS ? '✓' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+            const ok = T.counts(s, S.users), n = $('finNote'); if (n) n.textContent = ok ? 'אפשר לסיים. אפשר גם להמשיך לדבר, ככל שתדבר יותר כך הסיכום יהיה מדויק יותר.' : `השיחה תיספר אחרי ${T.MIN_SECS / 60} דקות ו-${T.MIN_TURNS} הודעות שלך (עכשיו: ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}, ${S.users} הודעות).`;
+        }
+        function scroll() { const c = $('chat'); if (c) c.scrollTop = c.scrollHeight; }
+        function apiTurns() { return [{ role: 'user', text: '(The scene begins.)' }].concat(S.turns); }
+        async function ask(turns, o) { return GOVAI.converse(Object.assign({ sessionId: S.sid, title: 'שיחה: ' + L(S.sc).title, note: 'זו שיחה: בכל תור נשלחת לשרתי Google השיחה עד כה (כולל מה שאתה כותב). בסיום תישלח בקשה לסיכום ותיקונים. האישור תקף עד סוף השיחה. אל תכתוב פרטים אישיים.', turns }, o)); }
+        async function send(again) {
+            if (!S || S.busy || S.finishing) return; const el = $('inp'); let txt = again ? null : norm(el && el.value); if (!again && !txt) return;
+            if (!again) { if (S.users >= T.MAX_TURNS) { S.err = 'הגעת למקסימום ההודעות בשיחה. סיים וקבל פידבק.'; render(); return; } if (!S.t0) S.t0 = Date.now(); S.turns.push({ role: 'user', text: txt }); S.users++; S.words.forEach((w, i) => { if (T.uses(txt, w)) S.used[i] = 1; }); }
+            S.busy = true; S.err = ''; render(); scroll();
+            const r = await ask(apiTurns(), { system: T.systemPrompt(S.sc, S.words, S.level) });
+            if (!S) return; S.busy = false;
+            if (r.ok) { const t = norm(r.text).slice(0, 700); S.turns.push({ role: 'model', text: t }); if (autoSay && V.speak) V.speak(t, false); }
+            else { S.err = r.cancelled ? 'השליחה בוטלה. השיחה לא נשלחה.' : (r.error || 'שגיאה.'); }
+            render(); scroll(); const i = $('inp'); if (i && !S.err) i.focus();
+        }
+        function retry() { const last = S.turns[S.turns.length - 1]; if (last && last.role === 'user') send(true); else { S.err = ''; render(); } }
+        async function trT(i) { if (S.tr[i] || S.busy) return; S.tr[i] = '...'; render(); const r = await GOVAI.converse({ sessionId: S.sid, title: 'תרגום', system: 'Translate the user\'s Portuguese text into Hebrew. Output only the translation.', turns: [{ role: 'user', text: S.turns[i].text }] }); S.tr[i] = r.ok ? norm(r.text) : (r.cancelled ? '' : 'התרגום נכשל.'); render(); scroll(); }
+        function sayT(i) { V.speak && V.speak(S.turns[i].text, false); }
+        function mic() {
+            const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R || S.mic) return;
+            if (!T.state().micOk) { if (!confirm(EN ? 'Browser speech recognition sends your recording to the browser\'s servers (in Chrome: Google). Enable?' : 'זיהוי הדיבור של הדפדפן שולח את ההקלטה לשרתי הדפדפן (ב-Chrome: גוגל). להפעיל?')) return; T.setMic(true); }
+            const r = new R(); r.lang = 'pt-BR'; r.interimResults = false; S.mic = true; render();
+            r.onresult = e => { const t = e.results[0] && e.results[0][0] ? e.results[0][0].transcript : ''; const i = $('inp'); if (i) i.value = (i.value ? i.value + ' ' : '') + t; };
+            r.onerror = e => { S.err = e.error === 'not-allowed' ? 'אין הרשאת מיקרופון.' : ''; }; r.onend = () => { if (S) { S.mic = false; const v = ($('inp') || {}).value; render(); if ($('inp') && v) $('inp').value = v; } };
+            try { r.start(); } catch (e) { S.mic = false; render(); }
+        }
+        function leave() { if (S && S.users && !confirm('לצאת בלי סיכום? השיחה לא תישמר.')) return; end(); }
+        function end() { clearInterval(tick); if (S) GOVAI.endSession(S.sid); S = null; debrief = null; render(); window.scrollTo(0, 0); }
+        async function finish() {
+            if (!S || S.finishing) return; const s = secs(), ok = T.counts(s, S.users);
+            if (!S.users) { alert('כתוב לפחות הודעה אחת לפני הסיום.'); return; }
+            if (!ok && !confirm('עדיין לא עברו ' + T.MIN_SECS / 60 + ' דקות או ' + T.MIN_TURNS + ' הודעות. אפשר לקבל פידבק, אבל השיחה לא תיספר. להמשיך לסיום?')) return;
+            S.finishing = true; clearInterval(tick); render(); $('chat') && ($('chat').innerHTML += '<div class="tk-b ch"><span class="tk-dots"><span></span><span></span><span></span></span> מכין סיכום...</div>');
+            const convo = S.turns.slice(); const r = await GOVAI.converse({ sessionId: S.sid, title: 'סיכום שיחה', system: 'You are a precise Portuguese (Brazil) teacher. Output JSON only.', json: true, temperature: 0.2, turns: [{ role: 'user', text: T.debriefPrompt(S.sc, convo, S.words) }] });
+            let d = r.ok ? T.parseDebrief(r.text) : null; const used = S.words.filter((w, i) => S.used[i]).length;
+            T.record({ sc: S.sc.id, secs: s, turns: S.users, score: d ? d.score : null, goal: d ? d.goalMet : false, used, of: S.words.length, counted: ok });
+            debrief = { d, ok, secs: s, err: d ? '' : (r.cancelled ? 'הסיכום בוטל.' : (r.error || 'הסיכום נכשל או חזר בפורמט לא תקין.')), used, words: S.words.slice(), usedFlags: Object.assign({}, S.used), sc: S.sc, users: S.users, saved: {} }; S.finishing = false; GOVAI.endSession(S.sid); const keep = S; S = null; clearInterval(tick); window._lastS = keep; render(); window.scrollTo(0, 0);
+        }
+        function addW(i) { const w = debrief.d.newWords[i]; if (!w || debrief.saved[i]) return; const r = V.addCustom(w.he, w.pt); debrief.saved[i] = r ? 1 : 2; render(); }
+        function result() {
+            const D = debrief, d = D.d, sc = D.sc, m = Math.floor(D.secs / 60) + ':' + String(D.secs % 60).padStart(2, '0');
+            return `<div class="tk-scene" style="background:linear-gradient(135deg,${sc.grad[0]},${sc.grad[1]})"><div class="flex items-center gap-3"><div class="tk-av">${sc.char.avatar}</div><div class="flex-1"><div class="font-black">${h(L(sc).title)}</div><div class="text-xs opacity-90">${m} דקות · ${D.users} הודעות · ${D.ok ? 'נספרה' : 'לא נספרה (קצרה מדי)'}</div></div>${d ? `<div class="text-center"><div class="text-3xl font-black">${d.score}</div><div class="text-[10px] opacity-80">הערכת מודל</div></div>` : ''}</div></div>
+            ${d ? `<div class="tk-box mt-3"><div class="text-sm leading-relaxed">${h(d.summary)}</div><div class="text-xs mt-2 ${d.goalMet ? 'text-emerald-300' : 'text-amber-300'}">${d.goalMet ? '🎯 המטרה הושגה' : '🎯 המטרה לא הושגה במלואה'}: ${h(L(sc).goal)}</div>${d.strengths.length ? `<div class="mt-2 text-xs text-emerald-300">${d.strengths.map(x => '💪 ' + h(x)).join('<br>')}</div>` : ''}</div>
+            <div class="tk-box mt-3"><div class="font-bold text-sm mb-2">מילים לתרגול (${D.used}/${D.words.length} שימוש)</div><div class="flex flex-wrap gap-1.5">${D.words.map((w, i) => `<span class="tk-chip ${D.usedFlags[i] ? 'on' : ''}" title="${h(w.he)}">${D.usedFlags[i] ? '✓' : '○'} ${h(w.pt)} <span dir="rtl" style="opacity:.7">${h(w.he)}</span></span>`).join('')}</div></div>
+            ${d.corrections.length ? `<div class="tk-box mt-3"><div class="font-bold text-sm mb-2">תיקונים (הערכת מודל, כדאי לאמת)</div>${d.corrections.map(c => `<div class="text-sm border-b border-slate-700 py-2"><div class="pt text-rose-300 line-through">${h(c.said)}</div><div class="pt text-emerald-300">${h(c.better)}</div><div class="text-xs text-slate-400">${h(c.why)}</div></div>`).join('')}</div>` : '<div class="tk-box mt-3 text-sm text-slate-300">לא נמצאו תיקונים משמעותיים.</div>'}
+            ${d.newWords.length ? `<div class="tk-box mt-3"><div class="font-bold text-sm mb-2">מילים חדשות מהשיחה</div>${d.newWords.map((w, i) => `<div class="flex items-center justify-between gap-2 py-1 text-sm"><span class="pt">${h(w.pt)} <span dir="rtl" class="text-slate-400">${h(w.he)}</span></span><button class="tk-btn" onclick="addW(${i})" ${D.saved[i] ? 'disabled' : ''}>${D.saved[i] === 1 ? '✓ נוספה' : D.saved[i] === 2 ? 'כבר קיימת' : '➕ למאגר שלי'}</button></div>`).join('')}</div>` : ''}`
+            : `<div class="tk-box mt-3 text-sm text-amber-200">${h(D.err)} השיחה נשמרה ללא ציון.</div>`}
+            <div class="flex gap-2 justify-center mt-4"><button class="tk-btn pri" onclick="start('${sc.id}')">🔁 שוב באותו תרחיש</button><button class="tk-btn" onclick="end()">תרחיש אחר</button></div>`;
+        }
+        function render() { $('app').innerHTML = debrief && !S ? result() : S ? chat() : list(); if (S) { upd(); scroll(); } }
+        render();
+    </script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>תזונה - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.46.0"></script>
+    <script src="gov-nav.js?v=0.46.0"></script>
+    <script src="gov-ai.js?v=0.46.0"></script>
+    <script src="gov-viz.js?v=0.46.0"></script>
+    <script src="gov-nutrition.js?v=0.46.0"></script>
+    <header class="max-w-4xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🍗 תזונה</h1>
+        <p class="text-slate-400 text-sm mt-1">יעד יומי, רישום ארוחות, ציון קרבה ליעד ולוח חודשי. הכול דיווח עצמי, והנוסחאות הן הערכות מקובלות ולא ייעוץ תזונתי.</p></header>
+    <main class="max-w-4xl mx-auto px-4 space-y-4 mt-4">
+        <details id="n-tgt" class="g-card"><summary class="cursor-pointer font-bold text-emerald-300 text-sm">🎯 היעד היומי שלי <span id="n-tgt-sum" class="text-slate-400 font-normal text-xs"></span></summary><div id="n-tgt-body" class="mt-3"></div></details>
+        <section class="g-card">
+            <div class="flex flex-wrap items-center gap-2 mb-3"><h2 class="font-bold text-white text-sm">📝 רישום ארוחות</h2>
+                <input type="date" id="n-date" class="g-inp" style="width:150px;margin:0"><span id="n-grade"></span></div>
+            <div id="n-explain" class="text-[11px] text-slate-400 mb-2"></div>
+            <div class="grid grid-cols-2 gap-3 mb-3"><div class="text-center"><div id="n-kcal" class="text-2xl font-black text-amber-400">0</div><div class="text-[10px] text-slate-500">קלוריות <span id="n-tk"></span></div></div>
+                <div class="text-center"><div id="n-pro" class="text-2xl font-black text-emerald-400">0</div><div class="text-[10px] text-slate-500">גרם חלבון <span id="n-tp"></span></div></div></div>
+            <div id="n-list" class="space-y-1.5 text-xs mb-3"></div>
+            <form id="n-form" class="flex flex-wrap gap-2 text-sm"><input id="n-desc" maxlength="160" placeholder="מה אכלת? (למשל: 3 ביצים, 200 גרם חזה עוף, אורז)" class="g-inp flex-1 min-w-[12rem]" style="margin:0">
+                <input id="n-k" type="number" min="0" max="10000" inputmode="numeric" placeholder="קלוריות" class="g-inp" style="width:100px;margin:0"><input id="n-p" type="number" min="0" max="1000" inputmode="numeric" placeholder="חלבון (ג)" class="g-inp" style="width:100px;margin:0">
+                <button class="g-btn" style="background:#059669;color:#fff">➕ הוסף</button><button type="button" id="n-ai" class="g-btn" onclick="aiFill()">🤖 הערכת AI</button></form>
+            <div id="n-msg" class="text-xs mt-2"></div>
+            <div class="mt-2"><button class="g-btn text-[11px]" onclick="clearDay()">🗑️ נקה את היום</button></div>
+        </section>
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-3" id="n-stats"></section>
+        <section class="g-card"><div class="flex flex-wrap justify-between items-center gap-2 mb-2"><h2 class="font-bold text-white text-sm">📊 מגמה</h2>
+            <select id="n-range" class="g-inp" style="width:auto;margin:0" onchange="renderTrend()"><option value="14">14 ימים</option><option value="30" selected>30 ימים</option><option value="90">90 ימים</option></select></div><div id="n-trend"></div></section>
+        <section class="g-card"><div class="flex justify-between items-center mb-3"><button class="g-btn" onclick="mv(-1)">→</button><div class="text-center"><div id="n-mlabel" class="text-sm font-black text-emerald-400"></div><button class="text-[10px] text-slate-400 underline" onclick="mv(0)">חזרה להיום</button></div><button class="g-btn" onclick="mv(1)">←</button></div>
+            <div class="grid grid-cols-7 gap-1 mb-1 text-center text-[10px] font-bold text-slate-400"><div>ראשון</div><div>שני</div><div>שלישי</div><div>רביעי</div><div>חמישי</div><div>שישי</div><div>שבת</div></div><div id="n-cal" class="grid grid-cols-7 gap-1"></div></section>
+        <section class="g-card"><h2 class="font-bold text-white text-sm mb-2">💾 ייבוא וייצוא</h2>
+            <div class="flex flex-wrap gap-2"><label class="g-btn cursor-pointer">⬆️ ייבוא מגיבוי QB Master Class<input type="file" accept="application/json" class="hidden" onchange="importQb(event)"></label>
+                <label class="text-xs text-slate-400 flex items-center gap-1"><input type="checkbox" id="n-replace"> לדרוס ימים שכבר קיימים</label><button class="g-btn" onclick="exportJson()">⬇️ ייצוא תזונה</button></div>
+            <div id="n-imsg" class="text-xs mt-2"></div>
+            <p class="text-[10px] text-slate-500 mt-2">הייבוא קורא רק ארוחות ויעד מקובץ הגיבוי של QB (גיבוי התזונה או הגיבוי המאוחד). מפתח ה-API אינו נקרא ואינו נשמר. הנתונים מסונכרנים ומגובים כמו שאר המערכת. הערכת AI נשלחת ל-Gemini רק אחרי אישור שלך בכל פעם.</p></section>
+    </main>
+    <script>
+        const G = window.GOV, N = window.GOVNUT, $ = id => document.getElementById(id), h = G.esc, VZ = window.GOV_VIZ;
+        let sel = G.localDate(), vm = G.monthOf(sel);
+        const inp = (id, label, extra) => `<label class="block text-slate-400 text-xs">${label}<input id="${id}" type="number" ${extra || ''} class="g-inp" style="margin:2px 0 0"></label>`;
+        function renderTargets() {
+            const t = N.targets.get(); $('n-tgt-sum').textContent = t.calories ? ' • ' + t.calories + ' קק"ל • ' + t.protein + 'ג חלבון' : ' • עוד לא הוגדר'; if (!t.calories) $('n-tgt').open = true;
+            $('n-tgt-body').innerHTML = `<div class="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs mb-3">${inp('t-w', 'משקל (ק"ג)', 'min="20" max="300" step="0.1" value="' + (t.weight || '') + '"')}${inp('t-h', 'גובה (ס"מ)', 'min="100" max="250" value="' + (t.height || '') + '"')}${inp('t-a', 'גיל', 'min="12" max="100" value="' + (t.age || '') + '"')}
+                <label class="block text-slate-400 text-xs">מין<select id="t-s" class="g-inp" style="margin:2px 0 0"><option value="male" ${t.sex === 'male' ? 'selected' : ''}>זכר</option><option value="female" ${t.sex === 'female' ? 'selected' : ''}>נקבה</option></select></label>
+                <label class="block text-slate-400 text-xs">רמת פעילות<select id="t-ac" class="g-inp" style="margin:2px 0 0">${Object.keys(N.ACT).map(k => `<option value="${k}" ${t.activity === k ? 'selected' : ''}>${N.ACT[k]}</option>`).join('')}</select></label>
+                <label class="block text-slate-400 text-xs">מטרה<select id="t-g" class="g-inp" style="margin:2px 0 0">${Object.keys(N.GOALS).map(k => `<option value="${k}" ${t.goal === k ? 'selected' : ''}>${N.GOALS[k]}</option>`).join('')}</select></label></div>
+                <button class="g-btn" style="background:#059669;color:#fff" onclick="calc()">📐 חשב יעד לפי נוסחה</button><div id="t-bd" class="text-[10px] text-slate-500 my-2 leading-relaxed"></div>
+                <div class="border-t border-slate-700 pt-3 grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">${inp('t-k', 'יעד קלוריות יומי', 'min="500" max="10000" value="' + (t.calories || '') + '"')}${inp('t-p', 'יעד חלבון יומי (ג)', 'min="10" max="600" value="' + (t.protein || '') + '"')}<div class="flex items-end"><button class="g-btn w-full" onclick="saveT()">💾 שמור יעד</button></div></div>`;
+        }
+        const form = () => ({ weight: $('t-w').value, height: $('t-h').value, age: $('t-a').value, sex: $('t-s').value, activity: $('t-ac').value, goal: $('t-g').value });
+        function calc() { const r = N.targets.calc(form()); if (!r.ok) { $('t-bd').textContent = r.error; return; } $('t-k').value = r.calories; $('t-p').value = r.protein;
+            $('t-bd').textContent = `BMR (Mifflin-St Jeor): ${r.bmr} קק"ל • TDEE: ${r.tdee} קק"ל • חלבון: ${r.perKg}ג לכל ק"ג. הערכה לפי נוסחאות מקובלות, לא תחליף לתזונאי.`; N.targets.save(Object.assign(form(), { calories: r.calories, protein: r.protein })); renderAll(); $('t-bd').textContent = `BMR (Mifflin-St Jeor): ${r.bmr} קק"ל • TDEE: ${r.tdee} קק"ל • חלבון: ${r.perKg}ג לכל ק"ג. הערכה לפי נוסחאות מקובלות, לא תחליף לתזונאי.`; }
+        function saveT() { N.targets.save(Object.assign(form(), { calories: $('t-k').value, protein: $('t-p').value })); renderAll(); }
+        function chip(g) { return g ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-black border" style="color:${g.color};border-color:${g.color}55;background:${g.color}1a">${g.letter}</span>` : ''; }
+        function renderDay() {
+            const t = N.targets.get(), s = N.sums(sel), l = N.meals.day(sel), g = N.grade(sel);
+            $('n-kcal').textContent = s.kcal; $('n-pro').textContent = s.protein; $('n-tk').textContent = t.calories ? '/ ' + t.calories : ''; $('n-tp').textContent = t.protein ? '/ ' + t.protein : '';
+            $('n-grade').innerHTML = g ? chip(g) : `<span class="text-[10px] px-2 py-0.5 rounded-full border border-slate-600 text-slate-400">${!t.calories ? 'הגדר יעד' : 'עוד לא תועד'}</span>`;
+            $('n-explain').textContent = !t.calories ? 'עוד לא הוגדר יעד קלוריות וחלבון: הגדר יעד כדי לקבל ציון יומי.' : !s.count ? 'עוד לא נרשמה ארוחה ביום הזה: הציון יחושב אחרי הארוחה הראשונה.' : `הציון מבוסס על הקרבה ליעד: ${s.kcal} מתוך ${t.calories} קק"ל (${g.calPct}%) ו-${s.protein} מתוך ${t.protein}ג חלבון (${g.proPct}%). חריגה למעלה או למטה מורידה את הציון.`;
+            $('n-list').innerHTML = l.length ? l.map((m, i) => `<div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700 rounded-lg px-2.5 py-1.5"><span class="flex-1 text-slate-300">${h(m.time)} • ${m.ai ? '🤖 ' : m.manual ? '✍️ ' : ''}${h(m.desc)}</span><span class="text-amber-400 font-bold">${m.kcal} קק"ל</span><span class="text-emerald-400 font-bold">${m.protein}ג</span><button class="text-rose-400" onclick="del(${i})">✕</button></div>`).join('') : '<p class="text-slate-500 text-center py-2">עוד לא נרשמו ארוחות ביום הזה.</p>';
+            $('n-ai').style.display = window.GOVAI && GOVAI.hasKey() ? '' : 'none';
+        }
+        function msg(t, ok) { $('n-msg').innerHTML = t ? `<span class="${ok ? 'text-emerald-400' : 'text-rose-300'}">${h(t)}</span>` : ''; }
+        $('n-form').onsubmit = e => { e.preventDefault(); const r = N.meals.add(sel, { desc: $('n-desc').value, kcal: $('n-k').value, protein: $('n-p').value, manual: true }); if (!r.ok) return msg(r.error); $('n-desc').value = $('n-k').value = $('n-p').value = ''; msg(''); renderAll(); };
+        async function aiFill() { msg('מעריך…', true); const r = await N.aiEstimate($('n-desc').value); if (!r.ok) return msg(r.cancelled ? '' : r.error); $('n-k').value = r.kcal; $('n-p').value = r.protein; msg('הערכת מודל: ' + r.kcal + ' קק"ל ו-' + r.protein + 'ג חלבון. בדוק ולחץ "הוסף" (נשמר כרישום ידני שלך).', true); }
+        function del(i) { N.meals.remove(sel, i); renderAll(); } function clearDay() { if (N.meals.day(sel).length && confirm('לנקות את כל הארוחות של היום הזה?')) { N.meals.clearDay(sel); renderAll(); } }
+        $('n-date').max = G.localDate(); $('n-date').value = sel; $('n-date').onchange = () => { if (G.DATE_RE.test($('n-date').value) && $('n-date').value <= G.localDate()) { sel = $('n-date').value; vm = G.monthOf(sel); renderAll(); } };
+        function renderStats() {
+            const td = G.localDate(), w = N.range(G.addDays(td, -6), td), mo = N.range(vm + '-01', vm + '-31'), o = N.overall(), box = (title, a, b, c, d) => `<div class="g-card text-center"><div class="text-[10px] font-bold text-slate-400 mb-2">${title}</div>${a}${b}${c}${d}</div>`;
+            $('n-stats').innerHTML = box('7 ימים אחרונים', `<div class="text-xl font-black text-amber-400">${w.kcal == null ? '--' : w.kcal}</div><div class="text-[10px] text-slate-500">ממוצע קלוריות ליום (${w.days} ימים)</div>`, `<div class="text-lg font-black text-emerald-400 mt-1">${w.protein == null ? '--' : w.protein}</div>`, '<div class="text-[10px] text-slate-500">ממוצע חלבון ליום</div>', '')
+                + box('החודש המוצג', `<div class="text-xl font-black text-amber-400">${mo.kcal == null ? '--' : mo.kcal}</div><div class="text-[10px] text-slate-500">ממוצע קלוריות ליום (${mo.days} ימים)</div>`, `<div class="text-lg font-black text-emerald-400 mt-1">${mo.protein == null ? '--' : mo.protein}</div>`, '<div class="text-[10px] text-slate-500">ממוצע חלבון ליום</div>', '')
+                + box('כל הזמן', `<div class="text-xl font-black text-violet-400">${o.days || '--'}</div><div class="text-[10px] text-slate-500">ימים עם רישום</div>`, `<div class="text-base font-black text-sky-400 mt-1">${o.cal == null ? '--' : o.cal + '%'}</div><div class="text-[9px] text-slate-500">עמידה קלורית</div>`, `<div class="text-base font-black text-emerald-400">${o.pro == null ? '--' : o.pro + '%'}</div><div class="text-[9px] text-slate-500">עמידה חלבונית</div>`, '');
+        }
+        function renderTrend() { const n = Number($('n-range').value), tr = N.trend(n), t = N.targets.get(), has = tr.kcal.some(v => v != null);
+            $('n-trend').innerHTML = !has ? '<p class="text-xs text-slate-500 text-center py-6">אין עדיין מספיק נתונים להצגת מגמה.</p>' : `<div class="text-[11px] text-amber-400 mb-1">קלוריות${t.calories ? ' (מקווקו = היעד)' : ''}</div>${VZ.line([{ v: tr.kcal, c: '#fbbf24', l: 'קלוריות' }].concat(t.calories ? [{ v: tr.kcal.map(() => t.calories), c: '#92400e', dash: true }] : []), { w: 640, h: 120, dot: true })}<div class="text-[11px] text-emerald-400 mt-3 mb-1">חלבון${t.protein ? ' (מקווקו = היעד)' : ''}</div>${VZ.line([{ v: tr.protein, c: '#34d399', l: 'חלבון' }].concat(t.protein ? [{ v: tr.protein.map(() => t.protein), c: '#065f46', dash: true }] : []), { w: 640, h: 120, dot: true })}<div class="flex justify-between text-[10px] text-slate-500 mt-1" dir="ltr"><span>${tr.labels[0]}</span><span>${tr.labels[tr.labels.length - 1]}</span></div>`; }
+        function renderCal() { $('n-mlabel').textContent = G.monthLabel(vm); const first = new Date(Number(vm.slice(0, 4)), Number(vm.slice(5)) - 1, 1).getDay(), n = G.daysInMonth(vm), td = G.localDate(); let o = '<div></div>'.repeat(first);
+            for (let d = 1; d <= n; d++) { const ds = vm + '-' + String(d).padStart(2, '0'), s = N.sums(ds), fut = ds > td; o += `<button ${fut ? 'disabled' : ''} onclick="pick('${ds}')" class="text-right p-1 rounded-lg border ${ds === sel ? 'border-emerald-400 bg-emerald-500/10' : 'border-slate-800 bg-slate-900/60'} ${fut ? 'opacity-40' : ''}" style="min-height:58px"><div class="flex justify-between"><span class="text-[11px] font-bold ${ds === td ? 'text-emerald-300' : 'text-slate-300'}">${d}</span>${chip(N.grade(ds))}</div>${s.count ? `<div class="text-[9px] text-amber-400 font-bold">${s.kcal} קק"ל</div><div class="text-[9px] text-emerald-400 font-bold">${s.protein}ג</div>` : ''}</button>`; }
+            $('n-cal').innerHTML = o; }
+        function pick(ds) { sel = ds; $('n-date').value = ds; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        function mv(d) { vm = d === 0 ? G.monthOf(G.localDate()) : G.addMonths(vm, d); renderCal(); renderStats(); }
+        function importQb(e) { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const r = N.importQb(rd.result, { replace: $('n-replace').checked }); $('n-imsg').innerHTML = r.ok ? `<span class="text-emerald-400">נוספו ${r.days} ימים (${r.meals} ארוחות)${r.targets ? ' והיעד' : ''}. דולגו ${r.skippedExisting} ימים קיימים, ${r.bad} רשומות לא תקינות.</span>` : `<span class="text-rose-300">${h(r.error)}</span>`; renderAll(); }; rd.readAsText(f); e.target.value = ''; }
+        function exportJson() { const b = new Blob([N.exportJson()], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'nutrition-' + G.localDate() + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+        function renderAll() { renderTargets(); renderDay(); renderStats(); renderTrend(); renderCal(); }
+        renderAll();
+    </script>
+</body>
+</html>

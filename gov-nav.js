@@ -14,6 +14,7 @@
         { file: 'health.html', icon: '🩺', title: 'בדיקת בריאות', desc: 'מה במערכת נשחק: משימות בלי תיק, הבטחות תקועות, הרגלים רדומים, החלטות לבדיקה. ספירה בלבד.' },
         { file: 'week.html', icon: '🗓️', title: 'סקירה שבועית', desc: 'סקירה מודרכת של 5 דקות: מה הושלם, מה נתקע, מה לוקחים ומה עדיפויות השבוע הבא.' },
         { file: 'log.html', icon: '🌡️', title: 'יומן יומי', desc: 'מצב רוח, אנרגיה ושינה ביומן של 10 שניות, וקשרים רק ממדגם מספיק.' },
+        { file: 'nutrition.html', icon: '🍗', title: 'תזונה', desc: 'יעד קלוריות וחלבון, רישום ארוחות, ציון קרבה ליעד, מגמה ולוח חודשי. ייבוא מ-QB.' },
         { file: 'goals.html', icon: '📈', title: 'יעדים מספריים', desc: 'יעד עם מספר פתיחה, יעד ומדידות, והערכת קצב כשיש מספיק נתונים.' },
         { file: 'budget.html', icon: '💼', title: 'הוצאות לפי תיק', desc: 'מיפוי קטגוריות הוצאה לתיקי הממשל והשוואה לשעות מתועדות.' },
         { file: 'printweek.html', icon: '🖨️', title: 'שבוע להדפסה', desc: 'אירועים, משימות ושגרות של השבוע על דף אחד, עם תיבות סימון.' },
@@ -41,6 +42,8 @@
         { file: 'career.html', icon: '🧭', title: 'סימולטור קריירה', desc: 'מטרה, דרישות, פער מול הכרטיס האישי, מסלול ותאריך משוער.', sections: [['list', 'מטרות'], ['detail', 'סימולציה']] },
         { file: 'lang.html', icon: '🗣️', title: 'לימוד שפות', desc: 'רמת CEFR לכל מיומנות, יעד, יומן לימוד, רצף, קצב שבועי ותחזית סיום.', sections: [['list', 'שפות'], ['detail', 'פירוט']] },
         { file: 'vocab.html', icon: '🇧🇷', title: 'פורטוגזית', desc: 'מילים עם הקראה, מבחנים, תרגול רציף ותרגום משפטים לטיול.' },
+        { file: 'talk.html', icon: '🎭', title: 'שיחה עם דמויות', desc: 'שיחה אמיתית בפורטוגזית בסיטואציות מגוונות, לפחות שתי דקות, עם פידבק.' },
+        { file: 'boost.html', icon: '🚀', title: 'מאיץ שפה', desc: 'כיול ביטחון, מוקשים, דיבור וציון, וכיסוי מילים בטקסט.' },
         { file: 'articles.html', icon: '📰', title: 'קריאה בפורטוגזית', desc: 'מאמרים קצרים עם תרגום מילה בלחיצה ושאלות הבנה.' },
         { file: 'lab.html', icon: '🧪', title: 'מעבדת למידה', desc: 'בניית משפטים, השלמת מילה והכתבה: שלוש טכניקות שליפה פעילה.' },
         { file: 'quiz.html', icon: '📝', title: 'שאלונים', desc: 'שאלון אישיות קצר, ושאלוני רפלקציה שה-AI מייצר ומנתח.', sections: [['list', 'שאלונים'], ['detail', 'פירוט']] },
@@ -62,11 +65,11 @@
 
     // תפריט מקובץ: כפתורים שנפתחים (קבוצה = כפתור). דף חדש מוסיפים ל-PAGES ולקבוצה המתאימה כאן.
     const GROUPS = [
-        { id: 'home', icon: '🏠', title: 'בית', files: ['index.html', 'today.html', 'week.html', 'printweek.html', 'health.html', 'habits.html', 'log.html', 'goals.html', 'search.html', 'live.html'] },
+        { id: 'home', icon: '🏠', title: 'בית', files: ['index.html', 'today.html', 'week.html', 'printweek.html', 'health.html', 'habits.html', 'log.html', 'goals.html', 'nutrition.html', 'search.html', 'live.html'] },
         { id: 'today', icon: '🗓️', title: 'היום והזמן', files: ['schedule.html', 'plan.html', 'tasks.html', 'wish.html'] },
         { id: 'goals', icon: '🎯', title: 'יעדים', files: ['promises.html', 'issues.html', 'operations.html', 'portfolios.html'] },
         { id: 'gov', icon: '🏛️', title: 'ממשל', files: ['cabinet.html', 'treaties.html', 'people.html', 'ministers.html', 'council.html', 'press.html', 'vote.html', 'elections.html', 'parliament.html', 'voice.html', 'opinion.html'] },
-        { id: 'me', icon: '🪪', title: 'אני', files: ['player.html', 'backup.html', 'data.html', 'cases.html', 'stances.html', 'career.html', 'lang.html', 'vocab.html', 'articles.html', 'lab.html', 'quiz.html', 'elements.html', 'central.html'] },
+        { id: 'me', icon: '🪪', title: 'אני', files: ['player.html', 'backup.html', 'data.html', 'cases.html', 'stances.html', 'career.html', 'lang.html', 'vocab.html', 'boost.html', 'talk.html', 'articles.html', 'lab.html', 'quiz.html', 'elements.html', 'central.html'] },
         { id: 'life', icon: '🧭', title: 'חיים', files: ['money.html', 'budget.html', 'trip.html'] },
         { id: 'score', icon: '📊', title: 'ציון והישגים', files: ['review.html', 'trends.html', 'insights.html', 'book.html', 'year.html', 'partner.html', 'wins.html'] }
     ];
@@ -143,11 +146,11 @@ body{overflow-x:clip}
     })();
 
     // אם נטען gov-core.js ישן (מטמון, או קובץ שלא הועלה): מציגים הודעה ברורה במקום דף ריק
-    if (!window.GOV || window.GOV.VERSION !== '0.45.0') { window.addEventListener('DOMContentLoaded', () => { document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:2000;background:#7f1d1d;color:#fff;padding:10px 14px;font:14px Rubik,sans-serif;direction:rtl;text-align:right">⚠️ גרסאות הקבצים לא תואמות (נטען gov-core.js ' + ((window.GOV && window.GOV.VERSION) || 'ישן') + ', נדרש 0.45.0). פתרון: ודא שהעלית את כל הקבצים מה-zip (בעיקר gov-core.js) ל-GitHub, המתן דקה-שתיים, ורענן בלי מטמון (באנדרואיד: הגדרות הדפדפן ← נקה נתוני אתר מטמון בלבד, לא "נתוני אתר" כי זה ימחק את הנתונים!).</div>'); }); }
-    document.write('<script src="gov-vault.js?v=0.45.0"><\/script>');   // כספת המפתחות (נטענת לפני הסנכרון וה-AI)
-    document.write('<script src="gov-sync.js?v=0.45.0"><\/script>');
-    document.write('<script src="gov-ai.js?v=0.45.0"><\/script>');
-    document.write('<script src="gov-review.js?v=0.45.0"><\/script>');    // הערכת ביטול (סוגיות והבטחות)    // שכבת AI משותפת (מפתח Gemini של המשתמש)    // סנכרון לענן: נטען סינכרונית בכל דף, כדי שכל שמירה תופעל אוטומטית
+    if (!window.GOV || window.GOV.VERSION !== '0.46.0') { window.addEventListener('DOMContentLoaded', () => { document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:2000;background:#7f1d1d;color:#fff;padding:10px 14px;font:14px Rubik,sans-serif;direction:rtl;text-align:right">⚠️ גרסאות הקבצים לא תואמות (נטען gov-core.js ' + ((window.GOV && window.GOV.VERSION) || 'ישן') + ', נדרש 0.46.0). פתרון: ודא שהעלית את כל הקבצים מה-zip (בעיקר gov-core.js) ל-GitHub, המתן דקה-שתיים, ורענן בלי מטמון (באנדרואיד: הגדרות הדפדפן ← נקה נתוני אתר מטמון בלבד, לא "נתוני אתר" כי זה ימחק את הנתונים!).</div>'); }); }
+    document.write('<script src="gov-vault.js?v=0.46.0"><\/script>');   // כספת המפתחות (נטענת לפני הסנכרון וה-AI)
+    document.write('<script src="gov-sync.js?v=0.46.0"><\/script>');
+    document.write('<script src="gov-ai.js?v=0.46.0"><\/script>');
+    document.write('<script src="gov-review.js?v=0.46.0"><\/script>');    // הערכת ביטול (סוגיות והבטחות)    // שכבת AI משותפת (מפתח Gemini של המשתמש)    // סנכרון לענן: נטען סינכרונית בכל דף, כדי שכל שמירה תופעל אוטומטית
 
 
     // מכשיר חדש: קישור חיבור (#setup=...) או gov-config.enc.json. מזינים סיסמה: מפענחים, קובעים אותה כסיסמת כניסה, שומרים את הכתובת והמפתח בכספת ומושכים נתונים.
@@ -218,4 +221,4 @@ window.GOV_REC = (function () {
 })();
 
 // טעינת מעבר השפה (v0.38): נטען בכל דף דרך gov-nav.js כדי לא לערוך כל דף
-(function () { try { const s = document.createElement('script'); s.src = 'gov-i18n.js?v=0.45.0'; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
+(function () { try { const s = document.createElement('script'); s.src = 'gov-i18n.js?v=0.46.0'; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();

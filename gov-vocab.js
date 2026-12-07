@@ -13,7 +13,7 @@
     function stat(x) { x = x && typeof x === 'object' ? x : {}; return { b: ci(x.b, 0, 5, 0), ok: ci(x.ok, 0, 1e6, 0), bad: ci(x.bad, 0, 1e6, 0), due: DATE_RE.test(x.due) ? x.due : '', at: DATE_RE.test(x.at) ? x.at : '', adv: DATE_RE.test(x.adv) ? x.adv : '', last: DATE_RE.test(x.last) ? x.last : '' }; }
     function clean(o) {
         o = o && typeof o === 'object' && !Array.isArray(o) ? o : {}; const c = o.cfg && typeof o.cfg === 'object' ? o.cfg : {};
-        const cfg = { variant: 'br', batch: ci(c.batch, 10, 15, 12), rate: [0.6, 0.8, 0.9, 1].includes(Number(c.rate)) ? Number(c.rate) : 0.9, sent: ci(c.sent, 5, 15, 8), auto: c.auto !== false, unlearned: c.unlearned === true, dir: ['he2pt', 'pt2he', 'mix'].includes(c.dir) ? c.dir : 'mix' };
+        const cfg = { variant: 'br', batch: ci(c.batch, 10, 30, 12), rate: [0.6, 0.8, 0.9, 1].includes(Number(c.rate)) ? Number(c.rate) : 0.9, sent: ci(c.sent, 5, 30, 8), auto: c.auto !== false, unlearned: c.unlearned === true, dir: ['he2pt', 'pt2he', 'mix'].includes(c.dir) ? c.dir : 'mix' };
         const map = m => { const r = {}; if (m && typeof m === 'object' && !Array.isArray(m)) Object.keys(m).slice(0, 5000).forEach(k => { if (ID_RE.test(k)) r[k] = stat(m[k]); }); return r; };
         const custom = (Array.isArray(o.custom) ? o.custom : []).filter(x => x && typeof x === 'object' && ID_RE.test(String(x.id)) && String(x.he || '').trim() && String(x.pt || '').trim()).slice(0, 500).map(x => ({ id: String(x.id), he: String(x.he).trim().slice(0, 80), pt: String(x.pt).trim().slice(0, 80) }));
         const sessions = (Array.isArray(o.sessions) ? o.sessions : []).filter(x => x && DATE_RE.test(x.date)).slice(-120).map(x => ({ date: x.date, kind: ['learn', 'practice', 'sent'].includes(x.kind) ? x.kind : 'practice', n: ci(x.n, 0, 100000, 0), ok: ci(x.ok, 0, 100000, 0), secs: ci(x.secs, 0, 86400, 0) }));
@@ -50,6 +50,7 @@
     };
     api.answerWord = (id, ok) => { if (!byId(id)) return null; const s = state(); const st = s.w[id] || (s.w[id] = stat()); advance(st, !!ok); if (s.sess) { s.sess.n++; if (ok) s.sess.ok++; } save(); return st; };
     api.markKnown = id => { if (!byId(id)) return null; const s = state(), t = today(), st = s.w[id] || (s.w[id] = stat()); st.at = st.at || t; st.b = Math.max(st.b, 3); st.adv = t; st.last = t; st.due = G.addDays(t, BOX_DAYS[st.b]); save(); return st; };
+    api.setBox = (id, b) => { if (!byId(id)) return null; const s = state(), t = today(), st = s.w[id] || (s.w[id] = stat()); st.at = st.at || t; st.b = ci(b, 0, 5, 0); st.due = G.addDays(t, BOX_DAYS[st.b]); st.adv = ''; save(); return st; };
     api.answerSent = (id, ok) => { if (!sById(id)) return null; const s = state(), st = s.s[id] || (s.s[id] = stat()); advance(st, !!ok); if (s.sess) { s.sess.n++; if (ok) s.sess.ok++; } save(); return st; };
     api.summary = () => {
         const s = state(), t = today(), ws = words(), by = {}; let learned = 0, mastered = 0, due = 0;

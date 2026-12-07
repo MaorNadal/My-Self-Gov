@@ -65,7 +65,51 @@
  , [/^⚖️ ההכרעה מתמטית: הפער \((\d+)\) גדול ממספר הקולות שנותרו \((\d+)\)$/, '⚖️ Mathematically decided: the gap ($1) exceeds the votes remaining ($2)']
  , [/^מסודר לפי גודל\. הגדר מיקום למפלגות במפה הפוליטית כדי לסדר אותן לפי הציר\. הקו המקווקו מציין את גבול הרוב \((\d+)\)\.$/, 'Ordered by size. Set party positions on the political map to order them along your axis. The dashed line marks the majority threshold ($1).']
  , [/^מסודר משמאל לימין לפי הציר שהגדרת: (.+) ← → (.+)\. הקו המקווקו מציין את גבול הרוב \((\d+)\)\.$/, 'Ordered left to right along your axis: $1 ← → $2. The dashed line marks the majority threshold ($3).']
- , [/^שחזור מדורג של קולות שכבר נרשמו \(לא ניבוי ולא נתוני ציבור\)\. הקולות נחשפים בהדרגה\. חלוקת המושבים לפי החסימה והשיטה שבחרת \(([\d.]+)%, (.*)\)\.$/, (m, t, me) => 'A staged replay of votes already recorded (not a forecast, not public data). Votes are revealed gradually. Seats are allocated by the threshold and method you chose (' + t + '%, ' + (tr0(me) || me) + ').']];
+ , [/^שחזור מדורג של קולות שכבר נרשמו \(לא ניבוי ולא נתוני ציבור\)\. הקולות נחשפים בהדרגה\. חלוקת המושבים לפי החסימה והשיטה שבחרת \(([\d.]+)%, (.*)\)\.$/, (m, t, me) => 'A staged replay of votes already recorded (not a forecast, not public data). Votes are revealed gradually. Seats are allocated by the threshold and method you chose (' + t + '%, ' + (tr0(me) || me) + ').']
+ , [/^ • (\d+) קק"ל • (\d+)ג חלבון$/, ' • $1 kcal • $2 g protein'], [/^\/ (\d+)$/, '/ $1'], [/^(\d+) קק"ל$/, '$1 kcal'], [/^(\d+)ג$/, '$1 g']
+ , [/^הציון מבוסס על הקרבה ליעד: (\d+) מתוך (\d+) קק"ל \((\d+)%\) ו-(\d+) מתוך (\d+)ג חלבון \((\d+)%\)\. חריגה למעלה או למטה מורידה את הציון\.$/, 'The score is based on closeness to the target: $1 of $2 kcal ($3%) and $4 of $5 g protein ($6%). Going over or under lowers the score.']
+ , [/^ממוצע קלוריות ליום \((\d+) ימים\)$/, 'Average calories per day ($1 days)']
+ , [/^BMR \(Mifflin-St Jeor\): (\d+) קק"ל • TDEE: (\d+) קק"ל • חלבון: ([\d.]+)ג לכל ק"ג\. הערכה לפי נוסחאות מקובלות, לא תחליף לתזונאי\.$/, 'BMR (Mifflin-St Jeor): $1 kcal • TDEE: $2 kcal • protein: $3 g per kg. An estimate from common formulas, not a substitute for a dietitian.']
+ , [/^הערכת מודל: (\d+) קק"ל ו-(\d+)ג חלבון\. בדוק ולחץ "הוסף" \(נשמר כרישום ידני שלך\)\.$/, "A model's estimate: $1 kcal and $2 g protein. Check it and press \"Add\" (saved as your own manual entry)."]
+ , [/^נוספו (\d+) ימים \((\d+) ארוחות\)( והיעד)?\. דולגו (\d+) ימים קיימים, (\d+) רשומות לא תקינות\.$/, (m, a, b, c, e, f) => 'Added ' + a + ' days (' + b + ' meals)' + (c ? ' and the target' : '') + '. Skipped ' + e + ' existing days, ' + f + ' invalid records.']
+ , [/^• (\d+) קק"ל • (\d+)ג חלבון$/, '• $1 kcal • $2 g protein'], [/^קלוריות \(מקווקו = היעד\)$/, 'Calories (dashed = target)'], [/^חלבון \(מקווקו = היעד\)$/, 'Protein (dashed = target)']
+ , [/^(\d+) קק"ל • (\d+)ג חלבון$/, '$1 kcal • $2 g protein']
+ , [/^הושלמו (\d+) מתוך (\d+)\. סדר קבוע: שליפה, חדש, דיבור, קלט\.$/, (m, a, b) => 'Completed ' + a + ' of ' + b + '. Fixed order: retrieval, new, speaking, input.']
+ , [/^חזרה על (\d+) מילים שהגיע זמנן \((\d+) ממתינות\)$/, (m, a, b) => 'Review ' + a + ' words that are due (' + b + ' waiting)']
+ , [/^(\d+) שאלות כיול ביטחון \((\d+)\/(\d+) היום\)$/, (m, a, b, c) => a + ' confidence calibration questions (' + b + '/' + c + ' today)']
+ , [/^תרגול מוקשים \((\d+) מילים שטעית בהן בביטחון\)$/, (m, a) => 'Landmine practice (' + a + ' words you got wrong with confidence)']
+ , [/^לומר בקול (\d+) משפטים \((\d+)\/(\d+) היום\)$/, (m, a, b, c) => 'Say ' + a + ' sentences out loud (' + b + '/' + c + ' today)']
+ , [/^לקרוא "(.+)" \(כיסוי ([\d.]+)%, (.+)\)$/, (m, a, b, c) => 'Read "' + a + '" (coverage ' + b + '%, ' + TT(c) + ')']
+ , [/^נלמדו (\d+) מילים\. הפריטים נסגרים לפי מה שבוצע היום בדף הזה \(חזרה ומילים חדשות נסגרות בדף הפורטוגזית\)\.$/, (m, a) => a + ' words learned. Items are checked off by what was done today on this page (review and new words are checked off on the Portuguese page).']
+ , [/^נלמדו (\d+) מילים\.$/, (m, a) => a + ' words learned.']
+ , [/^דיוק כש"בטוח" \((\d+)\)$/, (m, a) => 'Accuracy when "sure" (' + a + ')']
+ , [/^דיוק כש"מנחש" \((\d+)\)$/, (m, a) => 'Accuracy when "guessing" (' + a + ')']
+ , [/^💣 (\d+) מוקשים פעילים\. כל מוקש דורש 2 הקלדות נכונות\.$/, (m, a) => '💣 ' + a + ' active landmines. Each landmine needs 2 correct typings.']
+ , [/^(\d+) הקלטות\. ממוצע אחרונות: (\d+)(?:, 10 הראשונות: (\d+))?\.$/, (m, a, b, c) => a + ' recordings. Average of the latest: ' + b + (c ? ', first 10: ' + c : '') + '.']
+ , [/^(\d+) מילים שעוד לא למדת$/, (m, a) => a + ' words you have not learned yet']
+ , [/^(A2|B1|B2)(?: · סיפור)?$/, (m, a) => a]
+ , [/^שיחה נספרת אחרי לפחות (\d+) דקות ו-(\d+) הודעות שלך\. (\d+) מתוך (\d+) תרחישים נוסו\.$/, (m, a, b, c, e) => 'A conversation counts after at least ' + a + ' minutes and ' + b + ' messages from you. ' + c + ' of ' + e + ' scenarios tried.']
+ , [/^השיחה תיספר אחרי (\d+) דקות ו-(\d+) הודעות שלך \(עכשיו: ([\d:]+), (\d+) הודעות\)\.$/, (m, a, b, c, e) => 'The conversation will count after ' + a + ' minutes and ' + b + ' messages from you (now: ' + c + ', ' + e + ' messages).']
+ , [/^([\d:]+) דקות · (\d+) הודעות · (נספרה|לא נספרה \(קצרה מדי\))$/, (m, a, b, c) => a + ' min · ' + b + ' messages · ' + (c === 'נספרה' ? 'counted' : 'not counted (too short)')]
+ , [/^מילים לתרגול \((\d+)\/(\d+) שימוש\)$/, (m, a, b) => 'Practice words (' + a + '/' + b + ' used)']
+ , [/^(.+) השיחה נשמרה ללא ציון\.$/, (m, a) => TT(a) + ' The conversation was saved without a score.']
+ , [/^שיחה: (.+)$/, (m, a) => 'Conversation: ' + a]
+ , [/^🎯 (המטרה הושגה|המטרה לא הושגה במלואה): (.*)$/, (m, a, b) => '🎯 ' + (a === 'המטרה הושגה' ? 'Goal achieved' : 'Goal not fully achieved') + ': ' + b]
+ , [/^שגיאת שרת (\d+)\.$/, (m, a) => 'Server error ' + a + '.']
+ , [/^🔀 (\d+) זוגות שמתבלבל ביניהם\. שני מועמדים בלבד, כדי ללמוד להבדיל\. כל תשובה נכונה מקטינה את הזוג, טעות מחזקת אותו\.$/, (m, a) => '🔀 ' + a + ' pairs you mix up. Only two candidates, to learn to tell them apart. Each correct answer reduces the pair, a mistake strengthens it.']
+ , [/^זוגות מבלבלים \((\d+) זוגות שמתבלבל ביניהם\)$/, (m, a) => 'Confusing pairs (' + a + ' pairs you mix up)']
+ , [/^5 משפטי השלמה בהקשר \((\d+)\/5 היום\)$/, (m, a) => '5 fill-in-context sentences (' + a + '/5 today)']
+ , [/^🧩 משפט אמיתי מתוך הסיפור$/, (m) => '🧩 A real sentence from the story']
+ , [/^\. איזו מילה חסרה\?$/, (m) => '. Which word is missing?']
+ , [/^ההבדל:$/, (m) => 'The difference:']
+ , [/^ו-$/, (m) => ' and ']
+ , [/^(\d+) מילים · (\d+) דק\' קריאה$/, (m, a, b) => a + ' words · ' + b + ' min read']
+ , [/^כיסוי (\d+)%$/, (m, a) => 'Coverage ' + a + '%']
+ , [/^✅ סיימתי לקרוא, לשאלות הבנה \((\d+)\)$/, (m, a) => '✅ I finished reading, to the comprehension questions (' + a + ')']
+ , [/^שאלה (\d+) מתוך (\d+) · (.*)$/, (m, a, b, c) => 'Question ' + a + ' of ' + b + ' · ' + TT(c)]
+ , [/^(\d+) מתוך (\d+)$/, (m, a, b) => a + ' of ' + b]
+ , [/^⏱️ רשום (\d+) דק' ביומן הלימוד$/, (m, a) => '⏱️ Log ' + a + ' min in the study journal']
+ , [/^(✅ נכון|❌ לא מדויק)\.\s*(?:בטקסט: )?(.*)$/, (m, a, b) => (a === '✅ נכון' ? '✅ Correct.' : '❌ Not accurate.') + (b ? ' In the text: ' + b : '')]];
     const norm = t => String(t).replace(/\s+/g, ' ').trim();
     // תרגום מחרוזת: התאמה מלאה, או אחרי הסרת קידומת/סיומת שאינן עברית (אימוג'י, נקודותיים, סימני פיסוק)
     // שם חודש עברי לפני שנה בתוצאה (למשל 'Promises נובמבר 2026') הופך לאנגלית
@@ -91,7 +135,7 @@
         doEl(root); let n; while ((n = tw.nextNode())) { if (n.nodeType === 3) doNode(n); else doEl(n); }
     }
     function untranslated(root) { const out = new Set(); const tw = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) { if (n.parentElement && !inSkip(n.parentElement) && HEB.test(n.nodeValue)) out.add(norm(n.nodeValue)); } return [...out]; }
-    function loadDict(cb) { if (window.GOVI18N_EN) { D = window.GOVI18N_EN; return cb(); } const s = document.createElement('script'); s.src = 'gov-i18n-en.js?v=0.45.0'; s.onload = () => { D = window.GOVI18N_EN || {}; cb(); }; s.onerror = () => { D = {}; cb(); }; document.head.appendChild(s); }
+    function loadDict(cb) { if (window.GOVI18N_EN) { D = window.GOVI18N_EN; return cb(); } const s = document.createElement('script'); s.src = 'gov-i18n-en.js?v=0.46.0'; s.onload = () => { D = window.GOVI18N_EN || {}; cb(); }; s.onerror = () => { D = {}; cb(); }; document.head.appendChild(s); }
     function apply() {
         document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; walk(document.body); if (HEB.test(document.title)) { const r = tr(document.title.replace(/\s*-\s*ממשל אישי$/, '')); if (r) document.title = r + ' - Personal Governance'; }
         let q = new Set(), t = 0; const flush = () => { t = 0; const l = [...q]; q = new Set(); l.forEach(walk); }; const mo = new MutationObserver(ms => { ms.forEach(m => { if (m.type === 'characterData') q.add(m.target); else { m.addedNodes.forEach(x => q.add(x)); if (m.type === 'attributes') q.add(m.target); } }); if (!t) t = requestAnimationFrame(flush); }); mo.observe(document.body, { childList: true, subtree: true, characterData: true });

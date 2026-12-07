@@ -13,6 +13,15 @@
         .ar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
         .ar-card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 12px; text-align: right; cursor: pointer; transition: .15s; font-family: inherit; color: #e2e8f0; }
         .ar-card:hover { border-color: #fbbf24; transform: translateY(-2px); }
+        .ar-cover { height: 70px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 30px; letter-spacing: 8px; margin: -2px -2px 9px; position: relative; overflow: hidden; border: 1px solid #ffffff22; }
+        .ar-cover::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 80% 0%, #ffffff33, transparent 55%); }
+        .ar-hero { border-radius: 18px; padding: 18px 16px; color: #fff; position: relative; overflow: hidden; border: 1px solid #ffffff2a; margin-top: 12px; }
+        .ar-hero .big { position: absolute; left: 10px; bottom: -6px; font-size: 76px; opacity: .28; letter-spacing: 6px; white-space: nowrap; direction: ltr; }
+        .ar-hero h2 { position: relative; } .ar-hero .meta { position: relative; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .ar-hero .meta span { background: #00000055; border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 700; }
+        .ar-par { display: flex; gap: 10px; align-items: flex-start; } .ar-ill { flex: none; width: 40px; height: 40px; border-radius: 12px; background: #1b2a45; border: 1px solid #334155; display: flex; align-items: center; justify-content: center; font-size: 22px; margin-top: 6px; }
+        .ar-prog { position: fixed; top: 0; left: 0; height: 4px; width: 0; background: linear-gradient(90deg, #fbbf24, #34d399); z-index: 60; transition: width .1s; }
+        .ar-cov { font-size: 10px; font-weight: 800; border-radius: 999px; padding: 1px 8px; background: #064e3b; color: #a7f3d0; border: 1px solid #34d399; }
         .ar-pill { display: inline-block; font-size: 10px; padding: 1px 8px; border-radius: 999px; border: 1px solid #475569; color: #cbd5e1; }
         .ar-btn { background: #1e293b; border: 1px solid #475569; color: #e2e8f0; border-radius: 10px; padding: 7px 13px; font-size: 13px; cursor: pointer; font-family: inherit; } .ar-btn:hover { border-color: #fbbf24; } .ar-btn.pri { background: #fbbf24; color: #0f172a; border-color: #fbbf24; font-weight: 800; } .ar-btn.on { background: #334155; border-color: #fbbf24; }
         .ar-box { background: #111c2f; border: 1px solid #334155; border-radius: 16px; padding: 14px 16px; margin-top: 12px; }
@@ -27,13 +36,15 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen">
-    <script src="gov-core.js?v=0.45.0"></script>
-    <script src="gov-nav.js?v=0.45.0"></script>
-    <script src="gov-vocab-data.js?v=0.45.0"></script>
-    <script src="gov-vocab-more.js?v=0.45.0"></script>
-    <script src="gov-vocab-more2.js?v=0.45.0"></script>
-    <script src="gov-vocab.js?v=0.45.0"></script>
-    <script src="gov-articles.js?v=0.45.0"></script>
+    <script src="gov-core.js?v=0.46.0"></script>
+    <script src="gov-nav.js?v=0.46.0"></script>
+    <script src="gov-vocab-data.js?v=0.46.0"></script>
+    <script src="gov-vocab-more.js?v=0.46.0"></script>
+    <script src="gov-vocab-more2.js?v=0.46.0"></script>
+    <script src="gov-vocab.js?v=0.46.0"></script>
+    <script src="gov-articles.js?v=0.46.0"></script>
+    <script src="gov-articles2.js?v=0.46.0"></script>
+    <script src="gov-boost.js?v=0.46.0"></script>
     <div class="ar-wrap">
         <header class="text-center mb-2">
             <h1 class="text-3xl font-black text-white">📰 קריאה בפורטוגזית</h1>
@@ -43,7 +54,7 @@
     </div>
     <script>
         const G = GOV, V = GOV_VOCAB, A = GOV_ARTICLES, esc = G.esc, $ = id => document.getElementById(id);
-        const KEY = 'articles', LV = { all: 'הכול', A2: 'קל (A2)', B1: 'בינוני (B1)' };
+        const KEY = 'articles', LV = { all: 'הכול', A2: 'קל (A2)', B1: 'בינוני (B1)', B2: 'מתקדם (B2)' };
         let view = 'list', cur = null, lvl = 'all', showHe = false, sel = null, seen = {}, qi = 0, ans = [], t0 = 0, msg = '', topicQ = '';
         const store = () => { const o = G.rd(KEY, {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; };
         function rec(id, score, total) { const s = store(), o = s[id] && typeof s[id] === 'object' ? s[id] : {}; o.tries = (Number(o.tries) || 0) + 1; o.best = Math.max(Number(o.best) || 0, score); o.last = score; o.total = total; o.at = G.localDate(); s[id] = o; G.wr(KEY, s); }
@@ -51,20 +62,27 @@
         let glob = null; function globalGloss(tok) { if (!glob) { glob = {}; (window.GOV_PT ? GOV_PT.WORDS : []).forEach(w => { String(w.pt).split(/\s*[\/,]\s*/).forEach(p => { const k = p.toLowerCase().replace(/[.,;:!?()"«»—–…]/g, '').trim(); if (k && !k.includes(' ') && !glob[k]) glob[k] = w.he; }); }); } return glob[tok] || ''; }
         const norm = t => t.replace(/[.,;:!?()"«»—–…]/g, '').toLowerCase();
         const gloss = (a, tok) => a.gl[tok] || globalGloss(tok) || '';
+        let FS = 19; try { const v = Number(localStorage.getItem('gov_arfs')); if (v >= 15 && v <= 28) FS = v; } catch (e) { }
+        function fz(d) { FS = Math.max(15, Math.min(28, FS + d * 2)); try { localStorage.setItem('gov_arfs', String(FS)); } catch (e) { } render(); }
+        const words = a => a.p.reduce((n, p) => n + p.pt.split(/\s+/).filter(Boolean).length, 0);
+        let KS = null; function covOf(a) { try { if (!window.GOV_BOOST || V.learned().length < 5) return null; if (!KS) KS = GOV_BOOST.knownSet(); return Math.round(GOV_BOOST.coverage(a, KS).pct); } catch (e) { return null; } }
+        const prog = document.createElement('div'); prog.className = 'ar-prog'; document.body.appendChild(prog);
+        window.addEventListener('scroll', () => { const h = document.documentElement; const m = h.scrollHeight - h.clientHeight; prog.style.width = view === 'read' && m > 0 ? Math.min(100, Math.round(h.scrollTop / m * 100)) + '%' : '0'; }, { passive: true });
         function list() {
             const st = store(), l = A.filter(a => (lvl === 'all' || a.level === lvl) && (!topicQ || (a.topic + ' ' + a.title.he + ' ' + a.title.pt).toLowerCase().includes(topicQ.toLowerCase()))), done = A.filter(a => st[a.id] && st[a.id].tries).length;
             return `<div class="ar-box" style="margin-top:6px"><div class="flex items-center gap-3 flex-wrap"><div class="flex-1 min-w-[160px]"><div class="text-xs text-slate-300 mb-1">קראת ${done} מתוך ${A.length} מאמרים</div><div class="ar-bar"><i style="width:${Math.round(done / A.length * 100)}%"></i></div></div>
                 <div class="flex gap-1 flex-wrap">${Object.keys(LV).map(k => `<button class="ar-btn ${lvl === k ? 'on' : ''}" onclick="lvl='${k}';render()">${LV[k]}</button>`).join('')}</div>
                 <input class="ar-btn" style="width:150px;text-align:right" placeholder="חפש נושא…" value="${esc(topicQ)}" oninput="topicQ=this.value;clearTimeout(window._t);window._t=setTimeout(render,250)"></div>
                 <button class="ar-btn pri mt-3" onclick="randomA()">🎲 מאמר אקראי שעוד לא קראתי</button></div>
-              <div class="ar-grid mt-3">${l.map(a => { const r = st[a.id]; return `<button class="ar-card" onclick="open_('${a.id}')"><div class="flex justify-between items-center mb-1"><span class="text-sm">${esc(a.topic)}</span><span class="ar-pill">${a.level}</span></div><div class="font-bold text-white" dir="ltr" style="text-align:left">${esc(a.title.pt)}</div><div class="text-xs text-slate-400 mt-0.5">${esc(a.title.he)}</div><div class="text-[11px] mt-2 ${r && r.tries ? 'text-emerald-300' : 'text-slate-500'}">${r && r.tries ? '✅ ציון הכי טוב ' + r.best + '/' + r.total : 'עוד לא נקרא'}</div></button>`; }).join('') || '<div class="text-slate-400 text-sm">לא נמצאו מאמרים.</div>'}</div>`;
+              <div class="ar-grid mt-3">${l.map(a => { const r = st[a.id]; return `<button class="ar-card" onclick="open_('${a.id}')"><div class="ar-cover" style="background:linear-gradient(135deg,${a.cover.g[0]},${a.cover.g[1]})">${a.cover.s}</div><div class="flex justify-between items-center mb-1"><span class="text-sm">${esc(a.topic)}</span><span class="ar-pill">${a.level}</span></div><div class="font-bold text-white" dir="ltr" style="text-align:left">${esc(a.title.pt)}</div><div class="text-xs text-slate-400 mt-0.5">${esc(a.title.he)}</div><div class="flex items-center gap-2 flex-wrap mt-2"><span class="text-[11px] ${r && r.tries ? 'text-emerald-300' : 'text-slate-500'}">${r && r.tries ? '✅ ציון הכי טוב ' + r.best + '/' + r.total : 'עוד לא נקרא'}</span>${covOf(a) != null ? `<span class="ar-cov">כיסוי ${covOf(a)}%</span>` : ''}</div></button>`; }).join('') || '<div class="text-slate-400 text-sm">לא נמצאו מאמרים.</div>'}</div>`;
         }
         function reader() {
-            const a = cur, ps = a.p.map((p, i) => `<div class="mb-4"><div class="ar-pt">${p.pt.split(/(\s+)/).map(t => { if (/^\s+$/.test(t) || !t) return t; const k = norm(t); return k ? `<span class="ar-w ${seen[k] ? 'seen' : ''} ${sel && sel.k === k ? 'sel' : ''}" onclick="pickW('${esc(k).replace(/'/g, '&#39;')}')">${esc(t)}</span>` : esc(t); }).join('')}</div>
-                <div class="flex gap-2 mt-1"><button class="ar-btn" onclick="say(${i})">🔊</button><button class="ar-btn" onclick="say(${i},1)">🐢</button></div>${showHe ? `<div class="ar-he">${esc(p.he)}</div>` : ''}</div>`).join('');
+            const a = cur, ps = a.p.map((p, i) => `<div class="mb-4 ar-par">${a.ill ? `<div class="ar-ill">${a.ill[i] || '📖'}</div>` : ''}<div class="flex-1 min-w-0"><div class="ar-pt" style="font-size:${FS}px">${p.pt.split(/(\s+)/).map(t => { if (/^\s+$/.test(t) || !t) return t; const k = norm(t); return k ? `<span class="ar-w ${seen[k] ? 'seen' : ''} ${sel && sel.k === k ? 'sel' : ''}" onclick="pickW('${esc(k).replace(/'/g, '&#39;')}')">${esc(t)}</span>` : esc(t); }).join('')}</div>
+                <div class="flex gap-2 mt-1"><button class="ar-btn" onclick="say(${i})">🔊</button><button class="ar-btn" onclick="say(${i},1)">🐢</button></div>${showHe ? `<div class="ar-he">${esc(p.he)}</div>` : ''}</div></div>`).join('');
             const tip = sel ? `<div class="ar-tip"><div class="flex items-center gap-3"><div class="flex-1"><div dir="ltr" style="text-align:left" class="text-lg font-black text-amber-300">${esc(sel.k)}</div><div class="text-base text-white">${sel.g ? esc(sel.g) : '<span class="text-slate-400">אין תרגום למילה הזו במילון</span>'}</div></div><button class="ar-btn" onclick="sayW()">🔊</button><button class="ar-btn" onclick="addW()" title="הוסף למילים שלי">➕</button><button class="ar-btn" onclick="sel=null;render()">✕</button></div>${msg ? '<div class="text-xs text-emerald-300 mt-1">' + esc(msg) + '</div>' : ''}</div>` : '';
             return `<div class="flex items-center gap-2 flex-wrap"><button class="ar-btn" onclick="back()">→ כל המאמרים</button><span class="ar-pill">${esc(a.topic)}</span><span class="ar-pill">${a.level}</span><span class="flex-1"></span><button class="ar-btn ${showHe ? 'on' : ''}" onclick="showHe=!showHe;render()">${showHe ? 'הסתר תרגום מלא' : 'הצג תרגום מלא'}</button></div>
-              <div class="ar-box"><h2 dir="ltr" style="text-align:left" class="text-2xl font-black text-white">${esc(a.title.pt)}</h2><div class="text-slate-400 text-sm mb-3">${esc(a.title.he)}</div>${ps}
+              <div class="ar-hero" style="background:linear-gradient(135deg,${a.cover.g[0]},${a.cover.g[1]})"><span class="big">${a.cover.s}</span><h2 dir="ltr" style="text-align:left" class="text-2xl font-black">${esc(a.title.pt)}</h2><div class="text-sm opacity-90" style="position:relative">${esc(a.title.he)}</div><div class="meta"><span>${a.level}</span><span>${words(a)} מילים · ${Math.max(1, Math.round(words(a) / 110))} דק' קריאה</span>${covOf(a) != null ? `<span>כיסוי ${covOf(a)}%</span>` : ''}<button class="ar-btn" style="padding:1px 9px" onclick="fz(-1)">A−</button><button class="ar-btn" style="padding:1px 9px" onclick="fz(1)">A+</button></div></div>
+              <div class="ar-box">${ps}
               <div class="text-[11px] text-slate-500 mt-2">מילים עם קו כחול כבר נלחצו. תוכן ותרגום נכתבו על ידי Claude ולא נבדקו על ידי דובר שפת אם; פרטי עובדות (מחירים, מספרים) עשויים להשתנות.</div></div>${tip}
               <div class="text-center mt-4"><button class="ar-btn pri" onclick="startQ()">✅ סיימתי לקרוא, לשאלות הבנה (${a.q.length})</button></div>`;
         }

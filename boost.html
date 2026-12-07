@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מאיץ שפה - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .bt-tabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+        .bt-tab { background: #1e293b; border: 1px solid #475569; color: #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; }
+        .bt-tab.on { background: #fbbf24; color: #0f172a; border-color: #fbbf24; }
+        .bt-opt { display: block; width: 100%; text-align: right; background: #1e293b; border: 1px solid #475569; color: #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 6px; font-size: 14px; }
+        .bt-opt.ok { background: #064e3b; border-color: #34d399; } .bt-opt.no { background: #4c0519; border-color: #fb7185; }
+        .bt-pt { direction: ltr; text-align: left; unicode-bidi: plaintext; }
+        .bt-big { font-size: 26px; font-weight: 800; color: #fbbf24; }
+        .bt-bar { height: 8px; border-radius: 999px; background: #334155; overflow: hidden; } .bt-bar i { display: block; height: 100%; background: #34d399; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.46.0"></script>
+    <script src="gov-nav.js?v=0.46.0"></script>
+    <script src="gov-vocab-data.js?v=0.46.0"></script>
+    <script src="gov-vocab-more.js?v=0.46.0"></script>
+    <script src="gov-vocab-more2.js?v=0.46.0"></script>
+    <script src="gov-vocab.js?v=0.46.0"></script>
+    <script src="gov-articles.js?v=0.46.0"></script>
+    <script src="gov-articles2.js?v=0.46.0"></script>
+    <script src="gov-boost.js?v=0.46.0"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🚀 מאיץ שפה</h1>
+        <p class="text-slate-400 text-sm mt-1">ארבע שיטות מבוססות מחקר מעל אוצר המילים והטקסטים של הפורטוגזית: כיול ביטחון, מוקשים, דיבור וציון, וכיסוי מילים בטקסט.</p></header>
+    <main class="max-w-3xl mx-auto px-4">
+        <div id="tabs" class="bt-tabs"></div>
+        <div id="app"></div>
+        <p class="text-[11px] text-slate-500 mt-6">שים לב: זו מערכת עזר ללימוד, לא תחליף למורה או לשיחה עם דובר שפת אם. אין ביטחון שהשילוב הזה מהיר יותר משיטה אחרת לכל לומד, והוא לא נבדק על לומדים אמיתיים. מבוסס על ממצאים כלליים (שליפה, מרווחים, אפקט hypercorrection, כיסוי מילים בקריאה).</p>
+    </main>
+    <script>
+        const G = window.GOV, V = window.GOV_VOCAB, B = window.GOV_BOOST, h = G.esc, $ = id => document.getElementById(id);
+        const TABS = [['plan', '📅 תוכנית יומית'], ['cal', '🎯 כיול ביטחון'], ['mines', '💣 מוקשים'], ['conf', '🔀 זוגות מבלבלים'], ['ctx', '🧩 השלמה בהקשר'], ['speak', '🎤 דיבור'], ['text', '📚 כיסוי בטקסט']];
+        let view = (location.hash || '#plan').slice(1), Q = null, MQ = null, CQ = null, XQ = null, SP = null, rec = null, note = '';
+        if (!TABS.some(t => t[0] === view)) view = 'plan';
+        const ltr = s => `<span class="bt-pt" dir="ltr">${h(s)}</span>`;
+        function go(v) { view = v; Q = null; MQ = null; CQ = null; XQ = null; SP = null; note = ''; try { history.replaceState(null, '', '#' + v); } catch (e) { } render(); }
+        function render() { $('tabs').innerHTML = TABS.map(t => `<button class="bt-tab ${view === t[0] ? 'on' : ''}" onclick="go('${t[0]}')">${t[1]}</button>`).join(''); $('app').innerHTML = ({ plan, cal, mines, conf, ctx, speak, text })[view](); }
+
+        function plan() {
+            const P = B.plan(), done = P.items.filter(x => x.done).length;
+            return `<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4"><h2 class="font-bold text-white mb-1">תוכנית של כ-10 דקות להיום</h2><div class="text-xs text-slate-400 mb-3">הושלמו ${done} מתוך ${P.items.length}. סדר קבוע: שליפה, חדש, דיבור, קלט.</div>
+            <div class="space-y-2">${P.items.map(x => `<a href="${x.href}" class="flex items-center gap-3 bg-slate-900/60 border border-slate-700 rounded-lg p-3 text-sm"><span class="text-xl">${x.done ? '✅' : x.icon}</span><span class="${x.done ? 'text-slate-500 line-through' : 'text-slate-200'}">${h(x.text)}</span></a>`).join('')}</div>
+            <div class="text-[11px] text-slate-500 mt-3">נלמדו ${P.learned} מילים. הפריטים נסגרים לפי מה שבוצע היום בדף הזה (חזרה ומילים חדשות נסגרות בדף הפורטוגזית).</div></div>`;
+        }
+
+        // ---------- כיול ----------
+        function newQ() { const id = B.pickCal(); const q = V.mc(id, 'pt2he'); Q = q ? { q, sure: null, pick: null, res: null } : null; }
+        function cal() {
+            if (!Q) newQ(); const S = B.calStats();
+            const head = `<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4 mb-3"><h2 class="font-bold text-white mb-1">איך זה עובד</h2><p class="text-xs text-slate-300 leading-relaxed">לפני שרואים את התשובות, מצהירים אם אתה "בטוח" או "מנחש". טעות בביטחון גבוה היא הלמידה החזקה ביותר, ולכן המילה הופכת ל"מוקש" וחוזרת עד שתזכור. ניחוש נכון לא מקדם את המילה, כי יכול להיות שזה מזל.</p></div>`;
+            const stat = `<div class="grid grid-cols-3 gap-2 text-center text-xs my-3"><div class="bg-slate-900/60 rounded-lg p-2"><div class="text-lg font-black text-emerald-400">${S.sureAcc == null ? '-' : S.sureAcc + '%'}</div>דיוק כש"בטוח" (${S.hi})</div><div class="bg-slate-900/60 rounded-lg p-2"><div class="text-lg font-black text-amber-400">${S.guessAcc == null ? '-' : S.guessAcc + '%'}</div>דיוק כש"מנחש" (${S.lo})</div><div class="bg-slate-900/60 rounded-lg p-2"><div class="text-lg font-black text-rose-400">${S.mines}</div>מוקשים פעילים</div></div><div class="text-[11px] text-slate-400">${h(S.verdict)}</div>`;
+            if (!Q) return head + '<div class="text-sm text-slate-400">אין מילים זמינות.</div>';
+            const q = Q.q;
+            let body = `<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4"><div class="text-center"><div class="bt-big" dir="ltr">${h(q.prompt)}</div><button class="text-sm text-sky-300 mt-1" onclick="V.speak(Q.q.say,false)">🔊 הקראה</button></div>`;
+            if (Q.sure === null) body += `<div class="text-center text-sm text-slate-300 mt-3">כמה אתה בטוח בתרגום?</div><div class="grid grid-cols-2 gap-2 mt-2"><button class="bt-opt text-center" onclick="setSure(true)">💪 בטוח</button><button class="bt-opt text-center" onclick="setSure(false)">🤔 מנחש</button></div>`;
+            else { body += `<div class="text-xs text-slate-400 text-center mt-2">${Q.sure ? '💪 בטוח' : '🤔 מנחש'}: מה הפירוש?</div>` + q.options.map((o, i) => `<button class="bt-opt ${Q.res ? (i === q.correct ? 'ok' : i === Q.pick ? 'no' : '') : ''}" ${Q.res ? 'disabled' : ''} onclick="pickCal(${i})">${h(o.text)}</button>`).join('');
+                if (Q.res) { const m = { mine: ['💣', 'טעית בביטחון: המילה הפכה למוקש ותחזור אליך. זה בדיוק הרגע שבו נלמד הכי הרבה.', 'text-rose-300'], shaky: ['🍀', 'נכון, אבל ניחשת: המילה לא התקדמה בלוח החזרות.', 'text-amber-300'], solid: ['✅', 'נכון ובביטחון. המילה מתקדמת.', 'text-emerald-300'], miss: ['❌', 'טעית כשניחשת, וזה בסדר. המילה תחזור.', 'text-slate-300'] }[Q.res.kind]; body += `<div class="text-sm mt-3 ${m[2]}">${m[0]} <span>${m[1]}</span></div><button class="bt-opt text-center mt-3" style="background:#fbbf24;color:#0f172a;font-weight:800" onclick="Q=null;render()">שאלה הבאה ←</button>`; } }
+            return head + body + '</div>' + stat;
+        }
+        function setSure(v) { Q.sure = v; render(); }
+        function pickCal(i) { if (Q.res) return; Q.pick = i; Q.res = B.answerCal(Q.q.id, Q.sure, i === Q.q.correct, Q.q.options[i] && Q.q.options[i].id); render(); }
+
+        // ---------- מוקשים ----------
+        function mines() {
+            const list = B.activeMines();
+            if (!list.length) return '<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4 text-sm text-slate-300">אין מוקשים כרגע. מוקש נוצר כשאתה אומר "בטוח" וטועה בכיול ביטחון.</div>';
+            if (!MQ || !list.some(m => m.id === MQ.id)) { const m = list[Math.floor(Math.random() * list.length)], w = V.byId(m.id); MQ = { id: m.id, w, ans: null, need: m.need }; }
+            const w = MQ.w;
+            return `<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4"><div class="text-xs text-slate-400 mb-2">💣 ${list.length} מוקשים פעילים. כל מוקש דורש 2 הקלדות נכונות.</div>
+            <div class="text-center"><div class="text-sm text-slate-300">איך אומרים בפורטוגזית?</div><div class="bt-big">${h(w.he)}</div></div>
+            <form onsubmit="event.preventDefault();ansMine()" class="mt-3 flex gap-2"><input id="mIn" class="flex-1 bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm" dir="ltr" autocomplete="off" ${MQ.ans ? 'disabled' : ''}><button class="bg-sky-600 rounded px-4 py-2 font-bold text-sm" ${MQ.ans ? 'disabled' : ''}>בדיקה</button></form>
+            ${MQ.ans ? `<div class="mt-3 text-sm ${MQ.ans.ok ? 'text-emerald-300' : 'text-rose-300'}">${MQ.ans.ok ? '✅ <span>נכון</span>' : '❌ <span>התשובה:</span>'} ${ltr(MQ.ans.right)}</div><button class="bt-opt text-center mt-3" onclick="MQ=null;render()">הבא ←</button>` : ''}</div>`;
+        }
+        function ansMine() { const t = V.typed(MQ.id), r = V.check($('mIn').value, t.accept || [], 'pt'), ok = r.res === 'exact' || r.res === 'accent'; B.answerMine(MQ.id, ok); MQ.ans = { ok, right: (t.accept || [V.ptOf(MQ.w)])[0] }; render(); }
+
+
+        // ---------- זוגות מבלבלים ----------
+        function conf() {
+            const n = B.confPairs().length; if (!n) return '<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4 text-sm text-slate-300">אין זוגות מבלבלים עדיין. כשאתה טועה בכיול ביטחון ובוחר מילה אחרת במקומה, הזוג נרשם כאן ומתורגל בניגוד ישיר.</div>';
+            if (!CQ) CQ = { q: B.confQuestion(), pick: null, res: null }; const q = CQ.q; if (!q) return '';
+            return `<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4"><div class="text-xs text-slate-400 mb-2">🔀 ${n} זוגות שמתבלבל ביניהם. שני מועמדים בלבד, כדי ללמוד להבדיל. כל תשובה נכונה מקטינה את הזוג, טעות מחזקת אותו.</div>
+            <div class="text-center"><div class="text-sm text-slate-300">איך אומרים בפורטוגזית?</div><div class="bt-big">${h(q.prompt)}</div></div>
+            <div class="grid grid-cols-2 gap-2 mt-3">${q.options.map((o, i) => `<button class="bt-opt text-center ${CQ.res ? (i === q.correct ? 'ok' : i === CQ.pick ? 'no' : '') : ''}" dir="ltr" ${CQ.res ? 'disabled' : ''} onclick="pickConf(${i})">${h(o.text)}</button>`).join('')}</div>
+            ${CQ.res ? `<div class="mt-3 text-sm ${CQ.res.ok ? 'text-emerald-300' : 'text-rose-300'}">${CQ.res.ok ? '✅ נכון' : '❌ לא נכון'}</div><div class="mt-2 text-xs text-slate-300 bg-slate-900/60 rounded-lg p-2"><span>ההבדל:</span> ${ltr(q.contrast.a.pt)} = ${h(q.contrast.a.he)} <span>ו-</span> ${ltr(q.contrast.b.pt)} = ${h(q.contrast.b.he)}</div><button class="bt-opt text-center mt-3" onclick="CQ=null;render()">הבא ←</button>` : ''}</div>`;
+        }
+        function pickConf(i) { if (CQ.res) return; CQ.pick = i; CQ.res = B.answerConf(CQ.q, i); render(); }
+
+        // ---------- השלמה בהקשר ----------
+        function ctx() {
+            if (!XQ) XQ = { q: B.clozeQuestion(), pick: null, res: null, he: false };
+            if (!XQ.q) return '<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4 text-sm text-slate-300">צריך לפחות 8 מילים שלמדת בדף הפורטוגזית כדי ליצור משפטי השלמה מתוך הסיפורים.</div>';
+            const q = XQ.q, blank = XQ.res ? `<b class="${XQ.res.ok ? 'text-emerald-300' : 'text-rose-300'}">${h(q.answer)}</b>` : '<span class="inline-block" style="min-width:5em;border-bottom:3px solid #fbbf24">&nbsp;</span>';
+            return `<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4"><div class="text-xs text-slate-400 mb-2">🧩 משפט אמיתי מתוך הסיפור <b class="pt" dir="ltr">${h(q.art)}</b>. איזו מילה חסרה?</div>
+            <div class="bt-pt text-xl leading-loose" dir="ltr">${h(q.before)} ${blank} ${h(q.after)}</div>
+            <div class="mt-2"><button class="text-xs text-sky-300" onclick="XQ.he=!XQ.he;render()">${XQ.he ? 'הסתר' : 'הצג'} רמז: תרגום הפסקה</button>${XQ.he ? `<div class="text-xs text-slate-300 mt-1 border-r-2 border-slate-600 pr-2">${h(q.he)}</div>` : ''}</div>
+            <div class="mt-2">${q.options.map((o, i) => `<button class="bt-opt text-center ${XQ.res ? (i === q.correct ? 'ok' : i === XQ.pick ? 'no' : '') : ''}" dir="ltr" ${XQ.res ? 'disabled' : ''} onclick="pickCtx(${i})">${h(o.text)}</button>`).join('')}</div>
+            ${XQ.res ? `<div class="mt-3 text-sm ${XQ.res.ok ? 'text-emerald-300' : 'text-rose-300'}">${XQ.res.ok ? '✅ נכון' : '❌ התשובה: '}${XQ.res.ok ? '' : ltr(q.answer)} <span class="text-slate-400">(${ltr(q.answer)} = ${h(q.he1)})</span></div><button class="bt-opt text-center mt-3" onclick="XQ=null;render()">הבא ←</button>` : ''}</div>`;
+        }
+        function pickCtx(i) { if (XQ.res) return; XQ.pick = i; XQ.res = B.answerCloze(XQ.q, i); render(); }
+
+        // ---------- דיבור ----------
+        function speak() {
+            const sup = B.srSupported(), consent = B.state().consent, S = B.speakStats();
+            if (!sup) return '<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4 text-sm text-slate-300">הדפדפן הזה לא תומך בזיהוי דיבור (עובד בעיקר ב-Chrome ובדפדפנים מבוססי Chromium). אפשר לתרגל משפטים בדף הפורטוגזית.</div>';
+            if (!consent) return `<div class="bg-slate-800/70 border border-amber-600 rounded-xl p-4 text-sm text-slate-200"><b>לפני שמתחילים:</b> זיהוי הדיבור של הדפדפן שולח את ההקלטה שלך לשרתי הדפדפן (ב-Chrome: גוגל) כדי לתמלל אותה. המערכת שלי לא שומרת אודיו ולא שולחת אותו לשום מקום אחר, ושומרת רק את הציון. אם זה לא מקובל עליך, אל תפעיל.<div class="mt-3"><button class="bt-opt text-center" onclick="B.setConsent(true);render()">אני מסכים, להפעיל</button></div></div>`;
+            if (!SP) { const id = V.pickSents(1)[0], s = V.sById(id); SP = { id, s, heard: '', res: null, busy: false, err: '' }; }
+            const target = V.sPt(SP.s);
+            return `<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4"><div class="text-xs text-slate-400 text-center mb-2">שמע, חזור בקול, וקבל ציון על המילים שנאמרו</div>
+            <div class="text-center"><div class="text-sm text-slate-300">${h(SP.s.he)}</div><div class="bt-big mt-2" dir="ltr">${h(target)}</div>
+            <div class="mt-2 flex justify-center gap-3"><button class="text-sm text-sky-300" onclick="V.speak(V.sPt(SP.s),false)">🔊 שמע</button><button class="text-sm text-sky-300" onclick="V.speak(V.sPt(SP.s),true)">🐢 לאט</button></div></div>
+            <div class="mt-4 text-center"><button class="bt-opt text-center" style="background:#be123c;color:#fff;font-weight:800" onclick="listen()" ${SP.busy ? 'disabled' : ''}>${SP.busy ? '🎙️ מקשיב...' : '🎤 לחץ ודבר'}</button></div>
+            ${SP.err ? `<div class="text-xs text-amber-300 mt-2">${h(SP.err)}</div>` : ''}
+            ${SP.res ? `<div class="mt-3 text-sm"><div class="text-slate-400 text-xs">נשמע:</div>${ltr(SP.heard || '(כלום)')}<div class="mt-2 text-lg font-black ${SP.res.score >= 80 ? 'text-emerald-400' : SP.res.score >= 50 ? 'text-amber-400' : 'text-rose-400'}">${SP.res.score}/100</div>${SP.res.missed.length ? `<div class="text-xs text-rose-300">מילים שלא נשמעו: ${ltr(SP.res.missed.join(', '))}</div>` : ''}<div class="text-[11px] text-slate-500 mt-1">הציון מודד אילו מילים זוהו, לא את ההגייה עצמה. זיהוי דיבור יכול לטעות גם כשאמרת נכון.</div><button class="bt-opt text-center mt-3" onclick="SP=null;render()">משפט הבא ←</button></div>` : ''}
+            ${S.n ? `<div class="text-[11px] text-slate-400 mt-4">${S.n} הקלטות. ממוצע אחרונות: ${S.avgLast}${S.n >= 20 && S.first != null ? `, 10 הראשונות: ${S.first}` : ''}.</div>` : ''}</div>`;
+        }
+        function listen() {
+            const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R || !SP || SP.busy) return; const r = new R(); r.lang = 'pt-BR'; r.interimResults = false; r.maxAlternatives = 1; SP.busy = true; SP.err = ''; render();
+            r.onresult = e => { const t = (e.results[0] && e.results[0][0] && e.results[0][0].transcript) || ''; SP.heard = t; SP.res = B.speakScore(V.sPt(SP.s), t); B.recordSpeak(SP.id, SP.res.score); };
+            r.onerror = e => { SP.err = e.error === 'not-allowed' ? 'אין הרשאת מיקרופון. אפשר אותה בהגדרות הדפדפן.' : e.error === 'no-speech' ? 'לא נשמע קול. נסה שוב.' : 'שגיאת זיהוי: ' + e.error; };
+            r.onend = () => { if (SP) SP.busy = false; render(); }; try { r.start(); } catch (e) { SP.busy = false; SP.err = 'לא ניתן להתחיל הקלטה.'; render(); }
+        }
+
+        // ---------- כיסוי ----------
+        function text() {
+            const learned = V.learned().length; if (learned < 5) return '<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4 text-sm text-slate-300">למד לפחות 5 מילים בדף הפורטוגזית כדי לראות כיסוי בטקסטים.</div>';
+            const R = B.rankTexts(), top = R.slice(0, 1)[0];
+            return `<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4 mb-3"><p class="text-xs text-slate-300 leading-relaxed">כיסוי = אחוז המילים בטקסט שכבר למדת. כדי להבין ולהתקדם מקריאה, רצוי בערך 90%-98%; אזור היעד כאן הוא קרוב ל-94%: מספיק מוכר כדי להבין, ומספיק חדש כדי ללמוד. החישוב לפי צורת המילה כפי שנלמדה, ללא הטיות פועל, ולכן הוא מעריך נמוך את הכיסוי האמיתי. מילות יחס וכינויי קישור קצרים נחשבים ידועים.</p><div class="text-xs text-slate-400 mt-2">נלמדו ${learned} מילים.</div></div>
+            <div class="space-y-2">${R.map((x, i) => `<div class="bg-slate-800/70 border ${i === 0 ? 'border-amber-500' : 'border-slate-700'} rounded-xl p-3"><div class="flex justify-between items-center gap-2"><div><span class="text-[11px] text-slate-400">${h(x.a.level)}${x.a.kind === 'story' ? ' · סיפור' : ''}</span> <b class="bt-pt" dir="ltr">${h(x.a.title.pt)}</b>${i === 0 ? ' <span class="text-[11px] text-amber-300">⭐ מומלץ עכשיו</span>' : ''}</div><div class="text-left"><b>${x.pct}%</b><div class="text-[10px] text-slate-400">${h(B.band(x.pct))}</div></div></div><div class="bt-bar mt-2"><i style="width:${x.pct}%"></i></div>${x.unknown.length ? `<details class="text-xs mt-2"><summary class="text-slate-400 cursor-pointer">${x.unknown.length} מילים שעוד לא למדת</summary><div class="mt-1 bt-pt" dir="ltr">${h(x.unknown.slice(0, 60).join(', '))}</div></details>` : ''}<a class="text-xs text-sky-300 mt-2 inline-block" href="articles.html">פתח בדף הקריאה ←</a></div>`).join('')}</div>`;
+        }
+        render();
+    </script>
+</body>
+</html>
