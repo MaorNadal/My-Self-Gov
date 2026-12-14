@@ -19,6 +19,19 @@
             const bmr = 10 * t.weight + 6.25 * t.height - 5 * t.age + (t.sex === 'male' ? 5 : -161), tdee = bmr * Number(t.activity), f = t.goal === 'bulk' ? [1.15, 2.0] : t.goal === 'cut' ? [0.82, 2.2] : [1, 1.8];
             const calories = Math.round(tdee * f[0]), protein = Math.round(t.weight * f[1]); return { ok: true, bmr: Math.round(bmr), tdee: Math.round(tdee), calories, protein, perKg: f[1], goal: t.goal }; }
     };
+    // ---------- יומן משקל גוף (v0.60.28): משקל בוקר לפי תאריך, מגמה בשיפוע ליניארי ל-21 ימים והערכה מול שלב האימון ----------
+    const BK = 'gov_bodyw', BMAX = 1500;
+    const bw = {
+        all() { const v = rd(BK, {}), o = {}; if (v && typeof v === 'object' && !Array.isArray(v)) Object.keys(v).forEach(k => { const n = Number(v[k]); if (G.DATE_RE.test(k) && Number.isFinite(n) && n >= 25 && n <= 350) o[k] = Math.round(n * 10) / 10; }); return o; },
+        set(ds, kg) { const n = Number(String(kg).replace(',', '.')); if (!G.DATE_RE.test(ds || '') || ds > G.localDate() || !Number.isFinite(n) || n < 25 || n > 350) return { ok: false, error: 'bad' }; const a = bw.all(); a[ds] = Math.round(n * 10) / 10; const keys = Object.keys(a).sort().slice(-BMAX), o = {}; keys.forEach(k => o[k] = a[k]); wr(BK, o); if (G.changed) G.changed(); return { ok: true }; },
+        remove(ds) { const a = bw.all(); delete a[ds]; wr(BK, a); if (G.changed) G.changed(); return { ok: true }; },
+        series(n) { const a = bw.all(), from = G.addDays(G.localDate(), -(n || 60) + 1); return Object.keys(a).sort().filter(d => d >= from).map(d => ({ ds: d, kg: a[d] })); },
+        // שיפוע ליניארי (ק"ג לשבוע) על 21 הימים האחרונים. דורש 4 שקילות לפחות על פני 10 ימים לפחות; אחרת null.
+        trend() { const pts = bw.series(21); if (pts.length < 4) return null; const t0 = pts[0].ds, X = d => Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(t0 + 'T00:00:00Z')) / 86400000), span = X(pts[pts.length - 1].ds); if (span < 10) return null; const n = pts.length, xs = pts.map(p => X(p.ds)), ys = pts.map(p => p.kg), mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n; let nu = 0, de = 0; for (let i = 0; i < n; i++) { nu += (xs[i] - mx) * (ys[i] - my); de += (xs[i] - mx) * (xs[i] - mx); } const perWeek = Math.round(nu / de * 7 * 100) / 100, cur = pts[pts.length - 1].kg; return { n, span, perWeek, pct: Math.round(perWeek / cur * 1000) / 10, cur }; },
+        // טווחי קצב שבועי באחוזי משקל גוף לפי שלב; הערכה כללית, לא ייעוץ
+        RANGES: { mass: [0.1, 0.35], recomp: [-0.25, 0.15], cut: [-1, -0.4] },
+        advice(phase) { const t = bw.trend(), r = bw.RANGES[phase] || bw.RANGES.recomp; if (!t) return { ok: false }; const st = t.pct < r[0] ? 'low' : t.pct > r[1] ? 'high' : 'in', gap = st === 'low' ? r[0] - t.pct : st === 'high' ? t.pct - r[1] : 0, kcal = Math.min(250, Math.max(100, Math.round(gap / 100 * t.cur * 1100 / 50) * 50)); return Object.assign({ ok: true, state: st, range: r, kcal }, t); }
+    };
     const meals = {
         day: ds => (allDays()[ds] || []).map(cleanMeal).filter(Boolean),
         add(ds, o) { if (!G.DATE_RE.test(ds || '') || ds > G.localDate()) return { ok: false, error: 'תאריך לא תקין (לא עתידי).' }; const m = cleanMeal(o); if (!m) return { ok: false, error: 'קלוריות (0 עד 10,000) וחלבון (0 עד 1,000) חייבים להיות מספרים.' };
@@ -50,5 +63,5 @@
         const r = await window.GOVAI.ask({ title: 'הערכת קלוריות וחלבון', names: [], json: true, data: 'הארוחה: ' + d, task: 'הערך קלוריות וחלבון (גרם) בארוחה שבנתונים, לפי הכמויות שנכתבו. אם אין כמויות, הנח מנה סטנדרטית. החזר JSON בלבד: {"kcal": מספר, "protein": מספר}. אל תוסיף טקסט.' });
         if (!r.ok) return r; let j; try { const t = String(r.text), a = t.indexOf('{'), b = t.lastIndexOf('}'); j = JSON.parse(t.slice(a, b + 1)); } catch (e) { return { ok: false, error: 'התשובה לא הייתה קריאה.' }; }
         const k = int(j.kcal, 0, 5000), p = int(j.protein, 0, 400); if (k == null || p == null) return { ok: false, error: 'המודל החזיר ערכים לא סבירים. הזן ידנית.' }; return { ok: true, kcal: k, protein: p, model: r.model || '' }; }
-    window.GOVNUT = { targets, meals, sums, grade, range, overall, trend, importQb, exportJson, aiEstimate, GOALS, ACT };
+    window.GOVNUT = { bw, targets, meals, sums, grade, range, overall, trend, importQb, exportJson, aiEstimate, GOALS, ACT };
 })();

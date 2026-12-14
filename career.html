@@ -17,8 +17,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.46.0"></script>
-    <script src="gov-nav.js?v=0.46.0"></script>
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
     <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">🧭 סימולטור קריירה ולימודים</h1>
         <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">הצהר לאן אתה רוצה להגיע ומה זה דורש (תחום, שם, רמה נדרשת). הסימולטור משווה לכרטיס האישי שלך, מחשב מוכנות ופערים, בונה מסלול לפי השעות הפנויות שלך, ואומר אם היעד ריאלי. הערכות הזמן הן כלל אצבע (שעות לכל רמה לפי תחום), לא תחזית.</p>
@@ -61,14 +61,14 @@
                         <label class="g-lab">רמה נדרשת<select id="qN" class="g-inp">${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${n === 3 ? ' selected' : ''}>${n} - ${LV[n]}</option>`).join('')}</select></label><label class="g-lab">חשיבות<select id="qW" class="g-inp"><option value="3">גבוהה</option><option value="2" selected>רגילה</option><option value="1">נמוכה</option></select></label><label class="g-lab col-span-2 md:col-span-2">עלות לסגירת הפער, ₪ (אופציונלי)<input id="qC" type="number" min="0" class="g-inp" placeholder="קורס, שכר לימוד, ציוד"></label></div>
                     <div class="flex flex-wrap gap-2 mt-2"><button class="g-btn pri" onclick="addR()">הוסף דרישה</button><button class="g-btn" onclick="aiReqs()">🤖 הצע דרישות עם AI (אנונימי, באישור)</button><span id="aiMsg" class="text-[11px] text-slate-400">${h(msg)}</span></div>
                     ${c.ai ? `<div class="mt-2 text-xs text-slate-200 bg-slate-900/60 border border-violet-500/30 rounded-xl p-3 leading-relaxed"><b class="text-violet-300">🤖 הערת AI:</b> ${G.nl(c.ai)}</div>` : ''}
-                    <p class="text-[10px] text-slate-500 mt-2">ההתאמה לכרטיס האישי נעשית לפי שם הרשומה באותו תחום (הכלה, בלי רגישות לאותיות). אם הרשומה שלך נקראת אחרת, ההתאמה לא תימצא: תן לה שם דומה בכרטיס.</p></div><div id="mktBox"></div></div>`;
-            renderReqs(); renderSim(); renderMkt();
+                    <p class="text-[10px] text-slate-500 mt-2">ההתאמה לכרטיס האישי נעשית לפי שם הרשומה באותו תחום (הכלה, בלי רגישות לאותיות). אם הרשומה שלך נקראת אחרת, ההתאמה לא תימצא: תן לה שם דומה בכרטיס.</p></div><div id="mktBox"></div><div id="srcBox"></div><div id="cvBox"></div></div>`;
+            renderReqs(); renderSim(); renderMkt(); renderSrc(); renderCv();
         }
         function renderReqs() {
             const c = C.get(sel), s = SIM(sel); if (!c) return;
             $('reqBox').innerHTML = s.rows.map(x => { const d = G.caps.DOMAINS[x.req.domain], pct = x.req.need ? x.cur / x.req.need * 100 : 0;
                 return `<div class="bg-slate-900/60 border border-slate-700 rounded-xl p-2 cr-row text-xs"><div class="flex items-center gap-2"><span>${d.ic}</span><b class="flex-1 text-white">${h(x.req.title)}</b><span class="text-[10px] text-slate-400">נדרש ${x.req.need} • חשיבות ${['', 'נמוכה', 'רגילה', 'גבוהה'][x.req.weight]}${x.req.cost ? ' • ₪' + x.req.cost.toLocaleString('he-IL') : ''}</span>${x.met ? '' : `<label class="text-[10px] text-slate-400 flex items-center gap-1" title="לוותר על הדרישה במסלול הנוכחי"><input type="checkbox" class="accent-amber-400" ${x.skipped ? 'checked' : ''} onchange="togSkip('${h(x.req.id)}')">ויתור</label>`}<button class="text-rose-400" onclick="delR('${h(x.req.id)}')" title="הסר">✕</button></div>
-                    <div class="flex items-center gap-2 mt-1.5"><div class="flex-1 g-bar" style="height:10px;position:relative"><i style="width:${Math.min(100, pct)}%;background:${x.met ? '#34d399' : d.c}"></i></div><span class="text-[10px] w-44 text-slate-400">${x.match ? 'יש: ' + h(x.match.title) + ' (' + x.cur + ')' : '<span class="text-amber-300">אין רשומה תואמת בכרטיס</span>'}</span></div></div>`; }).join('') || '<p class="text-xs text-slate-500">עוד לא הוגדרו דרישות.</p>';
+                    <div class="flex items-center gap-2 mt-1.5"><div class="flex-1 g-bar" style="height:10px;position:relative"><i style="width:${Math.min(100, pct)}%;background:${x.met ? '#34d399' : d.c}"></i></div>${cvBadge(x.req.id)}<span class="text-[10px] w-44 text-slate-400">${x.match ? 'יש: ' + h(x.match.title) + ' (' + x.cur + ')' : '<span class="text-amber-300">אין רשומה תואמת בכרטיס</span>'}</span></div></div>`; }).join('') || '<p class="text-xs text-slate-500">עוד לא הוגדרו דרישות.</p>';
         }
         function renderSim() {
             const s = SIM(sel), c = s.career, col = s.ready == null ? '#64748b' : s.ready >= 80 ? '#34d399' : s.ready >= 50 ? '#fbbf24' : '#f87171';
@@ -121,6 +121,58 @@
         }
         function loadScen(sid) { const sc = C.get(sel).scenarios.find(x => x.id === sid); if (!sc) return; hpw = sc.hpw; order = sc.order; skip = new Set(sc.skip); renderReqs(); renderSim(); }
         // ---------- נתוני שוק: קלט של המשתמש (ממקור שהוא מציין) והערכת AI כללית ----------
+
+        // ---------- מקורות וקישורים (v0.60.28) ----------
+        let smsg = '', cmsg = '', found = [];
+        const cvBadge = rid => { const st = C.cvStats(sel), y = st && st.byReq[rid]; return y ? `<span class="text-[10px] text-sky-300 whitespace-nowrap" title="שנים דומות מקורות החיים: שנות ניסיון כפול דמיון, לפי הערכת מודל">📄 ${y} שנ' דומות</span>` : ''; };
+        function renderSrc() {
+            const c = C.get(sel), box = $('srcBox'); if (!c || !box) return;
+            box.innerHTML = `<div class="rounded-xl border border-slate-700 bg-slate-900/40 p-3 mt-3"><h3 class="font-bold text-slate-200 text-sm mb-1">🔗 מקורות וקישורים</h3>
+                <p class="text-[11px] text-slate-400 mb-2">קישורים שאתה סומך עליהם (משרות, סקרי שכר, תוכניות לימוד). לכל קישור משקל 1-5: מקור במשקל גבוה יקבל יותר תשומת לב בהערכת השוק. Gemini ייקרא אותם רק באישור ובלחיצה על "הערכת שוק".</p>
+                <div id="lnkList" class="space-y-1.5">${c.links.map(l => `<div class="flex flex-wrap items-center gap-2 text-xs bg-slate-900/60 border border-slate-700 rounded-lg p-2"><a href="${h(l.url)}" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline flex-1 min-w-[10rem] break-all">${h(l.title || l.url)}</a><span class="text-[10px] text-slate-500">${l.by === 'ai' ? '🤖' : '👤'}</span>
+                    <label class="text-[10px] text-slate-400">משקל <select class="g-inp" style="width:auto;display:inline;margin:0;padding:2px 4px" onchange="setLnk('${h(l.id)}',{weight:this.value})">${[1, 2, 3, 4, 5].map(n => `<option${l.weight === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+                    <label class="text-[10px] text-slate-400 flex items-center gap-1"><input type="checkbox" class="accent-sky-400" ${l.use ? 'checked' : ''} onchange="setLnk('${h(l.id)}',{use:this.checked})">להשתמש</label><button class="text-rose-400" onclick="delLnk('${h(l.id)}')" title="הסר">✕</button></div>`).join('') || '<p class="text-xs text-slate-500">עוד לא נוספו קישורים.</p>'}</div>
+                <div class="grid grid-cols-2 md:grid-cols-6 gap-2 mt-2 items-end"><label class="g-lab col-span-2 md:col-span-3">כתובת<input id="lU" class="g-inp" dir="ltr" maxlength="500" placeholder="https://..."></label><label class="g-lab col-span-2 md:col-span-2">שם (אופציונלי)<input id="lT" class="g-inp" maxlength="140"></label><label class="g-lab">משקל<select id="lW" class="g-inp">${[1, 2, 3, 4, 5].map(n => `<option${n === 3 ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+                <div class="flex flex-wrap gap-2 mt-2 items-center"><button class="g-btn" onclick="addLnk()">➕ הוסף קישור</button><button class="g-btn pri" onclick="aiFind()">🤖 חפש קישורים עם Gemini (חיפוש גוגל, באישור)</button><span class="text-[11px] text-slate-400">${h(smsg)}</span></div>
+                ${found.length ? `<div class="mt-2 text-xs bg-slate-900/60 border border-violet-500/30 rounded-xl p-3 space-y-1"><b class="text-violet-300">🤖 מקורות שנמצאו (בדוק לפני שאתה סומך עליהם)</b>${found.map((f, i) => `<div class="flex items-center gap-2"><a href="${h(f.url)}" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline flex-1 break-all">${h(f.title || f.url)}</a><button class="g-btn" onclick="keepFound(${i})">שמור</button></div>`).join('')}<p class="text-[10px] text-amber-300">הכתובות שמחזיר חיפוש גוגל הן לעיתים כתובות הפניה של Google ולא האתר עצמו. הקישור נפתח בדפדפן לאתר, אבל לא תמיד ניתן לראות מראש לאן.</p></div>` : ''}</div>`;
+        }
+        function addLnk() { const r = C.linkSave(sel, { url: $('lU').value, title: $('lT').value, weight: $('lW').value, by: 'user' }); smsg = r.ok ? 'נוסף.' : '⚠️ ' + r.error; render(); }
+        function setLnk(id, p) { const l = C.get(sel).links.find(x => x.id === id); if (l) C.linkSave(sel, Object.assign({}, l, p)); renderSrc(); }
+        function delLnk(id) { C.linkRemove(sel, id); renderSrc(); }
+        function keepFound(i) { const f = found[i]; if (!f) return; const r = C.linkSave(sel, { url: f.url, title: f.title, weight: 3, by: 'ai' }); smsg = r.ok ? 'נשמר (משקל 3, אפשר לשנות).' : '⚠️ ' + r.error; found.splice(i, 1); renderSrc(); }
+        async function aiFind() {
+            const c = C.get(sel); smsg = 'ממתין לאישור…'; renderSrc();
+            const r = await window.GOVAI.ask({ title: 'חיפוש מקורות למטרה', names: [G.profile.get().name || ''].filter(Boolean), tools: [{ google_search: {} }], data: `המטרה: ${c.title}\nסוג: ${C.KINDS[c.kind]}\nדרישות: ${c.reqs.map(x => x.title).join(', ') || 'לא הוגדרו'}`,
+                task: 'אתה עוזר מחקר ישר. חפש באינטרנט מקורות אמינים ועדכניים שעוזרים להחליט אם המטרה שלמעלה ריאלית: משרות פתוחות, סקרי שכר, דרישות סף ותוכניות לימוד, בהנחה של ישראל אלא אם צוין אחרת. סכם ב-5-8 שורות מה מצאת, וציין מה לא הצלחת לאמת. אל תמציא נתונים.' });
+            if (!r.ok) { smsg = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderSrc(); return; }
+            const have = new Set(C.get(sel).links.map(l => l.url)); found = (r.sources || []).filter(x => x.url && !have.has(x.url)); smsg = found.length ? 'נמצאו ' + found.length + ' מקורות.' : 'Gemini לא החזיר מקורות לשמירה.'; mmsg = r.text ? 'סיכום החיפוש: ' + r.text.slice(0, 900) : mmsg; renderSrc(); renderMkt();
+        }
+
+        // ---------- קורות חיים (v0.60.28) ----------
+        let cvFile = null;
+        function renderCv() {
+            const c = C.get(sel), box = $('cvBox'); if (!c || !box) return; const st = C.cvStats(sel), cv = c.cv;
+            box.innerHTML = `<div class="rounded-xl border border-slate-700 bg-slate-900/40 p-3 mt-3"><h3 class="font-bold text-slate-200 text-sm mb-1">📄 קורות חיים והתאמת ניסיון קרוב</h3>
+                <p class="text-[11px] text-slate-400 mb-2">הדבק טקסט של קורות החיים או בחר קובץ (txt, md או PDF). Gemini ימפה כל תפקיד לדרישות המטרה ויעריך עד כמה הוא דומה לה, וכך נספרות שנות ניסיון בתחום דומה גם אם התואר או התפקיד שונים. הקובץ והטקסט לא נשמרים: נשמרת רק הטבלה שחוזרת.</p>
+                <textarea id="cvT" rows="4" class="g-inp" maxlength="12000" placeholder="הדבק כאן קורות חיים (מומלץ להסיר שם וטלפון)"></textarea>
+                <div class="flex flex-wrap gap-2 mt-2 items-center"><input id="cvF" type="file" accept=".txt,.md,.pdf,text/plain,application/pdf" class="text-xs text-slate-300" onchange="pickCv(this)"><button class="g-btn pri" onclick="aiCv()">🤖 נתח קורות חיים (באישור)</button>${cv ? '<button class="g-btn" onclick="clrCv()">🗑️ מחק ניתוח</button>' : ''}<span class="text-[11px] text-slate-400">${h(cmsg)}</span></div>
+                ${cv ? `<div class="mt-2 text-xs bg-slate-900/60 border border-violet-500/30 rounded-xl p-3 space-y-1"><b class="text-violet-300">🤖 ניתוח מ-${fmt(cv.at)}</b><div class="text-slate-200">סך שנות ניסיון שזוהו: ${st.totalYears} • שנים דומות למטרה (שנים × דמיון): <b>${st.similarYears}</b></div>
+                    ${cv.items.map(x => { const rq = c.reqs.find(r => r.id === x.reqId); return `<div class="border-t border-slate-700/60 pt-1"><b class="text-white">${h(x.role)}</b>${x.org ? ' • ' + h(x.org) : ''} • ${x.years} שנ' • דמיון ${Math.round(x.similarity * 100)}%${rq ? ' • לדרישה: ' + h(rq.title) : ''}<div class="text-slate-400">${h(x.reason)}</div></div>`; }).join('')}${cv.note ? '<div class="text-slate-300">' + G.nl(cv.note) + '</div>' : ''}
+                    <div class="text-[10px] text-amber-300">זו הערכת מודל על טקסט שסיפקת: הדמיון והשנים עלולים להיות שגויים. הניתוח מוצג לצד הדרישות אבל לא משנה את הרמות בכרטיס האישי ולא את חישוב המוכנות; אם אתה מסכים, עדכן את הרשומה בכרטיס האישי.</div></div>` : ''}</div>`;
+        }
+        function pickCv(el) { const f = el.files && el.files[0]; cvFile = null; if (!f) return; if (f.size > 4e6) { cmsg = '⚠️ הקובץ גדול מ-4MB.'; renderCv(); return; } const isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf', rd = new FileReader();
+            rd.onload = () => { if (isPdf) { cvFile = { pdf: true, data: String(rd.result).split(',')[1] }; cmsg = 'נבחר PDF: ' + f.name; } else { cvFile = null; $('cvT').value = String(rd.result).slice(0, 12000); cmsg = 'הטקסט נטען מהקובץ.'; } $('cvF').value = ''; const t = $('cvT').value; renderCv(); $('cvT').value = t; };
+            isPdf ? rd.readAsDataURL(f) : rd.readAsText(f); }
+        async function aiCv() {
+            const c = C.get(sel), txt = $('cvT').value.trim(); if (!cvFile && txt.length < 80) { cmsg = '⚠️ הדבק לפחות כמה שורות של קורות חיים או בחר קובץ.'; renderCv(); return; }
+            const task = 'אתה יועץ קריירה ישר. נתונים: המטרה והדרישות שלה (עם מזהים), וקורות חיים. לכל תפקיד/ניסיון בקורות החיים החזר: role, org, years (שנות ניסיון, עשרוני), domain (אחד מ: ' + DK.join(', ') + '), similarity (0 עד 1: עד כמה הניסיון הזה דומה למה שהמטרה דורשת, גם אם התחום שונה; היה שמרן ואל תנפח), reqId (מזהה הדרישה הקרובה ביותר או ריק), reason (משפט אחד). החזר JSON בלבד: {"items":[...],"note":"2 משפטים: מה חזק, מה חסר"}. אל תמציא ניסיון שלא כתוב.',
+                info = `המטרה: ${c.title}\nסוג: ${C.KINDS[c.kind]}\nדרישות:\n${c.reqs.map(x => x.id + ' | ' + x.domain + ' | ' + x.title + ' | רמה ' + x.need).join('\n') || 'לא הוגדרו'}`;
+            cmsg = 'ממתין לאישור…'; renderCv(); const keep = $('cvT').value;
+            const r = cvFile ? await window.GOVAI.askFile({ title: 'ניתוח קורות חיים', task: task + '\n\n' + info, data: cvFile.data, mime: 'application/pdf', json: true }) : await window.GOVAI.ask({ title: 'ניתוח קורות חיים', names: [G.profile.get().name || ''].filter(Boolean), json: true, task, data: info + '\n\nקורות חיים:\n' + txt });
+            if (!r.ok) { cmsg = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderCv(); $('cvT').value = keep; return; } const j = parseJ(r.text), a = j && C.applyCv(sel, j, cvFile ? 'file' : 'paste');
+            if (!a || !a.ok) { cmsg = '⚠️ ה-AI לא החזיר ניתוח תקין.'; renderCv(); $('cvT').value = keep; return; } cvFile = null; cmsg = 'נקלטו ' + a.n + ' פריטי ניסיון.'; render();
+        }
+        function clrCv() { if (confirm('למחוק את ניתוח קורות החיים?')) { C.clearCv(sel); render(); } }
         function renderMkt() {
             const c = C.get(sel), m = c.market, a = c.marketAi, box = $('mktBox'); if (!box) return; const dem = n => n == null ? '–' : '●'.repeat(n) + '○'.repeat(5 - n);
             box.innerHTML = `<div class="rounded-xl border border-slate-700 bg-slate-900/40 p-3 mt-3"><h3 class="font-bold text-slate-200 text-sm mb-2">📈 נתוני שוק ושכר</h3>
@@ -137,7 +189,8 @@
         async function aiMkt() {
             const c = C.get(sel); mmsg = 'ממתין לאישור…'; renderMkt();
             const names = G.people.all().map(p => p.name).concat(G.treaties.all().map(t => t.party), [G.profile.get().name || '']).filter(Boolean);
-            const r = await window.GOVAI.ask({ title: 'הערכת שוק', names, json: true, data: `המטרה: ${c.title}\nסוג: ${C.KINDS[c.kind]}\nדרישות: ${c.reqs.map(x => x.title + ' (רמה ' + x.need + ')').join(', ') || 'לא הוגדרו'}`,
+            const L = C.linksFor(sel), lt = L.length ? '\nמקורות של המשתמש (משקל 1-5, 5 = הכי אמין בעיניו; תן משקל גבוה יותר למקורות כבדים ואל תסתמך על מקור אחד בלבד; קרא אותם אם אתה יכול):\n' + L.map(l => l.weight + ' | ' + l.url + (l.title ? ' | ' + l.title : '')).join('\n') : '';
+            const r = await window.GOVAI.ask({ title: 'הערכת שוק', names, json: true, tools: L.length ? [{ url_context: {} }] : undefined, data: `המטרה: ${c.title}\nסוג: ${C.KINDS[c.kind]}\nדרישות: ${c.reqs.map(x => x.title + ' (רמה ' + x.need + ')').join(', ') || 'לא הוגדרו'}${lt}`,
                 task: 'אתה יועץ קריירה ישר ולא חנפן. תן הערכה כללית של שוק העבודה למטרה שלמעלה, בהנחה של שוק ישראלי אלא אם צוין אחרת. החזר JSON בלבד: {"demand":1-5,"salaryLow":מספר_שקלים_לחודש,"salaryHigh":מספר,"skills":["עד 6 כישורים מבוקשים"],"paths":"1-2 משפטים על דרכי כניסה","risks":"1-2 משפטים על סיכונים (אוטומציה, רוויה, תלות בהון)","note":"2 משפטים: מה כדאי לבדוק כדי לאמת את ההערכה"}. אם אינך בטוח, ציין זאת ב-note ובחר טווח רחב. אל תמציא נתונים מדויקים ואל תציג את זה כסטטיסטיקה עדכנית.' });
             if (!r.ok) { mmsg = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; renderMkt(); return; } const j = parseJ(r.text), a = j && C.applyAiMarket(sel, j); if (!a || !a.ok) { mmsg = '⚠️ ה-AI לא החזיר הערכה תקינה.'; renderMkt(); return; } mmsg = 'נקלטה הערכה כללית. ודא אותה במקור אמין.'; renderMkt();
         }

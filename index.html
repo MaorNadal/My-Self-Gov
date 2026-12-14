@@ -14,8 +14,11 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.46.0"></script>
-    <script src="gov-nav.js?v=0.46.0"></script>
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-level.js?v=0.60.28"></script>
+    <script src="gov-train-data.js?v=0.60.28"></script>
+    <script src="gov-train.js?v=0.60.28"></script>
 
     <header class="max-w-6xl mx-auto px-4 pt-8 pb-4">
         <div class="text-[11px] font-bold text-amber-400 tracking-wider">☀️ לוח הבקרה של הממשלה</div>
@@ -26,12 +29,14 @@
     <main class="max-w-6xl mx-auto px-4 space-y-5">
         <section id="elBanner"></section>
         <section id="lawBox"></section>
-        <section id="term" class="g-card border-amber-500/30"><div id="termBox"></div></section>
+        <section id="term" class="g-card border-amber-500/30"><div id="termBox"></div><div id="polBox" class="mt-3 pt-3 border-t border-slate-700/50"></div></section>
         <div id="alerts"></div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <section id="today" class="g-card lg:col-span-2"></section>
             <section id="scoreBox" class="g-card"></section>
+            <section id="langBox" class="g-card lg:col-span-2"></section>
+            <section id="trainBox" class="g-card"></section>
             <section id="promisesBox" class="g-card lg:col-span-2"></section>
             <section id="issuesBox" class="g-card"></section>
             <section id="agenda" class="g-card lg:col-span-2"></section>
@@ -111,6 +116,36 @@
                 <div class="mt-2 text-[11px] text-slate-400">⏱️ הושבעה ${h(t.startAt.replace('T', ' ').slice(0, 16))} • תסתיים ${h(t.endAt.replace('T', ' '))} • דרך הקמה: ${h(G.METHODS[t.method])}${transitional()}</div>
                 ${closed() ? '<div class="mt-2 text-xs text-violet-300">🔒 החודש הזה נסגר בדף "ציון חודשי". ההבטחות שלו הוקפאו.</div>' : ''}`;
         }
+        // מדיניות ציון החודש: בחירת הממשלה (לא אוטומטי)
+        function renderPol() {
+            const P = G.policy.get(MK), box = $('polBox'), la = G.score(MK).langAdj, ta = G.score(MK).trainAdj, num = (id, l, v, mn, mx) => `<label class="g-lab">${l}<input id="${id}" type="number" min="${mn}" max="${mx}" class="g-inp" value="${v}"></label>`;
+            box.innerHTML = `<div class="text-[11px] font-bold text-sky-400 mb-1">⚖️ מדיניות הציון של ${h(G.monthLabel(MK))}</div>
+                <label class="flex items-center gap-2 text-sm text-slate-200"><input type="checkbox" id="pLang"${P.lang ? ' checked' : ''}> בונוס/קנס על עמידה ביעד השבועי ללימוד שפה בחודש הזה</label>
+                <p class="text-[11px] text-slate-500 mt-1">חודש חדש ממשיך עם המדיניות של החודש הקודם עד שתשנה. כשהוא כבוי לימוד השפה לא משפיע על הציון בכלל.${P.lang && la.why ? ' כרגע: ' + h(la.why) + (la.pts ? ' (' + (la.pts > 0 ? '+' : '') + la.pts + ')' : '') + '.' : ''}</p>
+                ${P.lang ? `<div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
+                    <label class="flex items-center gap-2 text-xs text-slate-300 col-span-1"><input type="checkbox" id="pBon"${P.bonus ? ' checked' : ''}> בונוס פעיל</label>
+                    ${num('pBonMax', 'בונוס מקסימלי (נק׳)', P.bonusMax, 0, 8)}
+                    <label class="flex items-center gap-2 text-xs text-slate-300 col-span-1"><input type="checkbox" id="pPen"${P.penalty ? ' checked' : ''}> קנס פעיל</label>
+                    ${num('pPenMax', 'קנס מקסימלי (נק׳)', P.penaltyMax, 0, 8)}
+                    ${num('pWin', 'חלון בדיקה (ימים אחורה)', P.win, 7, 90)}
+                    ${num('pGrace', 'ימי חסד לשפה חדשה', P.grace, 0, 60)}</div>` : ''}
+                <div class="text-[11px] font-bold text-fuchsia-400 mt-3 pt-3 border-t border-slate-700/50">🏋️ תכנון אימונים של החודש</div>
+                <div class="grid grid-cols-2 gap-2 mt-1">${num('pTTarget', 'כמה אימונים בשבוע (1-5)', P.tTarget, 1, 5)}
+                    <label class="g-lab">שלב<select id="pTPhase" class="g-inp">${[['mass', 'מסה'], ['recomp', 'הרכב גוף (מסה לתוך חיטוב)'], ['cut', 'חיטוב']].map(x => `<option value="${x[0]}"${P.tPhase === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select></label></div>
+                <p class="text-[11px] text-slate-500 mt-1">מתכנן האימונים בלוח השנה בונה את השבוע לפי המספר והשלב האלה, וגם יעד העקביות בציון נשען על המספר.</p>
+                <label class="flex items-center gap-2 text-sm text-slate-200 mt-3"><input type="checkbox" id="pTrain"${P.train ? ' checked' : ''}> בונוס/קנס על עקביות אימונים בחודש הזה</label>
+                <p class="text-[11px] text-slate-500 mt-1">נספרים ימים שסומן בהם "בוצע" בלוח האימונים מול יעד ימי אימון בשבוע. תקף מדצמבר 2026, ורק אחרי ימי חסד מהאימון המתועד הראשון (מי שלא מתעד אימונים לא נענש). כשהוא כבוי האימונים לא משפיעים על הציון.${P.train && ta && ta.why ? '<span> כרגע: ' + h(ta.why) + (ta.pts ? ' (' + (ta.pts > 0 ? '+' : '') + ta.pts + ')' : '') + '.</span>' : ''}</p>
+                ${P.train ? `<div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
+                    <label class="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" id="pTBon"${P.tBonus ? ' checked' : ''}> בונוס פעיל</label>
+                    ${num('pTBonMax', 'בונוס מקסימלי (נק׳)', P.tBonusMax, 0, 8)}
+                    <label class="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" id="pTPen"${P.tPenalty ? ' checked' : ''}> קנס פעיל</label>
+                    ${num('pTPenMax', 'קנס מקסימלי (נק׳)', P.tPenaltyMax, 0, 8)}
+                    ${num('pTWin', 'חלון בדיקה (ימים אחורה)', P.tWin, 14, 90)}
+                    ${num('pTGrace', 'ימי חסד', P.tGrace, 0, 60)}</div>` : ''}
+                <div class="flex gap-2 mt-2"><button class="g-btn" onclick="savePol()">💾 שמור מדיניות</button><button class="g-btn" onclick="copyPol()">↩️ העתק מהחודש הקודם</button></div>`;
+        }
+        function savePol() { const g = id => $(id), P = G.policy.get(MK); const v = { lang: g('pLang').checked, bonus: g('pBon') ? g('pBon').checked : P.bonus, penalty: g('pPen') ? g('pPen').checked : P.penalty, bonusMax: g('pBonMax') ? g('pBonMax').value : P.bonusMax, penaltyMax: g('pPenMax') ? g('pPenMax').value : P.penaltyMax, win: g('pWin') ? g('pWin').value : P.win, grace: g('pGrace') ? g('pGrace').value : P.grace, train: g('pTrain').checked, tBonus: g('pTBon') ? g('pTBon').checked : P.tBonus, tPenalty: g('pTPen') ? g('pTPen').checked : P.tPenalty, tBonusMax: g('pTBonMax') ? g('pTBonMax').value : P.tBonusMax, tPenaltyMax: g('pTPenMax') ? g('pTPenMax').value : P.tPenaltyMax, tTarget: g('pTTarget') ? g('pTTarget').value : P.tTarget, tPhase: g('pTPhase') ? g('pTPhase').value : P.tPhase, tWin: g('pTWin') ? g('pTWin').value : P.tWin, tGrace: g('pTGrace') ? g('pTGrace').value : P.tGrace }; if (closed()) { alert('החודש נסגר: אי אפשר לשנות את מדיניות הציון שלו.'); return; } G.policy.set(MK, v); render(); }
+        function copyPol() { if (closed()) { alert('החודש נסגר.'); return; } G.policy.copyFrom(MK); render(); }
         function NOW16() { const d = new Date(); return TODAY + 'T' + G.pad(d.getHours()) + ':' + G.pad(d.getMinutes()); }
         function transitional() { const st = G.term.state(); if (st.state === 'caretaker' && st.mk === MK) return ' • <b style="color:#fb923c">ממשלת מעבר: המועד חלף ולא הושבעה ממשלה חדשה</b>'; return ''; }
         function saveTerm() {
@@ -318,12 +353,19 @@
         window.addEventListener('gov:pwa', renderPwa); window.addEventListener('DOMContentLoaded', () => { renderPwa(); setTimeout(renderPwa, 1500); });
         window.addEventListener('gov:sync', () => { if (!document.activeElement || !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) renderCloud(); });
 
+        function renderLang() {
+            const b = $('langBox'); if (!b || !G.langLevel) return; const T = [['pt', 'פורטוגזית', '🇧🇷'], ['en', 'אנגלית', '🇬🇧']].map(x => ({ k: x[0], n: x[1], f: x[2], s: G.langLevel(x[0]) })).filter(x => x.s);
+            if (!T.length) { b.innerHTML = '<div class="flex items-center gap-3 flex-wrap"><div class="text-2xl">🗣️</div><div class="flex-1"><div class="font-bold text-white text-sm">לימוד שפה</div><div class="text-[11px] text-slate-400">עוד לא התחלת. שיעור קצר מסמן את הרמה שלך ומתחיל רצף.</div></div><a href="lesson.html" class="g-btn pri">לשיעור</a><a href="level.html#test" class="g-btn">מיון רמה</a></div>'; return; }
+            b.innerHTML = '<div class="flex items-center justify-between mb-2"><h2 class="font-bold text-white text-sm">🗣️ לימוד שפה: איפה אני והרצף</h2><a href="lesson.html" class="g-btn pri">▶ לשיעור של היום</a></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">' + T.map(x => { const s = x.s, today = s.todayXp > 0; return `<a href="${x.k === 'en' ? 'level.html#en' : 'level.html'}" class="block bg-slate-900/60 border ${today ? 'border-emerald-500/50' : 'border-slate-700'} rounded-xl p-3"><div class="flex items-center gap-3"><div class="text-3xl">${x.f}</div><div class="flex-1"><div class="font-bold text-white">${x.n}: רמה ${h(s.name)}</div><div class="text-[11px] text-slate-400">${s.tests ? s.passed + ' מבחנים עברת מתוך ' + s.tests : 'עוד לא נבחנת'} · ${s.weekXp} נק׳ ב-7 ימים</div></div><div class="text-center"><div class="text-2xl">🔥</div><b class="text-white">${s.streak}</b><div class="text-[9px] text-slate-400">ימי רצף</div></div></div><div class="text-[11px] mt-2 ${today ? 'text-emerald-300' : 'text-amber-300'}">${today ? '✅ למדת היום (' + s.todayXp + ' נק׳)' : s.streak ? '⚠️ עוד לא למדת היום, הרצף של ' + s.streak + ' ימים בסכנה' : 'עוד לא למדת היום'}</div></a>`; }).join('') + '</div>';
+        }
         function renderScore() {
             const sc = G.score(MK), names = { promises: 'הבטחות', daily: 'עקביות יומית', self: 'הערכה עצמית', issues: 'סוגיות ומבצעים', learn: 'יציבות בלימוד שפות', tasks: 'ביצוע משימות', plan: 'עמידה בתכנון שבועי' };
             const g = sc.total != null ? G.gradeFor(sc.total) : null, day = Number(TODAY.slice(8)), dim = G.daysInMonth(MK);
             $('scoreBox').innerHTML = `<div class="flex items-center justify-between mb-3"><h2 class="font-bold text-white text-sm">📊 ציון הממשלה (עד כה)</h2><a href="review.html" class="text-[11px] text-amber-400 hover:underline">פירוט ←</a></div>
                 <div class="text-center mb-3">${g ? ring(sc.total, g) + `<div class="text-xs text-slate-400 -mt-1">${sc.total} מתוך 100</div>` : '<div class="text-sm text-slate-400 py-3">אין עדיין מספיק נתונים לציון</div>'}</div>
                 <div class="space-y-2 text-[11px]">${sc.parts.map(p => `<div><div class="flex justify-between text-slate-300"><span>${names[p.id]} <span class="text-slate-500">(${p.w}%)</span></span><span>${p.v == null ? 'אין מספיק נתונים' : Math.round(p.v)}</span></div>${bar(p.v || 0, '#fbbf24')}</div>`).join('')}</div>
+                ${sc.langAdj && sc.langAdj.pts ? `<a href="lang.html" class="block mt-2 text-[11px] rounded-lg border ${sc.langAdj.pts > 0 ? 'border-sky-500/40 bg-sky-500/10 text-sky-300' : 'border-rose-500/40 bg-rose-500/10 text-rose-300'} px-2 py-1">🗣️ לימוד שפה: ${sc.langAdj.pts > 0 ? '+' : ''}${sc.langAdj.pts} נקודות (${sc.langAdj.mins} דק׳ מתוך ${sc.langAdj.expected} ביעד, 4 שבועות)</a>` : ''}
+                ${sc.trainAdj && sc.trainAdj.pts ? `<a href="calendar.html" class="block mt-2 text-[11px] rounded-lg border ${sc.trainAdj.pts > 0 ? 'border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300' : 'border-rose-500/40 bg-rose-500/10 text-rose-300'} px-2 py-1">🏋️ אימונים: ${sc.trainAdj.pts > 0 ? '+' : ''}${sc.trainAdj.pts} נקודות (${sc.trainAdj.days} ימי אימון מתוך ${sc.trainAdj.expected} ביעד)</a>` : ''}
                 ${sc.wins && sc.wins.n ? `<a href="wins.html" class="block mt-2 text-[11px] rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-emerald-300">🏆 הישגים מעבר להבטחות: ${sc.wins.n} (${sc.bonus > 0 ? '+' + sc.bonus + ' נקודות בונוס לציון' : 'ללא בונוס עד כה'}${sc.wins.capped ? ', הגעת לתקרה' : ''})</a>` : '<a href="wins.html" class="block mt-2 text-[11px] text-slate-500 hover:text-emerald-300">🏆 הוסף הישג שלא היה בהבטחות</a>'}
                 <div class="text-[10px] text-slate-500 mt-3">יום ${day} מתוך ${dim} בחודש. ציון ההבטחות דורש לפחות ${sc.min.promises} הבטחות (יש ${sc.promisesN}), והעקביות היומית לפחות ${sc.min.daily} ימים עם רישום (יש ${sc.dailyDays}).</div>`;
         }
@@ -393,7 +435,8 @@
         function doImport(ev) { const f = ev.target.files[0]; if (!f) return; G.importAll(f, (n, err) => { if (err) alert(err); else { alert('שוחזרו ' + n + ' רשומות.'); render(); } }); ev.target.value = ''; }
 
         // כל אזור מוצג בנפרד: תקלה באחד לא מורידה את השאר, והשגיאה מוצגת בבירור (כדי שאפשר יהיה לצלם ולדווח)
-        const SECTIONS = [['greet', renderHeader], ['term', renderTerm], ['elBanner', renderElBanner], ['lawBox', renderLaws], ['alerts', renderAlerts], ['today', renderDaily], ['promisesBox', renderPromises], ['issuesBox', renderIssues], ['agenda', renderAgenda], ['routinesBox', renderRoutines], ['scoreBox', renderScore], ['govBox', renderGov], ['viz', renderViz], ['cloud', renderCloud], ['aiCard', renderAi], ['settings', renderSettings]];
+        const SECTIONS = [['greet', renderHeader], ['term', () => { renderTerm(); renderPol(); }], ['elBanner', renderElBanner], ['lawBox', renderLaws], ['alerts', renderAlerts], ['today', renderDaily], ['promisesBox', renderPromises], ['issuesBox', renderIssues], ['agenda', renderAgenda], ['routinesBox', renderRoutines], ['langBox', renderLang], ['trainBox', () => { $('trainBox').innerHTML = window.GOVTRAIN ? GOVTRAIN.widgetHtml() : ''; }], ['scoreBox', renderScore], ['govBox', renderGov], ['viz', renderViz], ['cloud', renderCloud], ['aiCard', renderAi], ['settings', renderSettings]];
+        function trTg(id) { GOVTRAIN.toggle(G.localDate(), id); render(); }
         function renderElBanner() { const d = G.elections.due(); $('elBanner').innerHTML = d ? `<a href="elections.html" class="block g-card" style="border-color:#fbbf24"><b class="text-amber-300">🗳️ הגיע הזמן לבחירות</b> <span class="text-xs text-slate-300">נשארו ${d.daysLeft} ימים לחודש, ועוד לא נפתחו בחירות ל-${h(G.monthLabel(d.mk))}. בחר איזו מפלגה תוביל את החודש הבא.</span></a>` : ''; }
         function lawMark(id, kept) { const note = kept ? '' : (prompt('מה קרה? (אפשר להשאיר ריק)') || ''); const r = G.bills.mark(id, G.localDate(), kept, note); if (!r.ok) alert(r.error); render(); }
         function renderLaws() { const l = G.bills.pendingToday(); $('lawBox').innerHTML = l.length ? `<div class="g-card" style="border-color:#a78bfa"><h2 class="font-bold text-violet-300 text-sm mb-2">📜 חוקים לסימון היום</h2><div class="space-y-1.5">${l.map(b => `<div class="flex flex-wrap items-center gap-2 text-xs bg-slate-900/70 border border-slate-700 rounded-lg px-2.5 py-1.5"><span class="flex-1 min-w-[10rem]">${h(b.title)}</span><button class="g-btn" onclick="lawMark('${h(b.id)}',true)">✓ קיימתי</button><button class="g-btn" onclick="lawMark('${h(b.id)}',false)">✗ הפרתי</button></div>`).join('')}</div></div>` : ''; }

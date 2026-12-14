@@ -19,15 +19,30 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.46.0"></script>
-    <script src="gov-nav.js?v=0.46.0"></script>
-    <script src="gov-vocab-data.js?v=0.46.0"></script>
-    <script src="gov-vocab-more.js?v=0.46.0"></script>
-    <script src="gov-vocab-more2.js?v=0.46.0"></script>
-    <script src="gov-vocab.js?v=0.46.0"></script>
-    <script src="gov-articles.js?v=0.46.0"></script>
-    <script src="gov-articles2.js?v=0.46.0"></script>
-    <script src="gov-boost.js?v=0.46.0"></script>
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-vocab-data.js?v=0.60.28"></script>
+    <script src="gov-vocab-more.js?v=0.60.28"></script>
+    <script src="gov-vocab-more2.js?v=0.60.28"></script>
+    <script src="gov-vocab-more3.js?v=0.60.28"></script>
+    <script src="gov-vocab-more4.js?v=0.60.28"></script>
+    <script src="gov-vocab-more5.js?v=0.60.28"></script>
+    <script src="gov-vocab-more6.js?v=0.60.28"></script>
+    <script src="gov-vocab-more7.js?v=0.60.28"></script>
+    <script src="gov-vocab-more8.js?v=0.60.28"></script>
+    <script src="gov-vocab-more9.js?v=0.60.28"></script>
+    <script src="gov-vocab-more11.js?v=0.60.28"></script>
+    <script src="gov-vocab-fix.js?v=0.60.28"></script>
+    <script src="gov-vocab-more10.js?v=0.60.28"></script>
+    <script src="gov-vocab-more12.js?v=0.60.28"></script>
+    <script src="gov-vocab-more13.js?v=0.60.28"></script>
+    <script src="gov-vocab-more14.js?v=0.60.28"></script>
+    <script src="gov-vocab-en.js?v=0.60.28"></script>
+    <script src="gov-vocab.js?v=0.60.28"></script>
+    <script src="gov-level.js?v=0.60.28"></script>
+    <script src="gov-articles.js?v=0.60.28"></script>
+    <script src="gov-articles2.js?v=0.60.28"></script>
+    <script src="gov-boost.js?v=0.60.28"></script>
     <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🚀 מאיץ שפה</h1>
         <p class="text-slate-400 text-sm mt-1">ארבע שיטות מבוססות מחקר מעל אוצר המילים והטקסטים של הפורטוגזית: כיול ביטחון, מוקשים, דיבור וציון, וכיסוי מילים בטקסט.</p></header>
     <main class="max-w-3xl mx-auto px-4">
@@ -52,20 +67,21 @@
         }
 
         // ---------- כיול ----------
-        function newQ() { const id = B.pickCal(); const q = V.mc(id, 'pt2he'); Q = q ? { q, sure: null, pick: null, res: null } : null; }
+        function newQ() { const id = B.pickCal(); const q = V.typed(id, Math.random() < 0.5 ? 'pt2he' : 'he2pt'); Q = q ? { q, sure: null, pick: null, res: null } : null; }
         function cal() {
             if (!Q) newQ(); const S = B.calStats();
             const head = `<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4 mb-3"><h2 class="font-bold text-white mb-1">איך זה עובד</h2><p class="text-xs text-slate-300 leading-relaxed">לפני שרואים את התשובות, מצהירים אם אתה "בטוח" או "מנחש". טעות בביטחון גבוה היא הלמידה החזקה ביותר, ולכן המילה הופכת ל"מוקש" וחוזרת עד שתזכור. ניחוש נכון לא מקדם את המילה, כי יכול להיות שזה מזל.</p></div>`;
             const stat = `<div class="grid grid-cols-3 gap-2 text-center text-xs my-3"><div class="bg-slate-900/60 rounded-lg p-2"><div class="text-lg font-black text-emerald-400">${S.sureAcc == null ? '-' : S.sureAcc + '%'}</div>דיוק כש"בטוח" (${S.hi})</div><div class="bg-slate-900/60 rounded-lg p-2"><div class="text-lg font-black text-amber-400">${S.guessAcc == null ? '-' : S.guessAcc + '%'}</div>דיוק כש"מנחש" (${S.lo})</div><div class="bg-slate-900/60 rounded-lg p-2"><div class="text-lg font-black text-rose-400">${S.mines}</div>מוקשים פעילים</div></div><div class="text-[11px] text-slate-400">${h(S.verdict)}</div>`;
             if (!Q) return head + '<div class="text-sm text-slate-400">אין מילים זמינות.</div>';
             const q = Q.q;
-            let body = `<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4"><div class="text-center"><div class="bt-big" dir="ltr">${h(q.prompt)}</div><button class="text-sm text-sky-300 mt-1" onclick="V.speak(Q.q.say,false)">🔊 הקראה</button></div>`;
+            let body = `<div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4"><div class="text-center"><div class="bt-big" dir="${q.dir === 'pt2he' ? 'ltr' : 'rtl'}">${h(q.prompt)}</div><button class="text-sm text-sky-300 mt-1" onclick="V.speak(Q.q.say,false)">🔊 הקראה</button></div>`;
             if (Q.sure === null) body += `<div class="text-center text-sm text-slate-300 mt-3">כמה אתה בטוח בתרגום?</div><div class="grid grid-cols-2 gap-2 mt-2"><button class="bt-opt text-center" onclick="setSure(true)">💪 בטוח</button><button class="bt-opt text-center" onclick="setSure(false)">🤔 מנחש</button></div>`;
-            else { body += `<div class="text-xs text-slate-400 text-center mt-2">${Q.sure ? '💪 בטוח' : '🤔 מנחש'}: מה הפירוש?</div>` + q.options.map((o, i) => `<button class="bt-opt ${Q.res ? (i === q.correct ? 'ok' : i === Q.pick ? 'no' : '') : ''}" ${Q.res ? 'disabled' : ''} onclick="pickCal(${i})">${h(o.text)}</button>`).join('');
-                if (Q.res) { const m = { mine: ['💣', 'טעית בביטחון: המילה הפכה למוקש ותחזור אליך. זה בדיוק הרגע שבו נלמד הכי הרבה.', 'text-rose-300'], shaky: ['🍀', 'נכון, אבל ניחשת: המילה לא התקדמה בלוח החזרות.', 'text-amber-300'], solid: ['✅', 'נכון ובביטחון. המילה מתקדמת.', 'text-emerald-300'], miss: ['❌', 'טעית כשניחשת, וזה בסדר. המילה תחזור.', 'text-slate-300'] }[Q.res.kind]; body += `<div class="text-sm mt-3 ${m[2]}">${m[0]} <span>${m[1]}</span></div><button class="bt-opt text-center mt-3" style="background:#fbbf24;color:#0f172a;font-weight:800" onclick="Q=null;render()">שאלה הבאה ←</button>`; } }
+            else { body += `<div class="text-xs text-slate-400 text-center mt-2">${Q.sure ? '💪 בטוח' : '🤔 מנחש'}: ${q.dir === 'pt2he' ? 'כתבו את הפירוש בעברית' : 'כתבו את המילה בפורטוגזית'} (בלי אפשרויות)</div><input id="calIn" class="bt-opt" style="width:100%;margin-top:8px;text-align:${q.lang === 'he' ? 'right' : 'left'}" dir="${q.lang === 'he' ? 'rtl' : 'ltr'}" autocomplete="off" autocapitalize="off" spellcheck="false" ${Q.res ? 'disabled value="' + h(Q.text || '') + '"' : ''}>${Q.res ? '' : '<button class="bt-opt text-center" onclick="typeCal()">בדוק</button>'}`;
+                if (Q.res) { const m = { mine: ['💣', 'טעית בביטחון: המילה הפכה למוקש ותחזור אליך. זה בדיוק הרגע שבו נלמד הכי הרבה.', 'text-rose-300'], shaky: ['🍀', 'נכון, אבל ניחשת: המילה לא התקדמה בלוח החזרות.', 'text-amber-300'], solid: ['✅', 'נכון ובביטחון. המילה מתקדמת.', 'text-emerald-300'], miss: ['❌', 'טעית כשניחשת, וזה בסדר. המילה תחזור.', 'text-slate-300'] }[Q.res.kind]; body += `<div class="text-sm mt-3">התשובה: <b dir="${q.lang === 'he' ? 'rtl' : 'ltr'}">${h(q.show)}</b></div><div class="text-sm mt-1 ${m[2]}">${m[0]} <span>${m[1]}</span></div><button class="bt-opt text-center mt-3" style="background:#fbbf24;color:#0f172a;font-weight:800" onclick="Q=null;render()">שאלה הבאה ←</button>`; } }
             return head + body + '</div>' + stat;
         }
         function setSure(v) { Q.sure = v; render(); }
+        function typeCal() { if (Q.res) return; const t = $('calIn').value; if (!t.trim()) return; const q = Q.q, r = V.check(t, q.accept, q.lang), ok = r.res === 'exact' || r.res === 'accent'; Q.text = t; let pid = null; if (!ok && q.lang === 'pt') { const w = V.words().find(x => x.id !== q.id && x.pt === t.trim().toLowerCase()); if (w) pid = w.id; } Q.res = B.answerCal(q.id, Q.sure, ok, pid); render(); }
         function pickCal(i) { if (Q.res) return; Q.pick = i; Q.res = B.answerCal(Q.q.id, Q.sure, i === Q.q.correct, Q.q.options[i] && Q.q.options[i].id); render(); }
 
         // ---------- מוקשים ----------

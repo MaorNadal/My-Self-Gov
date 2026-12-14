@@ -6,6 +6,7 @@
     const today = () => G.localDate();
     const ci = (v, a, b, d) => { v = Number(v); return Number.isInteger(v) && v >= a && v <= b ? v : d; };
     const api = { rnd: Math.random };
+    const XPA = (sk, p, src) => { try { if (window.GOV_LEVEL) window.GOV_LEVEL.award(sk, p, src); } catch (e) { } };
     const pick = a => a[Math.floor(api.rnd() * a.length)];
     const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(api.rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -13,7 +14,7 @@
     function stat(x) { x = x && typeof x === 'object' ? x : {}; return { b: ci(x.b, 0, 5, 0), ok: ci(x.ok, 0, 1e6, 0), bad: ci(x.bad, 0, 1e6, 0), due: DATE_RE.test(x.due) ? x.due : '', at: DATE_RE.test(x.at) ? x.at : '', adv: DATE_RE.test(x.adv) ? x.adv : '', last: DATE_RE.test(x.last) ? x.last : '' }; }
     function clean(o) {
         o = o && typeof o === 'object' && !Array.isArray(o) ? o : {}; const c = o.cfg && typeof o.cfg === 'object' ? o.cfg : {};
-        const cfg = { variant: 'br', batch: ci(c.batch, 10, 30, 12), rate: [0.6, 0.8, 0.9, 1].includes(Number(c.rate)) ? Number(c.rate) : 0.9, sent: ci(c.sent, 5, 30, 8), auto: c.auto !== false, unlearned: c.unlearned === true, dir: ['he2pt', 'pt2he', 'mix'].includes(c.dir) ? c.dir : 'mix' };
+        const cfg = { variant: 'br', batch: ci(c.batch, 10, 30, 12), rate: [0.6, 0.8, 0.9, 1].includes(Number(c.rate)) ? Number(c.rate) : 0.9, sent: ci(c.sent, 5, 30, 8), auto: c.auto !== false, unlearned: c.unlearned === true, adult: c.adult === true, dir: ['he2pt', 'pt2he', 'mix'].includes(c.dir) ? c.dir : 'mix', mode: ['mix', 'type', 'choice'].includes(c.mode) ? c.mode : 'mix' };
         const map = m => { const r = {}; if (m && typeof m === 'object' && !Array.isArray(m)) Object.keys(m).slice(0, 5000).forEach(k => { if (ID_RE.test(k)) r[k] = stat(m[k]); }); return r; };
         const custom = (Array.isArray(o.custom) ? o.custom : []).filter(x => x && typeof x === 'object' && ID_RE.test(String(x.id)) && String(x.he || '').trim() && String(x.pt || '').trim()).slice(0, 500).map(x => ({ id: String(x.id), he: String(x.he).trim().slice(0, 80), pt: String(x.pt).trim().slice(0, 80) }));
         const sessions = (Array.isArray(o.sessions) ? o.sessions : []).filter(x => x && DATE_RE.test(x.date)).slice(-120).map(x => ({ date: x.date, kind: ['learn', 'practice', 'sent'].includes(x.kind) ? x.kind : 'practice', n: ci(x.n, 0, 100000, 0), ok: ci(x.ok, 0, 100000, 0), secs: ci(x.secs, 0, 86400, 0) }));
@@ -48,10 +49,10 @@
         if (ok) { s.ok++; if (s.adv !== t) { s.b = Math.min(5, s.b + 1); s.adv = t; } } else { s.bad++; s.b = Math.max(0, s.b - 2); s.adv = ''; }
         s.due = G.addDays(t, BOX_DAYS[s.b]);
     };
-    api.answerWord = (id, ok) => { if (!byId(id)) return null; const s = state(); const st = s.w[id] || (s.w[id] = stat()); advance(st, !!ok); if (s.sess) { s.sess.n++; if (ok) s.sess.ok++; } save(); return st; };
+    api.answerWord = (id, ok, kind) => { if (!byId(id)) return null; XPA(kind === 'listen' ? ['listen', 'read'] : kind === 'write' ? ['write', 'read'] : 'read', ok ? (kind === 'write' ? 4 : 2.5) : 0.5, 'vocab'); const s = state(); const st = s.w[id] || (s.w[id] = stat()); advance(st, !!ok); if (s.sess) { s.sess.n++; if (ok) s.sess.ok++; } save(); return st; };
     api.markKnown = id => { if (!byId(id)) return null; const s = state(), t = today(), st = s.w[id] || (s.w[id] = stat()); st.at = st.at || t; st.b = Math.max(st.b, 3); st.adv = t; st.last = t; st.due = G.addDays(t, BOX_DAYS[st.b]); save(); return st; };
     api.setBox = (id, b) => { if (!byId(id)) return null; const s = state(), t = today(), st = s.w[id] || (s.w[id] = stat()); st.at = st.at || t; st.b = ci(b, 0, 5, 0); st.due = G.addDays(t, BOX_DAYS[st.b]); st.adv = ''; save(); return st; };
-    api.answerSent = (id, ok) => { if (!sById(id)) return null; const s = state(), st = s.s[id] || (s.s[id] = stat()); advance(st, !!ok); if (s.sess) { s.sess.n++; if (ok) s.sess.ok++; } save(); return st; };
+    api.answerSent = (id, ok, kind) => { if (!sById(id)) return null; XPA(kind === 'listen' ? ['listen', 'write'] : ['write', 'read'], ok ? 5 : 1, 'sent'); const s = state(), st = s.s[id] || (s.s[id] = stat()); advance(st, !!ok); if (s.sess) { s.sess.n++; if (ok) s.sess.ok++; } save(); return st; };
     api.summary = () => {
         const s = state(), t = today(), ws = words(), by = {}; let learned = 0, mastered = 0, due = 0;
         ws.forEach(w => { const st = s.w[w.id], b = by[w.cat] || (by[w.cat] = { cat: w.cat, total: 0, learned: 0, mastered: 0 }); b.total++; if (st && st.at) { learned++; b.learned++; if (st.b >= 4) { mastered++; b.mastered++; } if (st.due && st.due <= t) due++; } });
@@ -89,13 +90,23 @@
         shuffle(all.filter(x => x.cat === w.cat)).concat(shuffle(all.filter(x => x.cat !== w.cat))).forEach(x => { if (opts.length >= 3) return; const v = val(x); if (seen.has(v) || (!toPt && x.he === w.he)) return; seen.add(v); opts.push({ text: v, id: x.id }); });
         const options = shuffle(opts.concat([{ text: correct, id }])); return { kind: 'mc', id, dir, prompt: toPt ? w.he : ptOf(w), say: speakText(ptOf(w)), options, correct: options.findIndex(o => o.id === id) };
     };
-    api.typed = id => { const w = byId(id); if (!w) return null; const acc = [w.pt, w.pp].filter(Boolean).reduce((a, p) => a.concat(String(p).split(' / ')), []).map(x => x.replace(/\.\.\./g, '').trim()).filter(Boolean); return { kind: 'type', id, dir: 'he2pt', prompt: w.he, accept: acc, say: speakText(ptOf(w)) }; };
-    api.practiceQ = (id, opt) => {
-        opt = opt || {}; const st = state().w[id], b = st ? st.b : 0, r = api.rnd(), tts = opt.tts !== false;
-        if (st && b >= 4 && r < 0.6) return api.typed(id);
-        if (b <= 1) return api.mc(id, r < 0.3 && tts ? 'listen' : (r < 0.65 ? 'pt2he' : 'he2pt'));
-        return api.mc(id, r < 0.25 && tts ? 'listen' : (r < 0.6 ? 'he2pt' : 'pt2he'));
+    /* שאלת הקלדה (בלי אפשרויות). dir: he2pt (רואים עברית, כותבים פורטוגזית) | pt2he (רואים פורטוגזית, כותבים משמעות בעברית) | listen2pt (שומעים, כותבים את המילה) | listen2he (שומעים, כותבים משמעות). */
+    api.typed = (id, dir) => {
+        const w = byId(id); if (!w) return null; dir = ['he2pt', 'pt2he', 'listen2pt', 'listen2he'].includes(dir) ? dir : 'he2pt';
+        const acc = [w.pt, w.pp].filter(Boolean).reduce((a, p) => a.concat(String(p).split(' / ')), []).map(x => x.replace(/\.\.\./g, '').trim()).filter(Boolean), toHe = dir.endsWith('2he');
+        return { kind: 'type', id, dir, lang: toHe ? 'he' : 'pt', prompt: dir.startsWith('listen') ? '' : (toHe ? ptOf(w) : w.he), accept: toHe ? [w.he].concat(w.heAlts || []) : acc, show: toHe ? w.he : acc[0], say: speakText(ptOf(w)) };
     };
+    api.typedDir = tts => { const d = ['he2pt', 'pt2he']; if (tts) d.push('listen2pt', 'listen2he'); return d[Math.floor(api.rnd() * d.length)]; };
+    api.practiceQ = (id, opt) => {
+        opt = opt || {}; const st = state().w[id], b = st ? st.b : 0, r = api.rnd(), tts = opt.tts !== false, mode = opt.mode || state().cfg.mode;
+        const mcQ = () => b <= 1 ? api.mc(id, r < 0.3 && tts ? 'listen' : (r < 0.65 ? 'pt2he' : 'he2pt')) : api.mc(id, r < 0.25 && tts ? 'listen' : (r < 0.6 ? 'he2pt' : 'pt2he'));
+        if (mode === 'type') return api.typed(id, api.typedDir(tts));
+        if (mode === 'choice') return mcQ();
+        if (st && b >= 4 && r < 0.6) return api.typed(id, api.typedDir(tts)); if (api.rnd() < 0.4) return api.typed(id, api.typedDir(tts));
+        return mcQ();
+    };
+    /* שאלת מבחן בלמידה: לפי ההגדרה, בלי אפשרות לנחש כשמצב הקלדה */
+    api.learnQ = (id, tts) => { const m = state().cfg.mode, r = api.rnd(); if (m === 'type' || (m === 'mix' && r < 0.5)) return api.typed(id, api.typedDir(tts)); const dirs = tts ? ['pt2he', 'he2pt', 'listen'] : ['pt2he', 'he2pt']; return api.mc(id, dirs[Math.floor(r * 1e3) % dirs.length]); };
     const noAcc = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '');
     const normPt = s => noAcc(String(s).toLowerCase()).replace(/[-‐‑]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
     const keepPt = s => String(s).toLowerCase().normalize('NFC').replace(/[-‐‑]/g, '').replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
@@ -118,6 +129,16 @@
         return { kind: 'sent', id, dir, prompt: dir === 'he2pt' ? x.he : sPt(x), accept: dir === 'he2pt' ? pts : hes, model: dir === 'he2pt' ? sPt(x) : x.he, more: (dir === 'he2pt' ? pts.filter(p => p !== sPt(x)) : x.heAlts).slice(0, 2), bank: dir === 'he2pt' ? shuffle(sPt(x).replace(/[.,!?¿¡]/g, '').split(/\s+/).filter(Boolean)) : [], say: sPt(x) };
     };
 
+    // ---------- ציון למשפט ופירוק למילים ----------
+    const toks = (t, lang) => (lang === 'he' ? normHe(t) : keepPt(t)).split(' ').filter(Boolean);
+    api.sentScore = (text, accepted, lang) => {
+        const T = toks(text, lang), key = x => lang === 'he' ? stem(x) : noAcc(x); if (!T.length) return { score: 0, hits: [], toks: [], best: accepted[0] };
+        let best = { score: -1 }; accepted.forEach(a => { const A = toks(a, lang), used = A.map(() => false), hits = T.map(() => false); let n = 0; T.forEach((t, i) => { const j = A.findIndex((x, k) => !used[k] && key(x) === key(t)); if (j >= 0) { used[j] = true; hits[i] = true; n++; } }); const p = n / T.length, r = n / (A.length || 1), f = n ? 2 * p * r / (p + r) : 0; let sc = Math.round(f * 100); const inOrder = n === A.length && A.length === T.length && T.every((t, i) => key(t) === key(A[i])); if (inOrder && lang !== 'he') sc = keepPt(text) === keepPt(a) ? 100 : 96; else if (f === 1) sc = 90; /* אותן מילים בסדר שונה */ if (sc > best.score) best = { score: sc, hits, toks: T, best: a }; });
+        return best;
+    };
+    let GL = null;
+    api.gloss = tok => { if (!GL) { GL = {}; const add = (k, v) => { k = String(k).toLowerCase().replace(/[.,;:!?()"«»—–…¿¡]/g, '').trim(); if (k && !k.includes(' ') && !GL[k]) GL[k] = v; }; words().forEach(w => String(w.pt).split(/\s*[\/,]\s*/).forEach(p => add(p, w.he))); (window.GOV_ARTICLES || []).forEach(a => Object.keys(a.gl || {}).forEach(k => add(k, a.gl[k]))); } const k = String(tok).toLowerCase().replace(/[.,;:!?()"«»—–…¿¡]/g, '').trim(); return GL[k] || GL[noAcc(k)] || ''; };
+    api.breakdown = text => String(text).replace(/[¿¡]/g, '').split(/\s+/).filter(Boolean).map(w => ({ w, he: api.gloss(w) }));
     // ---------- זמן וסשנים ----------
     // זמן פעיל בלבד: בין שתי פעולות ברצף נספרות עד 45 שניות
     api.startSession = kind => { const s = state(); s.sess = { kind, n: 0, ok: 0, secs: 0, last: Date.now() }; return s.sess; };

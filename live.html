@@ -58,17 +58,32 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
-    <script src="gov-core.js?v=0.46.0"></script>
-    <script src="gov-nav.js?v=0.46.0"></script>
-    <script src="gov-viz.js?v=0.46.0"></script>
-    <script src="gov-money.js?v=0.46.0"></script>
-    <script src="gov-scen.js?v=0.46.0"></script>
-    <script src="gov-cq-data.js?v=0.46.0"></script>
-    <script src="gov-cq.js?v=0.46.0"></script>
-    <script src="gov-vocab-data.js?v=0.46.0"></script>
-    <script src="gov-vocab-more.js?v=0.46.0"></script>
-    <script src="gov-vocab-more2.js?v=0.46.0"></script>
-    <script src="gov-vocab.js?v=0.46.0"></script>
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-viz.js?v=0.60.28"></script>
+    <script src="gov-money.js?v=0.60.28"></script>
+    <script src="gov-scen.js?v=0.60.28"></script>
+    <script src="gov-cq-data.js?v=0.60.28"></script>
+    <script src="gov-cq.js?v=0.60.28"></script>
+    <script src="gov-vocab-data.js?v=0.60.28"></script>
+    <script src="gov-vocab-more.js?v=0.60.28"></script>
+    <script src="gov-vocab-more2.js?v=0.60.28"></script>
+    <script src="gov-vocab-more3.js?v=0.60.28"></script>
+    <script src="gov-vocab-more4.js?v=0.60.28"></script>
+    <script src="gov-vocab-more5.js?v=0.60.28"></script>
+    <script src="gov-vocab-more6.js?v=0.60.28"></script>
+    <script src="gov-vocab-more7.js?v=0.60.28"></script>
+    <script src="gov-vocab-more8.js?v=0.60.28"></script>
+    <script src="gov-vocab-more9.js?v=0.60.28"></script>
+    <script src="gov-vocab-more11.js?v=0.60.28"></script>
+    <script src="gov-vocab-fix.js?v=0.60.28"></script>
+    <script src="gov-vocab-more10.js?v=0.60.28"></script>
+    <script src="gov-vocab-more12.js?v=0.60.28"></script>
+    <script src="gov-vocab-more13.js?v=0.60.28"></script>
+    <script src="gov-vocab-more14.js?v=0.60.28"></script>
+    <script src="gov-vocab-en.js?v=0.60.28"></script>
+    <script src="gov-vocab.js?v=0.60.28"></script>
+    <script src="gov-level.js?v=0.60.28"></script>
     <div class="lv-wrap">
         <div class="lv-top">
             <div><h1>📡 מרכז שליטה חי</h1><div class="lv-sub"><span class="pulse" id="pulse"></span><span id="clock"></span><span>·</span><span id="upd"></span></div></div>
@@ -96,7 +111,7 @@
             const iss = G.issues.all().filter(i => ['open', 'handling'].includes(i.status));
             const tl = SAFE(() => G.timelog.on(td), []) || [], tlMin = tl.reduce((s, x) => s + (x.mins || 0), 0), byP = {}; tl.forEach(x => { const k = x.pid ? (SAFE(() => G.portfolios.get(x.pid).name, '') || 'תיק') : 'ללא תיק'; byP[k] = (byP[k] || 0) + (x.mins || 0); });
             const ms = MM.money.summary(mk), trip = MM.trips.next(), ts = trip ? MM.trips.stats(trip.id) : null, wk = G.wins.bonus(mk), tr = trend(mk, 6), trv = tr.map(x => x.v);
-            const cq = SAFE(() => GOV_CQ.latest(), null), cqs = cq ? SAFE(() => GOV_CQ.score(cq), null) : null, vs = SAFE(() => GOV_VOCAB.summary(), null);
+            const cq = SAFE(() => GOV_CQ.latest(), null), cqs = cq ? SAFE(() => GOV_CQ.score(cq), null) : null, vs = SAFE(() => GOV_VOCAB.summary(), null), LVL = [['pt', 'פורטוגזית', '🇧🇷'], ['en', 'אנגלית', '🇬🇧']].map(x => { const l = SAFE(() => G.langLevel(x[0]), null); return l ? `<div class="sm" style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px"><span>${x[2]} ${x[1]}: רמה <b>${esc(l.name)}</b></span><span class="mut">🔥 ${l.streak} · ${l.todayXp ? '✅ היום ' + l.todayXp + ' נק׳' : '⚠️ עוד לא היום'} · ${l.weekXp} נק׳ בשבוע</span></div>` : ''; }).join('');
             const lang = SAFE(() => G.langs.all(), []).map(l => ({ l, st: SAFE(() => G.langs.stats(l.id), null) })).filter(x => x.st);
             const ev = SAFE(() => G.events.upcoming(td, G.addDays(td, 7)), []) || [], pctM = ms.budget ? Math.round(ms.spent / ms.budget * 100) : null, streak = lang.reduce((m, x) => Math.max(m, x.st.streak || 0), 0);
             $('clock').textContent = new Date().toLocaleString('he-IL', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); $('upd').textContent = 'עודכן ' + new Date().toLocaleTimeString('he-IL');
@@ -121,7 +136,7 @@
               ${pn('money', 'c4', '💰', 'הוצאות החודש', ['money.html', 'פתח'], `<div class="split"><div><div class="big">₪${fmt(ms.spent)}</div><div class="sm mut">${ms.budget ? 'מתוך ₪' + fmt(ms.budget) : 'ללא תקציב'}</div></div><div>${V.line([{ v: ms.cum, c: '#fbbf24' }].concat(ms.budget ? [{ v: Array.from({ length: ms.dim }, (x, i) => Math.round(ms.budget * (i + 1) / ms.dim)), c: '#64748b', dash: true }] : []), { h: 70, w: 220, max: ms.budget || 0 })}</div></div>${topCats.length ? `<div style="margin-top:8px">${V.bars(topCats.map(k => ({ l: MM.money.CATS[k][0] + ' ' + MM.money.CATS[k][1], v: ms.by[k], t: '₪' + fmt(ms.by[k]) })))}</div>` : '<div class="empty">אין הוצאות החודש.</div>'}${ms.tripSpent ? '<div class="sm" style="color:#38bdf8">✈️ ₪' + fmt(ms.tripSpent) + ' מהן מנסיעה</div>' : ''}`)}
               ${pn('trip', 'c4', '✈️', 'נסיעה קרובה', ['trip.html', 'פתח'], ts ? `<div class="big" style="color:#fbbf24">${ts.daysTo != null && ts.daysTo > 0 ? ts.daysTo + ' ימים' : 'בנסיעה'}</div><div class="sm mut mb6">${esc(ts.trip.dest)}${ts.trip.from ? ' · ' + esc(ts.trip.from.split('-').reverse().join('.')) : ''}</div>${V.bars([{ l: 'מוכנות', v: ts.check.pct, max: 100, t: ts.check.done + ' מתוך ' + ts.check.total, c: '#22c55e' }].concat(ts.trip.budget ? [{ l: 'תקציב', v: Math.min(100, ts.spent / ts.trip.budget * 100), max: 100, t: '₪' + fmt(ts.spent) + ' מתוך ₪' + fmt(ts.trip.budget), c: ts.spent > ts.trip.budget ? '#f87171' : '#38bdf8' }] : []))}` : '<div class="empty">אין נסיעה מתוכננת.<br><a href="trip.html" style="color:var(--acc)">צור נסיעה</a></div>', '#38bdf8')}
               ${pn('wins', 'c4', '🏆', 'הישגי הממשלה', ['wins.html', 'פתח'], `<div class="split"><div class="big" style="color:#34d399">+${wk.pts}</div><div><div class="sm mut">בונוס החודש · ${wk.n} הישגים${wk.capped ? ' · הגעת לתקרה' : ''}</div>${V.bars([{ l: 'ניצול התקרה', v: wk.pts, max: wk.cap, t: wk.pts + ' מתוך ' + wk.cap, c: '#34d399' }])}</div></div><div class="sm mut" style="margin-top:6px">הישג = משהו מעבר להבטחות ולסוגיות. <a href="wins.html" style="color:var(--acc)">הוסף</a></div>`, '#34d399')}
-              ${pn('lang', 'c4', '🇧🇷', 'פורטוגזית ושפות', ['vocab.html', 'תרגל'], vs ? `<div class="split"><div style="width:96px;flex:none">${V.gauge(vs.total ? Math.round(vs.learned / vs.total * 100) : 0, { size: 96, label: '', color: '#a78bfa' })}</div><div class="sm"><div><b style="font-size:15px">${vs.learned}</b> / ${vs.total} מילים</div><div class="mut">${vs.mastered} שולטות · ${vs.due} לחזרה היום</div><div class="mut">${vs.todayMins} דק' היום · ${vs.sentSeen}/${vs.sentTotal} משפטים</div></div></div>${lang.length ? '<div class="sm mut" style="margin-top:6px">' + lang.map(x => esc(x.l.name) + ': רצף ' + x.st.streak + ' ימים').join(' · ') + '</div>' : ''}` : '<div class="empty">אין נתונים.</div>', '#a78bfa')}
+              ${pn('lang', 'c4', '🇧🇷', 'פורטוגזית ושפות', ['vocab.html', 'תרגל'], (LVL ? '<a href="level.html" style="display:block;text-decoration:none;color:inherit;margin-bottom:8px">' + LVL + '</a>' : '') + (vs ? `<div class="split"><div style="width:96px;flex:none">${V.gauge(vs.total ? Math.round(vs.learned / vs.total * 100) : 0, { size: 96, label: '', color: '#a78bfa' })}</div><div class="sm"><div><b style="font-size:15px">${vs.learned}</b> / ${vs.total} מילים</div><div class="mut">${vs.mastered} שולטות · ${vs.due} לחזרה היום</div><div class="mut">${vs.todayMins} דק' היום · ${vs.sentSeen}/${vs.sentTotal} משפטים</div></div></div>${lang.length ? '<div class="sm mut" style="margin-top:6px">' + lang.map(x => esc(x.l.name) + ': רצף ' + x.st.streak + ' ימים').join(' · ') + '</div>' : ''}` : '<div class="empty">אין נתונים.</div>'), '#a78bfa')}
               ${pn('elem', 'c4', '🔥', 'היסודות שלי', ['central.html', 'פתח'], cqs && cqs.ready ? `<div class="split"><div style="width:100px;flex:none">${V.donut(GOV_CQ.EK.map(e => ({ l: GOV_CQ.EL[e].l, v: cqs.shares[e], c: EC[e] })), { size: 100, center: GOV_CQ.EL[cqs.dom].ic })}</div><div class="sm"><b style="color:${EC[cqs.dom]};font-size:15px">${GOV_CQ.EL[cqs.dom].l} ${cqs.shares[cqs.dom]}%</b><div class="mut">${cqs.conf.level === 'clear' ? 'תוצאה חדה' : cqs.conf.level === 'probable' ? 'תוצאה סבירה' : 'פרופיל משולב'} · איכות ${cqs.quality.level === 'high' ? 'גבוהה' : cqs.quality.level === 'mid' ? 'סבירה' : 'נמוכה'}</div></div></div>` : '<div class="empty">עדיין אין תוצאת שאלון מרכזי.<br><a href="central.html" style="color:var(--acc)">התחל</a></div>', '#f97316')}
               ${pn('issues', 'c4', '⚖️', 'סוגיות פתוחות', ['issues.html', 'פתח'], iss.length ? iss.sort((a, b) => (b.severity || 0) - (a.severity || 0)).slice(0, 5).map(i => `<div class="tk"><span class="pr" style="background:${(i.severity || 0) >= 4 ? '#f87171' : (i.severity || 0) >= 3 ? '#fbbf24' : '#64748b'}"></span><span class="tt">${esc(i.title)}</span><span class="d">${i.status === 'handling' ? 'בטיפול' : 'פתוחה'}</span></div>`).join('') + (iss.length > 5 ? `<div class="sm mut center">ועוד ${iss.length - 5}…</div>` : '') : '<div class="empty">אין סוגיות פתוחות. 👌</div>', '#f87171')}
             </div>`;

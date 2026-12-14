@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>לוח שנה ואימונים - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+        .cal-d { min-height: 62px; text-align: right; border: 1px solid #334155; border-radius: 10px; background: #0f172a99; padding: 4px 5px; }
+        .cal-d:hover { border-color: #38bdf8; } .cal-sel { border-color: #f59e0b !important; box-shadow: 0 0 0 1px #f59e0b; } .cal-today { background: #1e3a5f; }
+        @media (max-width: 640px) { .cal-d { min-height: 54px; padding: 3px; } }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-train-data.js?v=0.60.28"></script>
+    <script src="gov-train.js?v=0.60.28"></script>
+    <script src="gov-nutrition.js?v=0.60.28"></script>
+    <header class="max-w-5xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">📅 לוח שנה ואימונים</h1>
+        <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">לוח חודשי אחד לאירועים ולאימונים: בוחרים אימונים מהספרייה ומהתוכנית השבועית, מתכננים ליום מסוים, מסמנים כשבוצעו ועוקבים אחרי הרצף. הכול דיווח עצמי.</p></header>
+    <main class="max-w-5xl mx-auto px-4 space-y-4 mt-4">
+        <div id="c-stats" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+        <div id="c-tabs" class="flex flex-wrap gap-2 justify-center"></div>
+        <section id="c-cal" class="g-card"></section>
+        <section id="c-day" class="g-card space-y-3"></section>
+        <section id="c-lib" class="g-card hidden"></section>
+        <section id="c-plan" class="g-card hidden space-y-3"></section>
+        <section id="c-prog" class="g-card hidden space-y-3"></section>
+        <section class="g-card max-w-2xl mx-auto w-full"><h3 class="font-bold text-sm text-white mb-2">💾 ייבוא מגיבוי QB Master Class וייצוא</h3>
+            <div class="flex flex-wrap gap-2 items-center"><label class="g-btn cursor-pointer">⬆️ ייבוא מגיבוי QB<input type="file" accept="application/json" class="hidden" onchange="importQb(event)"></label><button class="g-btn" onclick="exportTr()">⬇️ ייצוא האימונים (JSON)</button></div>
+            <div id="c-imsg" class="text-xs mt-2"></div>
+            <p class="text-[10px] text-slate-500 mt-2">הייבוא קורא רק את יומני הדרילים והתרגילים ואת סימוני לוח השנה של QB (הגיבוי המאוחד, גיבוי האימונים או גיבוי הלוח). כל ביצוע עבר נכנס כ"בוצע". תאריכים עתידיים מדולגים, ופריט שכבר קיים ביום לא נוסף שוב. כל השאר בקובץ, כולל מפתחות API, מתעלם.</p></section>
+        <section class="g-card max-w-2xl mx-auto w-full"><div class="flex items-center justify-between gap-2 flex-wrap"><h3 class="font-bold text-sm text-white">🎯 מעקב אוטומטי לאימונים</h3><button class="g-btn pri" onclick="GOV.autotrack.dialog({metric:'train.days',title:'להתאמן 12 ימים החודש',target:12})">🎯 צור מעקב</button></div><div data-atp class="mt-3"></div></section>
+        <p class="text-[10px] text-slate-500 text-center max-w-2xl mx-auto">התוכניות והספרייה הן תוכן כללי שנכתב ללא יועץ כושר או רופא, ואינן ייעוץ רפואי או מקצועי. תוכנית הקוורטרבק והדרילים הותאמו מאפליקציית QB Master Class (כדורגל אמריקאי). אם יש לך פציעה, מחלה או ספק, התייעץ עם איש מקצוע לפני שמתחילים. אפשר גם להוסיף אימון חופשי משלך.</p>
+    </main>
+    <script>
+        const G = window.GOV, T = window.GOVTRAIN, $ = id => document.getElementById(id), h = G.esc, L = T.L, NOW = G.localDate();
+        let openSets = new Set(), sel = NOW, vm = G.monthOf(NOW), tab = 'cal', flt = 'all', prog = 'pro', msgTxt = '';
+        const WD = () => L(['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'], ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+        const fmtDate = ds => { const d = new Date(Number(ds.slice(0, 4)), Number(ds.slice(5, 7)) - 1, Number(ds.slice(8))); return WD()[d.getDay()] + ' ' + Number(ds.slice(8)) + '/' + Number(ds.slice(5, 7)); };
+        const flash = (he, en) => { msgTxt = L(he, en); render(); };
+        function stat(v, he, en, c) { return `<div class="g-card text-center"><div class="text-2xl font-black ${c}">${v}</div><div class="text-[11px] text-slate-300">${L(he, en)}</div></div>`; }
+        function renderStats() { const m = T.month(vm), s = T.streak();
+            $('c-stats').innerHTML = stat(m.days, 'ימי אימון בחודש', 'Training days this month', 'text-fuchsia-400') + stat(m.done, 'תרגילים שבוצעו בחודש', 'Exercises done this month', 'text-sky-400') + stat(m.planned, 'מתוכננים שעוד לא סומנו', 'Planned, not yet marked', 'text-amber-400') + stat(s + ' 🔥', 'רצף ימי אימון', 'Training-day streak', 'text-emerald-400'); }
+        function renderTabs() { $('c-tabs').innerHTML = [['cal', '📅', 'לוח חודשי', 'Month calendar'], ['lib', '🏋️', 'ספריית אימונים', 'Training library'], ['plan', '🧠', 'מתכנן אימונים', 'Training planner'], ['prog', '📈', 'התקדמות בתרגילים', 'Exercise progress']].map(t => `<button class="g-btn ${tab === t[0] ? 'pri' : ''}" onclick="tab='${t[0]}';msgTxt='';render()">${t[1]} ${L(t[2], t[3])}</button>`).join(''); }
+        function renderCal() {
+            const first = new Date(Number(vm.slice(0, 4)), Number(vm.slice(5)) - 1, 1).getDay(), n = G.daysInMonth(vm); let o = '';
+            for (let i = 0; i < first; i++) o += '<div></div>';
+            for (let d = 1; d <= n; d++) { const ds = vm + '-' + String(d).padStart(2, '0'), s = T.daySummary(ds), ev = G.events.on(ds).length;
+                const col = !s.total ? '' : s.done === s.total ? '#34d399' : s.done ? '#fbbf24' : (ds < NOW ? '#f87171' : '#38bdf8');
+                o += `<button class="cal-d${ds === sel ? ' cal-sel' : ''}${ds === NOW ? ' cal-today' : ''}" onclick="pick('${ds}')"><div class="text-xs font-bold ${ds === NOW ? 'text-amber-300' : 'text-slate-200'}">${d}</div>
+                    ${s.total ? `<div class="text-[10px] font-bold" style="color:${col}">🏋️ ${s.done}/${s.total}</div>` : ''}${ev ? `<div class="text-[10px] text-slate-400">🤝 ${ev}</div>` : ''}</button>`; }
+            $('c-cal').innerHTML = `<div class="flex justify-between items-center mb-3"><button class="g-btn" onclick="mv(-1)">→</button><div class="text-center"><div class="font-black text-white">${h(G.monthLabel(vm))}</div><button class="text-[11px] text-sky-300" onclick="mv(0)">${L('חזרה להיום', 'Back to today')}</button></div><button class="g-btn" onclick="mv(1)">←</button></div>
+                <div class="grid grid-cols-7 gap-1 mb-1 text-center text-[10px] font-bold text-slate-400">${WD().map(x => `<div>${x}</div>`).join('')}</div><div class="grid grid-cols-7 gap-1">${o}</div>
+                <p class="text-[10px] text-slate-500 mt-2">${L('🏋️ בוצע/מתוכנן ליום. ירוק: הכול בוצע. כתום: חלק. כחול: מתוכנן קדימה. אדום: מתוכנן ולא בוצע ביום שעבר. 🤝 אירועים מלוח הזמן.', '🏋️ done/planned for the day. Green: all done. Amber: some. Blue: planned ahead. Red: planned but not done on a past day. 🤝 events from the schedule.')}</p>`;
+        }
+        const pick = ds => { sel = ds; msgTxt = ''; renderCal(); renderDay(); $('c-day').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+        function mv(d) { vm = d === 0 ? G.monthOf(NOW) : G.addMonths(vm, d); if (d === 0) sel = NOW; render(); }
+        function setsHtml(e) {
+            const rg = T.range(e.r), n = Math.max((e.sets || []).length, rg ? rg.sets : 3), last = T.history('ex', e.r, sel, 3), pr = T.best('ex', e.r), sg = T.suggest(e.r, sel), lastSets = last[0] ? last[0].sets : [];
+            const fmt = x => (x.w ? x.w + ' ' + L('ק״ג', 'kg') + ' × ' : L('משקל גוף × ', 'bodyweight × ')) + x.r;
+            let rows = ''; for (let i = 0; i < n; i++) { const s0 = (e.sets || [])[i], ph = lastSets[i] || lastSets[lastSets.length - 1] || {};
+                rows += `<div class="flex items-center gap-2"><span class="w-10 text-slate-400">${L('סט', 'Set')} ${i + 1}</span><input id="sw-${e.id}-${i}" type="number" min="0" max="500" step="0.25" class="g-inp" style="margin:0;width:5.5rem" value="${s0 ? s0.w : ''}" placeholder="${ph.w != null ? ph.w : ''}" onchange="saveSets('${e.id}',${n})"><span class="text-slate-400">${L('ק״ג', 'kg')}</span><input id="sr-${e.id}-${i}" type="number" min="1" max="100" class="g-inp" style="margin:0;width:4.5rem" value="${s0 ? s0.r : ''}" placeholder="${ph.r != null ? ph.r : ''}" onchange="saveSets('${e.id}',${n})"><span class="text-slate-400">${L('חזרות', 'reps')}</span></div>`; }
+            const alts = T.alternatives(e.r), swp = alts.length && !e.sets ? `<div class="flex items-center gap-2"><span class="text-slate-400">🔄 ${L('החלף בתרגיל דומה', 'Swap for a similar exercise')}</span><select class="g-inp" style="margin:0;max-width:16rem" onchange="swapEx('${e.id}',this.value)"><option value="">${L('בחר...', 'Choose...')}</option>${alts.map(a => `<option value="${a}">${h(T.tx(T.EX[a]).name)}</option>`).join('')}</select></div>` : '';
+            return `<div class="mt-2 mr-2 space-y-1.5 text-[11px] border-t border-slate-700 pt-2">${swp}
+                ${last.length ? `<div class="text-slate-400">${L('בפעם הקודמת', 'Last time')} (${h(last[0].ds)}): ${h(last[0].sets.map(fmt).join(' · '))}</div>` : `<div class="text-slate-500">${L('אין עדיין תיעוד קודם לתרגיל הזה.', 'No earlier log for this exercise yet.')}</div>`}
+                ${pr ? `<div class="text-slate-400">🏆 ${L('שיא (הערכת 1RM)', 'Best (estimated 1RM)')}: ${h(fmt(pr))} · ${pr.e1} ${L('ק״ג', 'kg')} · ${h(pr.ds)}</div>` : ''}
+                ${sg ? `<div class="text-amber-300">💡 ${h(L(sg.he, sg.en))}</div>` : ''}${rows}
+                <div class="flex gap-2"><button class="g-btn" onclick="addSetRow('${e.id}',${n})">➕ ${L('הוסף סט', 'Add set')}</button>${rg ? `<span class="text-slate-500 self-center">${L(`יעד: ${rg.sets} סטים × ${rg.lo}${rg.hi > rg.lo ? '-' + rg.hi : ''} חזרות`, `Target: ${rg.sets} sets × ${rg.lo}${rg.hi > rg.lo ? '-' + rg.hi : ''} reps`)}</span>` : ''}</div></div>`; }
+        function entryHtml(e) { const fut = sel > NOW, nm = T.name(e), sub = e.k === 'ex' ? T.tx(T.EX[e.r]).detail : e.k === 'dr' ? T.tx(T.DR[e.r]).dur : '', ns = e.sets ? e.sets.length : 0, op = openSets.has(e.id);
+            return `<div id="en-${e.id}" class="text-xs bg-slate-900/70 border border-slate-700 rounded-lg px-3 py-2" style="border-right:4px solid ${e.d ? '#34d399' : '#475569'}"><div class="flex items-center gap-2">
+                <button id="cb-${e.id}" class="g-btn ${e.d ? 'pri' : ''}" ${fut ? 'disabled style="opacity:.4" title="' + h(L('אי אפשר לסמן כבוצע יום שעוד לא הגיע', 'You cannot mark a future day as done')) + '"' : ''} onclick="tg('${e.id}')">${e.d ? '✅' : '⬜'}</button>
+                <span class="flex-1 min-w-0" dir="auto">${e.k === 'dr' ? '🎯' : e.k === 'ex' ? '🏋️' : '📝'} <b class="text-slate-100">${h(nm)}</b>${sub ? `<span class="text-[10px] text-slate-400"> · ${h(sub)}</span>` : ''}<span id="ns-${e.id}" class="text-[10px] text-emerald-300">${ns ? ` · ${ns} ${L('סטים', 'sets')}` : ''}</span></span>
+                ${e.k === 'ex' ? `<button class="g-btn ${op ? 'pri' : ''}" title="${h(L('תיעוד סטים, משקלים וחזרות', 'Log sets, weights and reps'))}" onclick="tgSets('${e.id}')">📝 ${L('סטים', 'Sets')}</button>` : ''}
+                <label class="text-[10px] text-slate-400 flex items-center gap-1">${L('דק׳', 'min')}<input type="number" min="0" max="600" value="${e.m || ''}" class="g-inp" style="margin:0;width:4rem" onchange="setM('${e.id}',this.value)"></label>
+                <button class="text-rose-300" title="${h(L('הסר מהיום', 'Remove from this day'))}" onclick="rm('${e.id}')">✕</button></div>${op && e.k === 'ex' ? setsHtml(e) : ''}</div>`; }
+        function swapEx(id, nr) { if (!nr) return; const r = T.swap(sel, id, nr); if (!r.ok) return flash(r.error === 'dup' ? 'התרגיל הזה כבר קיים ביום הזה.' : 'לא ניתן להחליף.', r.error === 'dup' ? 'That exercise is already on this day.' : 'Could not swap.'); msgTxt = ''; openSets.delete(id); render(); }
+        function tgSets(id) { openSets.has(id) ? openSets.delete(id) : openSets.add(id); renderDay(); }
+        function readSets(id, n) { const o = []; for (let i = 0; i < n + 12; i++) { const w = $('sw-' + id + '-' + i), r = $('sr-' + id + '-' + i); if (!w || !r) break; if (r.value === '') continue; o.push({ w: w.value === '' ? 0 : Number(w.value), r: Number(r.value) }); } return o; }
+        function saveSets(id, n) { T.setSets(sel, id, readSets(id, n)); const e = T.day(sel).find(x => x.id === id); if (e) { const b = $('cb-' + id), c = $('en-' + id), k = $('ns-' + id); if (b) { b.textContent = e.d ? '✅' : '⬜'; b.classList.toggle('pri', e.d); } if (c) c.style.borderRight = '4px solid ' + (e.d ? '#34d399' : '#475569'); if (k) k.textContent = e.sets ? ' · ' + e.sets.length + ' ' + L('סטים', 'sets') : ''; } renderStats(); renderCal(); }
+        function addSetRow(id, n) { const cur = T.day(sel).find(x => x.id === id), have = cur && cur.sets ? cur.sets.length : 0; if (n >= 12) return; const sets = readSets(id, n); const last = sets[sets.length - 1] || { w: 0, r: 8 }; sets.push(last); T.setSets(sel, id, sets); renderDay(); }
+        function renderDay() {
+            const list = T.day(sel), ev = G.events.on(sel), fut = sel > NOW, dn = list.filter(x => x.d).length, mins = list.filter(x => x.d).reduce((a, x) => a + x.m, 0);
+            const dayLbl = (p, n) => L('יום ' + n + ': ', 'Day ' + n + ': ') + T.tx(T.PR[p].days[n]);
+            const dayOpts = T.DATA.programs.map(p => `<optgroup label="${h(T.tx(p))}">${Object.keys(p.days).map(n => `<option value="${p.id}|${n}">${h(dayLbl(p.id, n))}</option>`).join('')}</optgroup>`).join('');
+            const exOpts = T.DATA.programs.map(p => `<optgroup label="${h(T.tx(p))}">${T.DATA.ex.filter(x => x.p === p.id).map(x => `<option value="${x.id}">${h(L('י' + x.day + ': ', 'D' + x.day + ': ') + T.tx(x).name)}</option>`).join('')}</optgroup>`).join('');
+            const drOpts = Object.keys(T.DATA.cats).map(c => `<optgroup label="${h(T.DATA.cats[c].ic + ' ' + T.tx(T.DATA.cats[c]))}">${T.DATA.drills.filter(x => x.cat === c).map(x => `<option value="${x.id}">${h(x.name)}</option>`).join('')}</optgroup>`).join('');
+            $('c-day').innerHTML = `<div class="flex flex-wrap justify-between items-center gap-2"><h2 class="font-bold text-white text-sm">${h(fmtDate(sel))}${sel === NOW ? ' · ' + L('היום', 'today') : fut ? ' · ' + L('תכנון קדימה', 'planning ahead') : ''}</h2>
+                <div class="text-[11px] text-slate-400">${list.length ? L(`בוצעו ${dn} מתוך ${list.length}` + (mins ? ` · ${mins} דקות` : ''), `${dn} of ${list.length} done` + (mins ? ` · ${mins} min` : '')) : L('אין אימונים ליום הזה', 'No training on this day')}</div></div>
+                ${ev.length ? `<div class="text-[11px] text-slate-300 space-y-0.5">${ev.map(e => `<div>🤝 ${e.start ? `<span dir="ltr">${h(e.start)}</span> ` : ''}${h(e.title)}${e.done ? ' ✔️' : ''}</div>`).join('')}</div>` : ''}
+                <div class="space-y-1.5">${list.map(entryHtml).join('')}</div>
+                ${msgTxt ? `<div class="text-xs text-amber-300">${h(msgTxt)}</div>` : ''}
+                <div class="rounded-xl border border-dashed border-slate-600 p-3 space-y-2"><div class="text-[11px] font-bold text-slate-300">➕ ${L('הוספת אימון ליום הזה', 'Add training to this day')}</div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2 items-end">
+                        <label class="g-lab">${L('יום שלם מתוכנית אימונים', 'A whole day of a training program')}<select id="a-day" class="g-inp"><option value="">—</option>${dayOpts}</select></label>
+                        <label class="g-lab">${L('תרגיל מהתוכנית', 'An exercise from the plan')}<select id="a-ex" class="g-inp"><option value="">—</option>${exOpts}</select></label>
+                        <label class="g-lab">${L('דריל מהספרייה', 'A drill from the library')}<select id="a-dr" class="g-inp"><option value="">—</option>${drOpts}</select></label></div>
+                    <div class="flex flex-wrap gap-2 items-end"><button class="g-btn pri" onclick="addSel()">${L('הוסף את הנבחר', 'Add selected')}</button>
+                        <label class="g-lab flex-1 min-w-[10rem]">${L('או אימון חופשי (ריצה, יוגה, שחייה...)', 'Or a free workout (run, yoga, swim...)')}<input id="a-cu" class="g-inp" maxlength="80"></label>
+                        <label class="g-lab">${L('דקות', 'Minutes')}<input id="a-m" type="number" min="0" max="600" class="g-inp" style="width:5rem"></label>
+                        <button class="g-btn" onclick="addCu()">${L('הוסף אימון חופשי', 'Add free workout')}</button></div></div>`;
+        }
+        function addSel() { const dy = $('a-day').value, ex = $('a-ex').value, dr = $('a-dr').value; let added = 0, dup = 0;
+            if (dy) { const q = dy.split('|'), r = T.addPlanDay(sel, q[0], q[1]); added += r.added; dup += r.total - r.added; }
+            if (ex) { T.add(sel, { k: 'ex', r: ex }).ok ? added++ : dup++; } if (dr) { T.add(sel, { k: 'dr', r: dr }).ok ? added++ : dup++; }
+            if (!dy && !ex && !dr) return flash('בחר יום, תרגיל או דריל להוספה.', 'Pick a day, exercise or drill to add.');
+            flash(added ? `נוספו ${added} פריטים.` + (dup ? ` ${dup} כבר היו ביום הזה.` : '') : 'הפריטים שבחרת כבר קיימים ביום הזה.', added ? `${added} items added.` + (dup ? ` ${dup} were already on this day.` : '') : 'The items you picked are already on this day.'); }
+        function addCu() { const n = $('a-cu').value.trim(); if (n.length < 2) return flash('הזן שם אימון (לפחות 2 תווים).', 'Enter a workout name (at least 2 characters).'); const r = T.add(sel, { k: 'cu', n, m: $('a-m').value }); flash(r.ok ? 'האימון נוסף.' : 'לא ניתן להוסיף (היום מלא?).', r.ok ? 'Workout added.' : 'Could not add (is the day full?).'); }
+        function tg(id) { const r = T.toggle(sel, id); if (!r.ok && r.error === 'future') return flash('אי אפשר לסמן כבוצע יום שעוד לא הגיע.', 'You cannot mark a future day as done.'); msgTxt = ''; render(); }
+        function setM(id, v) { T.setMins(sel, id, v); renderDay(); renderStats(); }
+        function rm(id) { T.remove(sel, id); msgTxt = ''; render(); }
+        function addFromLib(k, r) { const x = T.add(sel, { k, r }); flash(x.ok ? `נוסף ל-${fmtDate(sel)}.` : 'הפריט כבר קיים ביום הנבחר.', x.ok ? `Added to ${fmtDate(sel)}.` : 'That item is already on the selected day.'); }
+        function addPlan(pr, n) { const x = T.addPlanDay(sel, pr, n); flash(`נוספו ${x.added} מתוך ${x.total} תרגילים ל-${fmtDate(sel)}.`, `${x.added} of ${x.total} exercises added to ${fmtDate(sel)}.`); }
+        function statLine(k, r) { const s = T.stats(k, r); return s.count ? L(`✅ בוצע ${s.count} פעמים · לאחרונה ${s.last}`, `✅ Done ${s.count} times · last ${s.last}`) : L('עדיין לא בוצע', 'Not done yet'); }
+        function renderLib() {
+            const cats = Object.keys(T.DATA.cats), dr = T.DATA.drills.filter(x => flt === 'all' || x.cat === flt);
+            $('c-lib').innerHTML = `<div class="text-[11px] text-amber-300 mb-3">${L('הפריטים נוספים ליום שנבחר בלוח: ', 'Items are added to the day selected in the calendar: ')}<b>${h(fmtDate(sel))}</b>${msgTxt ? ` · <span class="text-emerald-300">${h(msgTxt)}</span>` : ''}</div>
+                <h2 class="font-bold text-white text-sm mb-2">🏋️ ${L('תוכניות אימונים', 'Training programs')}</h2>
+                <div class="flex flex-wrap gap-2 mb-2">${T.DATA.programs.map(p => `<button class="g-btn ${prog === p.id ? 'pri' : ''}" onclick="prog='${p.id}';renderLib()">${h(T.tx(p))}</button>`).join('')}</div>
+                <p class="text-[11px] text-slate-400 mb-3">${h(L(T.PR[prog].dhe, T.PR[prog].den))}</p>
+                <div class="space-y-3 mb-6">${Object.keys(T.PR[prog].days).map(n => `<div class="rounded-xl border border-slate-700 bg-slate-900/60 p-3"><div class="flex flex-wrap justify-between items-center gap-2 mb-2"><div class="font-bold text-sky-300 text-xs">${L('יום ' + n + ': ', 'Day ' + n + ': ')}${h(T.tx(T.PR[prog].days[n]))}</div><button class="g-btn" onclick="addPlan('${prog}','${n}')">➕ ${L('הוסף את כל היום', 'Add the whole day')}</button></div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${T.DATA.ex.filter(x => x.p === prog && x.day === String(n)).map(x => { const t = T.tx(x); return `<div class="rounded-lg border border-slate-700 bg-slate-800/70 p-2.5 text-xs"><div class="font-bold text-white" dir="auto">${h(t.name)}</div><div class="text-amber-300 font-bold">${h(t.detail)}</div><p class="text-slate-400 mt-1">${h(t.desc)}</p>
+                        <div class="flex justify-between items-center gap-2 border-t border-slate-700 pt-2 mt-2"><span class="text-[10px] text-slate-500">${statLine('ex', x.id)}</span><button class="g-btn" onclick="addFromLib('ex','${x.id}')">➕</button></div></div>`; }).join('')}</div></div>`).join('')}</div>
+                <h2 class="font-bold text-white text-sm mb-2">🎯 ${L('ספריית דרילים (20)', 'Drill library (20)')}</h2>
+                <div class="flex flex-wrap gap-2 mb-3"><button class="g-btn ${flt === 'all' ? 'pri' : ''}" onclick="flt='all';renderLib()">${L('הכל', 'All')} (${T.DATA.drills.length})</button>${cats.map(c => `<button class="g-btn ${flt === c ? 'pri' : ''}" onclick="flt='${c}';renderLib()">${T.DATA.cats[c].ic} ${h(T.tx(T.DATA.cats[c]))} (${T.DATA.drills.filter(x => x.cat === c).length})</button>`).join('')}</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${dr.map(x => { const t = T.tx(x), c = T.DATA.cats[x.cat]; return `<div class="rounded-xl border border-slate-700 bg-slate-900/60 p-3 text-xs"><div class="flex justify-between items-start gap-2 mb-1"><b class="text-white" dir="ltr">${h(x.name)}</b><span class="text-[10px] px-2 py-0.5 rounded-full shrink-0" style="color:${c.c};background:${c.c}20;border:1px solid ${c.c}50">${c.ic}</span></div>
+                    <div class="flex flex-wrap gap-2 text-[10px] text-slate-400 mb-1"><span class="bg-slate-800 px-2 py-0.5 rounded">⏱️ ${h(t.dur)}</span><span class="bg-slate-800 px-2 py-0.5 rounded">🛠️ ${h(t.eq)}</span></div><p class="text-slate-300">${h(t.desc)}</p><p class="text-amber-300 border-t border-slate-800 pt-2 mt-2">💡 ${h(t.cue)}</p>
+                    <div class="flex justify-between items-center gap-2 border-t border-slate-800 pt-2 mt-2"><span class="text-[10px] text-slate-500">${statLine('dr', x.id)}</span><button class="g-btn" onclick="addFromLib('dr','${x.id}')">➕</button></div></div>`; }).join('')}</div>`;
+        }
+        function importQb(e) { const f = e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const r = T.importQb(rd.result), el = $('c-imsg');
+            el.innerHTML = r.ok ? `<span class="text-emerald-400">${h(L(`יובאו ${r.drills} דרילים, ${r.exercises} תרגילי תוכנית ו-${r.chips} סימוני לוח. דולגו ${r.skipped} (כפילות, עתיד או פריט לא מוכר).`, `Imported ${r.drills} drills, ${r.exercises} plan exercises and ${r.chips} calendar marks. Skipped ${r.skipped} (duplicate, future or unknown item).`))}</span>` : `<span class="text-rose-300">${h(r.error === 'bad' ? L('קובץ JSON לא תקין.', 'Invalid JSON file.') : L('לא נמצאו בקובץ נתוני אימונים של QB שאפשר לייבא.', 'No importable QB training data was found in the file.'))}</span>`; render(); }; rd.readAsText(f); e.target.value = ''; }
+        function exportTr() { const b = new Blob([T.exportJson()], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'training-' + NOW + '.json'; a.click(); URL.revokeObjectURL(a.href); }
+        const WDN = () => L(['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'], ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
+        const PHASE_TXT = {
+            mass: ['מסה: עודף קלורי מתון (בערך 250-300 קלוריות מעל התחזוקה), חלבון בערך 1.6-2.2 גרם לק״ג, שינה מספקת ועלייה הדרגתית בעומס. עלייה מהירה מדי בעיקר מוסיפה שומן.', 'Mass: a moderate calorie surplus (about 250-300 kcal above maintenance), protein around 1.6-2.2 g per kg, enough sleep and gradual load progression. Gaining too fast mostly adds fat.'],
+            recomp: ['הרכב גוף: סביב התחזוקה או גרעון קטן מאוד (עד כ-300 קלוריות), חלבון גבוה (בערך 1.8-2.4 גרם לק״ג), ושמירה על עומסים כבדים. אצל מי שמתאמן שנים זה איטי ומוגבל: לרוב מרוויחים או מסה או חיטוב בקצב מורגש. אם אחרי 8-12 שבועות אין התקדמות במשקלים, שקול שלב מסה ואחריו שלב חיטוב.', 'Recomposition: around maintenance or a very small deficit (up to about 300 kcal), high protein (about 1.8-2.4 g per kg), and keeping the loads heavy. For someone who has trained for years this is slow and limited: you usually gain either muscle or definition at a noticeable pace. If your lifts have not progressed after 8-12 weeks, consider a mass phase followed by a cut.'],
+            cut: ['חיטוב: גרעון קלורי של כ-300-500 קלוריות, חלבון גבוה (בערך 2.0-2.4 גרם לק״ג), משקלים כבדים כדי לשמור על השריר, ואם ההתאוששות נפגעת אפשר להפחית נפח סטים. התוכנית מוסיפה שני ימי קרדיו קל בימי המנוחה.', 'Cut: a calorie deficit of about 300-500 kcal, high protein (about 2.0-2.4 g per kg), heavy weights to keep muscle, and if recovery suffers you can reduce set volume. The plan adds two easy cardio days on rest days.'] };
+        function renderPlan() {
+            const mk = G.monthOf(NOW), P = G.policy.get(mk), plan = T.weekPlan(P.tTarget), ph = T.DATA && T.PHASES[P.tPhase];
+            const ses = plan.map(x => `<div class="rounded-xl border border-slate-700 bg-slate-900/60 p-3"><div class="font-bold text-sky-300 text-xs mb-2">${h(WDN()[x.dow])} · ${h(L(x.he, x.en))}</div>
+                <div class="space-y-1 text-xs">${x.ids.map(r => { const t = T.tx(T.EX[r]), sg = T.suggest(r); return `<div class="flex flex-wrap justify-between gap-2"><span class="text-slate-200" dir="auto">${h(t.name)}</span><span class="text-amber-300">${h(t.detail)}</span>${sg ? `<span class="basis-full text-[10px] text-slate-400">💡 ${h(L(sg.he, sg.en))}</span>` : ''}</div>`; }).join('')}</div></div>`).join('');
+            $('c-plan').innerHTML = `<h2 class="font-bold text-white text-sm">🧠 ${L('מתכנן אימונים', 'Training planner')}</h2>
+                <div class="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-slate-200">${L(`הממשלה קבעה ל${G.monthLabel(mk)}: ${P.tTarget} אימונים בשבוע · שלב: ${T.PHASES[P.tPhase].he}.`, `The government set for ${new Date(Number(mk.slice(0, 4)), Number(mk.slice(5)) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}: ${P.tTarget} workouts a week · phase: ${T.PHASES[P.tPhase].en}.`)} <a href="index.html" class="text-sky-300 underline">${L('לשינוי: הדשבורד, מדיניות הציון', 'To change it: the dashboard, score policy')}</a></div>
+                <p class="text-[11px] text-slate-300">${h(PHASE_TXT[P.tPhase][L(0, 1)])}</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">${ses}</div>
+                <p class="text-[10px] text-slate-500">${L('התבניות בנויות מספריית התרגילים המתקדמת (מסה לכל הגוף, דגש זרועות וכתפיים, תרגילים שמעמיסים את השריר בטווח מתוח) ומחלקות את השריר כך שכל קבוצה מתאמנת פעם עד פעמיים בשבוע לפי מספר האימונים. ההמלצות למשקל מבוססות על הסטים שתיעדת (התקדמות כפולה: קודם מעלים חזרות עד קצה הטווח, ואז משקל).', 'The templates are built from the advanced exercise library (whole-body mass, arms and shoulders focus, lifts that load the muscle at long lengths) and spread the muscles so each trains once or twice a week depending on the number of workouts. Weight suggestions come from the sets you logged (double progression: first add reps up to the top of the range, then weight).')}</p>
+                ${nutHtml(P.tPhase)}
+                ${bwHtml(P.tPhase)}
+                <div class="flex flex-wrap gap-2"><button class="g-btn pri" onclick="applyPlan(false)">📅 ${L('החל על שאר החודש בלוח', 'Apply to the rest of the month')}</button><button class="g-btn" onclick="applyPlan(true)">🔁 ${L('תכנן מחדש (מנקה מתוכנן שלא בוצע)', 'Re-plan (clears planned, not-done items)')}</button><button class="g-btn" onclick="applyPlan(false,28)">${L('4 שבועות קדימה', 'Next 4 weeks')}</button></div>
+                ${msgTxt ? `<div class="text-xs text-emerald-300">${h(msgTxt)}</div>` : ''}`; }
+
+        const NUTP = { mass: [275, 1.8, 'bulk'], recomp: [-150, 2.2, 'maintain'], cut: [-450, 2.2, 'cut'] };
+        function nutSuggest(phase) { const N = window.GOVNUT; if (!N) return null; const c = N.targets.calc({ goal: 'maintain' }); if (!c.ok) return null; const t = N.targets.get(), f = NUTP[phase] || NUTP.recomp; let kcal = c.tdee + f[0]; if (phase === 'cut') kcal = Math.max(kcal, Math.round(c.bmr * 1.05)); return { tdee: c.tdee, bmr: c.bmr, calories: Math.round(kcal / 10) * 10, protein: Math.round(t.weight * f[1]), goal: f[2], weight: t.weight, cur: t.calories ? { c: t.calories, p: t.protein, g: t.goal } : null }; }
+        function nutHtml(phase) { const n = nutSuggest(phase);
+            if (!n) return `<div class="rounded-xl border border-slate-700 p-3 text-xs text-slate-300">🍽️ ${L('כדי לחבר את השלב לתזונה צריך משקל, גובה וגיל.', 'To link the phase to nutrition, your weight, height and age are needed.')} <a class="text-sky-300 underline" href="nutrition.html">${L('מעבר לדף התזונה', 'Go to the nutrition page')}</a></div>`;
+            return `<div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-slate-200 space-y-1"><div class="font-bold text-emerald-300">🍽️ ${L('יעדי תזונה לשלב הזה', 'Nutrition targets for this phase')}</div>
+                <div>${L(`הערכת תחזוקה: בערך ${n.tdee} קלוריות ליום (נוסחת Mifflin-St Jeor עם מכפיל הפעילות שהגדרת). מוצע: ${n.calories} קלוריות ו-${n.protein} גרם חלבון ליום.`, `Estimated maintenance: about ${n.tdee} kcal a day (Mifflin-St Jeor with the activity multiplier you set). Suggested: ${n.calories} kcal and ${n.protein} g protein a day.`)}</div>
+                ${n.cur ? `<div class="text-slate-400">${L(`כרגע בדף התזונה: ${n.cur.c} קלוריות ו-${n.cur.p || '?'} גרם חלבון.`, `Currently on the nutrition page: ${n.cur.c} kcal and ${n.cur.p || '?'} g protein.`)}</div>` : ''}
+                <div class="text-[10px] text-slate-400">${L('זו הערכה מנוסחה בטווח שגיאה של כ-10% עד 15%. המדד האמיתי הוא מגמת המשקל לאורך 2-3 שבועות: אם לא זז, מתאימים בכ-100-150 קלוריות. לא מתעדכן אוטומטית.', 'This is a formula estimate with about 10-15% error. The real measure is your weight trend over 2-3 weeks: if it does not move, adjust by about 100-150 kcal. It never updates automatically.')}</div>
+                <button class="g-btn pri" onclick="applyNut()">✅ ${L('עדכן את יעדי התזונה שלי', 'Update my nutrition targets')}</button></div>`; }
+        function applyNut() { const P = G.policy.get(G.monthOf(NOW)), n = nutSuggest(P.tPhase); if (!n) return; window.GOVNUT.targets.save({ goal: n.goal, calories: n.calories, protein: n.protein }); flash(`יעדי התזונה עודכנו: ${n.calories} קלוריות, ${n.protein} גרם חלבון.`, `Nutrition targets updated: ${n.calories} kcal, ${n.protein} g protein.`); }
+        function bwHtml(phase) { const B = window.GOVNUT && window.GOVNUT.bw; if (!B) return ''; const ser = B.series(60), a = B.advice(phase), today = B.all()[NOW];
+            const MSG = { low: ['הקצב נמוך מהטווח לשלב הזה', 'The rate is below the range for this phase'], high: ['הקצב גבוה מהטווח לשלב הזה', 'The rate is above the range for this phase'], in: ['הקצב בטווח המתאים לשלב', 'The rate is within the range for this phase'] };
+            const dir = a.ok && a.state !== 'in' ? ((phase === 'cut' ? a.state === 'low' : a.state === 'high') ? 'down' : 'up') : '';
+            const adv = !a.ok ? L('כדי לקבל הערכה צריך לפחות 4 שקילות על פני 10 ימים לפחות (שקילת בוקר, אחרי שירותים ולפני אוכל).', 'To get an assessment you need at least 4 weigh-ins spread over at least 10 days (morning weight, after the toilet and before food).')
+                : L(`${MSG[a.state][0]}: ${a.perWeek > 0 ? '+' : ''}${a.perWeek} ק״ג בשבוע (${a.pct > 0 ? '+' : ''}${a.pct}%), טווח מקובל ${a.range[0]}% עד ${a.range[1]}%.`, `${MSG[a.state][1]}: ${a.perWeek > 0 ? '+' : ''}${a.perWeek} kg a week (${a.pct > 0 ? '+' : ''}${a.pct}%), usual range ${a.range[0]}% to ${a.range[1]}%.`) + (dir ? ' ' + L(dir === 'up' ? `אפשר להעלות בערך ${a.kcal} קלוריות ביום.` : `אפשר להפחית בערך ${a.kcal} קלוריות ביום.`, dir === 'up' ? `You could raise intake by about ${a.kcal} kcal a day.` : `You could lower intake by about ${a.kcal} kcal a day.`) : '');
+            return `<div class="rounded-xl border border-violet-500/30 bg-violet-500/10 p-3 text-xs text-slate-200 space-y-2"><div class="font-bold text-violet-300">⚖️ ${L('יומן משקל ומגמה', 'Body-weight log and trend')}</div>
+                <div class="flex flex-wrap items-center gap-2"><input id="bw-in" type="number" step="0.1" min="25" max="350" class="g-inp" style="margin:0;width:6rem" placeholder="${h(L('ק״ג', 'kg'))}" value="${today || ''}"><button class="g-btn pri" onclick="saveBw()">💾 ${L('שמור משקל להיום', "Save today's weight")}</button>${today ? `<button class="g-btn" onclick="delBw()">✕</button>` : ''}</div>
+                ${ser.length >= 2 ? T.chartSvg(ser.map(p => ({ ds: p.ds, e1: p.kg })), L('משקל גוף', 'Body weight')) : ''}
+                <div>${h(adv)}</div>
+                <div class="text-[10px] text-slate-400">${L('המגמה היא שיפוע ליניארי על 21 הימים האחרונים, ולכן מתעלמת מתנודות של יום (מים, מלח, מחזור). זו הערכה, לא החלטה: מתאימים אוכל רק אחרי 2-3 שבועות עקביים, ורק את התזונה, לא את האימונים. לא משתנה אוטומטית.', 'The trend is a linear slope over the last 21 days, so it ignores day-to-day swings (water, salt, cycle). It is an estimate, not a decision: adjust food only after 2-3 consistent weeks, and only the nutrition, not the training. It never changes anything automatically.')}</div></div>`; }
+        function saveBw() { const v = $('bw-in').value, r = window.GOVNUT.bw.set(NOW, v); flash(r.ok ? 'המשקל נשמר.' : 'משקל לא תקין (25 עד 350 ק״ג).', r.ok ? 'Weight saved.' : 'Invalid weight (25 to 350 kg).'); }
+        function delBw() { window.GOVNUT.bw.remove(NOW); flash('נמחק.', 'Deleted.'); }
+        let pg = '';
+        function renderProg() { const refs = T.loggedRefs(); if (!pg || !refs.some(x => x.r === pg)) pg = refs[0] ? refs[0].r : '';
+            if (!refs.length) { $('c-prog').innerHTML = `<h2 class="font-bold text-white text-sm">📈 ${L('התקדמות בתרגילים', 'Exercise progress')}</h2><p class="text-xs text-slate-400">${L('עדיין אין תרגילים עם סטים מתועדים. תעד סטים בלוח החודשי (כפתור "סטים") והגרף יופיע כאן.', 'No exercises with logged sets yet. Log sets in the month calendar (the "Sets" button) and the chart will appear here.')}</p>`; return; }
+            const pts = T.progress(pg), f = pts[0], l = pts[pts.length - 1], d = Math.round((l.e1 - f.e1) * 10) / 10, bst = Math.max.apply(null, pts.map(p => p.e1)), nm = T.tx(T.EX[pg]).name;
+            $('c-prog').innerHTML = `<h2 class="font-bold text-white text-sm">📈 ${L('התקדמות בתרגילים', 'Exercise progress')}</h2>
+                <select class="g-inp" style="max-width:24rem" onchange="pg=this.value;renderProg()">${refs.map(x => `<option value="${x.r}" ${x.r === pg ? 'selected' : ''}>${h(T.tx(T.EX[x.r]).name)} (${x.n})</option>`).join('')}</select>
+                ${pts.length >= 2 ? T.chartSvg(pts, nm) : `<p class="text-xs text-slate-400">${L('צריך לפחות שני אימונים מתועדים כדי להציג גרף.', 'At least two logged workouts are needed to show a chart.')}</p>`}
+                <div class="grid grid-cols-3 gap-2 text-center text-xs"><div class="g-card"><div class="text-lg font-black text-amber-300">${bst}</div>${L('שיא (1RM משוער)', 'Best (est. 1RM)')}</div><div class="g-card"><div class="text-lg font-black text-sky-300">${l.e1}</div>${L('אחרון', 'Latest')}</div><div class="g-card"><div class="text-lg font-black ${d >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${d > 0 ? '+' : ''}${d}</div>${L('שינוי מהפעם הראשונה', 'Change since first')}</div></div>
+                <div class="overflow-x-auto"><table class="w-full text-[11px] text-slate-300"><thead><tr class="text-slate-400"><th class="text-start">${L('תאריך', 'Date')}</th><th>${L('הסט הטוב ביותר', 'Best set')}</th><th>1RM</th><th>${L('נפח', 'Volume')}</th></tr></thead><tbody>${pts.slice().reverse().slice(0, 12).map(p => `<tr><td>${h(p.ds)}</td><td class="text-center">${p.w ? p.w + ' × ' + p.r : L('משקל גוף × ', 'Bodyweight × ') + p.r}</td><td class="text-center">${p.e1}</td><td class="text-center">${p.vol}</td></tr>`).join('')}</tbody></table></div>
+                <p class="text-[10px] text-slate-500">${L('1RM משוער = משקל × (1 + חזרות ÷ 30). זו הערכה גסה, מדויקת יותר בטווח 3-10 חזרות. בתרגילי משקל גוף מוצגות החזרות. ההתקדמות מושפעת גם משינה, תזונה ומנוחה, ולא רק מהתוכנית.', 'Estimated 1RM = weight × (1 + reps ÷ 30). It is a rough estimate, more accurate in the 3-10 rep range. For bodyweight lifts the reps are shown. Progress is also affected by sleep, food and rest, not only by the plan.')}</p>`; }
+        function applyPlan(replace, days) { const from = NOW, to = days ? G.addDays(NOW, days - 1) : G.monthOf(NOW) + '-' + String(G.daysInMonth(G.monthOf(NOW))).padStart(2, '0'); const r = T.applyPlan(from, to, { replace });
+            msgTxt = L(r.ok ? `נוספו ${r.added} פריטים ליומן` + (r.removed ? `, הוסרו ${r.removed} ישנים שלא בוצעו.` : '.') : 'לא ניתן לתכנן את הטווח.', r.ok ? `${r.added} items added to the calendar` + (r.removed ? `, ${r.removed} old not-done items removed.` : '.') : 'Could not plan that range.'); render(); }
+        function render() { renderStats(); renderTabs(); $('c-cal').classList.toggle('hidden', tab !== 'cal'); $('c-day').classList.toggle('hidden', tab !== 'cal'); $('c-lib').classList.toggle('hidden', tab !== 'lib'); $('c-plan').classList.toggle('hidden', tab !== 'plan'); $('c-prog').classList.toggle('hidden', tab !== 'prog'); if (tab === 'cal') { renderCal(); renderDay(); } else if (tab === 'lib') renderLib(); else if (tab === 'plan') renderPlan(); else renderProg(); }
+        window.addEventListener('DOMContentLoaded', render); window.addEventListener('storage', render);
+    </script>
+</body>
+</html>

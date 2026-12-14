@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שיעור שפה - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .lv-tab { background: #1e293b; border: 1px solid #475569; color: #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; text-decoration: none; }
+        .lv-tab.on { background: #fbbf24; color: #0f172a; border-color: #fbbf24; }
+        .lv-step { flex: 1; text-align: center; font-size: 11px; padding: 6px 2px; border-radius: 8px; background: #1e293b; border: 1px solid #334155; color: #94a3b8; }
+        .lv-step.on { background: #fbbf24; color: #0f172a; font-weight: 800; border-color: #fbbf24; } .lv-step.done { background: #064e3b; color: #6ee7b7; border-color: #047857; }
+        .lv-opt { display: block; width: 100%; text-align: start; padding: 12px 14px; margin-top: 8px; border-radius: 12px; border: 1px solid #475569; background: #0f172a; color: #f1f5f9; font-size: 15px; cursor: pointer; font-family: inherit; }
+        .lv-opt:hover { border-color: #fbbf24; }
+        .lv-ta { width: 100%; background: #020617; border: 1px solid #475569; border-radius: 12px; color: #fff; padding: 10px 12px; font-size: 17px; font-family: inherit; box-sizing: border-box; min-height: 64px; }
+        .lv-ta:focus { outline: none; border-color: #fbbf24; }
+        .lv-xpbar { height: 12px; border-radius: 999px; background: #1e293b; overflow: hidden; } .lv-xpbar i { display: block; height: 100%; border-radius: 999px; transition: width .6s; }
+        .ls-tile { border-radius:18px; padding:14px; background:linear-gradient(135deg,#1e293b,#0f172a); border:1px solid #475569; } .ls-hl { background:#fbbf24; color:#0f172a; border-radius:6px; padding:0 6px; font-weight:800; } .ls-w { cursor:pointer; border-bottom:1px dashed #64748b; } .ls-flame { animation: lsf 1.2s ease-in-out infinite alternate; display:inline-block; } @keyframes lsf { from { transform:scale(1) rotate(-4deg);} to { transform:scale(1.2) rotate(4deg);} } .lv-badge { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 16px; font-weight: 900; font-size: 20px; color: #0f172a; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-vocab-data.js?v=0.60.28"></script>
+    <script src="gov-vocab-more.js?v=0.60.28"></script>
+    <script src="gov-vocab-more2.js?v=0.60.28"></script>
+    <script src="gov-vocab-more3.js?v=0.60.28"></script>
+    <script src="gov-vocab-more4.js?v=0.60.28"></script>
+    <script src="gov-vocab-more5.js?v=0.60.28"></script>
+    <script src="gov-vocab-more6.js?v=0.60.28"></script>
+    <script src="gov-vocab-more7.js?v=0.60.28"></script>
+    <script src="gov-vocab-more8.js?v=0.60.28"></script>
+    <script src="gov-vocab-more9.js?v=0.60.28"></script>
+    <script src="gov-vocab-more11.js?v=0.60.28"></script>
+    <script src="gov-vocab-fix.js?v=0.60.28"></script>
+    <script src="gov-vocab-more10.js?v=0.60.28"></script>
+    <script src="gov-vocab-more12.js?v=0.60.28"></script>
+    <script src="gov-vocab-more13.js?v=0.60.28"></script>
+    <script src="gov-vocab-more14.js?v=0.60.28"></script>
+    <script src="gov-vocab-en.js?v=0.60.28"></script>
+    <script src="gov-vocab.js?v=0.60.28"></script>
+    <script src="gov-articles.js?v=0.60.28"></script>
+    <script src="gov-grammar-data.js?v=0.60.28"></script>
+    <script src="gov-en-data.js?v=0.60.28"></script>
+    <script src="gov-en-more.js?v=0.60.28"></script>
+    <script src="gov-en-more2.js?v=0.60.28"></script>
+    <script src="gov-en-ex.js?v=0.60.28"></script>
+    <script src="gov-en-adult.js?v=0.60.28"></script>
+    <script src="gov-level.js?v=0.60.28"></script>
+    <script src="gov-ai.js?v=0.60.28"></script>
+    <main class="max-w-2xl mx-auto px-4 pt-4" id="app"></main>
+    <script>
+    const G = window.GOV, V = window.GOV_VOCAB, h = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const KEY = 'gov_lesson', today = () => G.localDate(new Date());
+    const rdS = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return { pt: o.pt || { seen: {}, assoc: {}, done: {} }, en: o.en || { seen: {}, assoc: {}, done: {}, w: {} } }; } catch (e) { return { pt: { seen: {}, assoc: {}, done: {} }, en: { seen: {}, assoc: {}, done: {}, w: {} } }; } };
+    let ST = rdS(); const sv = () => { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { } };
+    const LVI = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 }, shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const norm = s => String(s || '').toLowerCase().replace(/[\u2019\u2018`]/g, "'").replace(/[.,!?;:"()]/g, ' ').replace(/\s+/g, ' ').trim();
+    function f1(text, acc) { const T = norm(text).split(' ').filter(Boolean); let best = 0; if (!T.length) return { score: 0, hits: [] }; let bh = T.map(() => false); [].concat(acc).forEach(a => { const A = norm(a).split(' ').filter(Boolean), used = A.map(() => false), hits = T.map(() => false); let n = 0; T.forEach((t, i) => { const j = A.findIndex((x, k) => !used[k] && x === t); if (j >= 0) { used[j] = true; hits[i] = true; n++; } }); const p = n / T.length, r = n / (A.length || 1), f = n ? 2 * p * r / (p + r) : 0, sc = Math.round(f * 100); if (sc > best) { best = sc; bh = hits; } }); return { score: best, hits: bh, toks: T }; }
+    let lang = 'pt', LV = window.GOV_LEVEL, P = null, step = 0, steps = [], R = null;
+    function say(t, slow) { if (lang === 'pt') return V.speak(t, slow); try { if (!('speechSynthesis' in window)) return false; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = slow ? 0.6 : 0.95; const v = (speechSynthesis.getVoices() || []).find(x => /^en/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); return true; } catch (e) { return false; } }
+    const sp = (t, slow) => `<button class="g-btn" onclick="say(this.dataset.t, ${slow ? 1 : 0})" data-t="${h(t)}">🔊${slow ? ' 🐢' : ''}</button>`;
+    // ---- עוזרי תוכן לפי שפה ----
+    function curLevel() { LV = lang === 'en' ? window.GOV_LEVEL_EN : window.GOV_LEVEL; const L = LV.levels(); return { L, lv: lang === 'en' ? Math.max(4, L.overallLv) : Math.max(1, L.overallLv) }; }
+    function pickLesson(lv) { const S = ST[lang].seen, all = lang === 'en' ? window.GOV_EN.LESSONS : window.GOV_GRAM.LESSONS, idx = x => LVI[x.lv] || 1; const unseen = all.filter(x => !S[x.id] && idx(x) <= lv + 1); const pool = unseen.length ? unseen : all.filter(x => idx(x) <= lv + 1); pool.sort((a, b) => Math.abs(idx(a) - lv) - Math.abs(idx(b) - lv) || (S[a.id] || '').localeCompare(S[b.id] || '')); return pool[0] || all[0]; }
+    function wordDeck(lv, n, due) {
+        if (lang === 'en') { const W = ST.en.w, t = today(), X = window.GOV_EN.EXPR; if (due) return X.filter(x => W[x.id] && W[x.id].due <= t).slice(0, n).map(x => ({ id: x.id, tgt: x.en, he: x.he, ex: x.ex })); return X.filter(x => !W[x.id] && (LVI[x.lv] || 4) <= Math.max(4, lv) + 0).slice(0, n).map(x => ({ id: x.id, tgt: x.en, he: x.he, ex: x.ex })); }
+        const t = today(), ws = V.words(); if (due) return shuf(ws.filter(w => { const s = V.stat(w.id); return s && s.at && s.due && s.due <= t; })).slice(0, n).map(w => ({ id: w.id, tgt: w.pt, he: w.he, ex: w.ex || '' }));
+        return ws.filter(w => !V.stat(w.id) && (LVI[w.lv] || ({ gr: 1 }[w.cat] || 1)) <= lv + 0).slice(0, n * 3).sort(() => Math.random() - .5).slice(0, n).map(w => ({ id: w.id, tgt: w.pt, he: w.he, ex: w.ex || '' }));
+    }
+    function wordResult(id, ok, kind) { if (lang === 'en') { const W = ST.en.w, w = W[id] || (W[id] = { b: 0, due: today(), n: 0 }); w.b = ok ? Math.min(5, w.b + 1) : Math.max(0, w.b - 1); w.n++; w.due = G.addDays(today(), [1, 2, 4, 7, 15, 30][w.b]); sv(); LV.award(['read', 'write'], ok ? 3 : 0.5, 'lesson'); } else V.answerWord(id, ok, kind); }
+    // ---- בניית השיעור ----
+    function build() {
+        const { L, lv } = curLevel(), les = pickLesson(lv), due = wordDeck(lv, 5, true), neu = wordDeck(lv, 4, false), S = [];
+        const items = shuf(les.q).slice(0, 5), ex = les.ex[Math.floor(Math.random() * les.ex.length)];
+        const en = lang === 'en', pool = en ? window.GOV_EN.LISTEN[Math.min(6, Math.max(4, lv))] : null;
+        const dict = en ? pool[Math.floor(Math.random() * pool.length)] : ex[0];
+        const wr = en ? shuf(window.GOV_EN.TF[Math.min(6, Math.max(4, lv))])[0] : [ex[1], [ex[0]]];
+        const sh = en ? shuf(window.GOV_EN.READ_ALOUD[Math.min(6, Math.max(4, lv))])[0] : les.ex[0][0];
+        S.push({ k: 'open' }); if (due.length) S.push({ k: 'warm', words: due }); S.push({ k: 'disc', les, ex }); if (neu.length) S.push({ k: 'new', words: neu }); S.push({ k: 'gram', items, les }); S.push({ k: 'listen', say: dict }); S.push({ k: 'speak', say: sh, tip: en ? shuf(window.GOV_EN.SOUNDS)[0] : null }); S.push({ k: 'write', prompt: wr[0], acc: wr[1], he: !en }); S.push({ k: 'recap' });
+        R = { les, lv, L, xp: 0, score: [], newIds: [], t0: Date.now() }; steps = S; step = 0;
+    }
+    const award = (sk, p) => { try { LV.award(sk, p, 'lesson'); R.xp += p; } catch (e) { } };
+    const bar = () => `<div class="flex gap-1 mb-3" dir="ltr">${steps.map((s, i) => `<div class="flex-1 h-2 rounded-full ${i < step ? 'bg-emerald-500' : i === step ? 'bg-amber-400' : 'bg-slate-700'}"></div>`).join('')}</div>`;
+    const NAMES = { open: 'פתיחה', warm: 'חימום', disc: 'גילוי', new: 'מילים חדשות', gram: 'דקדוק', listen: 'האזנה', speak: 'דיבור', write: 'כתיבה', recap: 'סיכום' };
+    const next = () => { step++; render(); window.scrollTo(0, 0); };
+    const btn = (t, f, c) => `<button class="g-btn ${c || 'pri'} mt-3" onclick="${f}">${t}</button>`;
+    function render() { const a = document.getElementById('app'); if (!steps.length) { start(); return; } const s = steps[step]; a.innerHTML = (s.k === 'open' ? '' : bar() + `<div class="text-xs text-slate-400 mb-2">${NAMES[s.k]} · ${step + 1}/${steps.length}</div>`) + VIEW[s.k](s); const ta = document.getElementById('ta'); if (ta) ta.focus(); }
+    function start() { build(); render(); }
+    function setLang(l) { lang = l; steps = []; render(); }
+    // ---- תצוגות ----
+    const VIEW = {
+        open() {
+            const { L } = R, snap = LV.state(), st = LV.streak(), wk = LV.weekXp ? LV.weekXp() : 0, lc = ['', '#38bdf8', '#34d399', '#fbbf24', '#fb923c', '#f472b6', '#c084fc'], todayXp = (() => { const d = snap.days[today()]; return d ? Object.values(d).reduce((a, b) => a + b, 0) : 0; })();
+            const nxt = LV.XP_AT[Math.min(6, L.overallLv + 1)] || LV.XP_AT[6], weak = LV.SK.slice().sort((a, b) => L.skills[a].xp - L.skills[b].xp)[0], SKN = { listen: 'האזנה', speak: 'דיבור', read: 'קריאה', write: 'כתיבה' };
+            return `<div class="flex gap-2 mb-3"><button class="lv-tab ${lang === 'pt' ? 'on' : ''}" onclick="setLang('pt')">🇧🇷 פורטוגזית</button><button class="lv-tab ${lang === 'en' ? 'on' : ''}" onclick="setLang('en')">🇬🇧 אנגלית</button></div>
+            <div class="ls-tile"><div class="flex items-center gap-4"><div class="lv-badge" style="background:${lc[L.overallLv] || '#fbbf24'}">${h(L.name)}</div><div class="flex-1"><div class="font-extrabold text-white text-lg">שיעור היום</div><div class="text-xs text-slate-400">${lang === 'en' ? 'מתחילים מ-B2: דקדוק מתקדם ודיבור' : 'מותאם לרמה שלך'}${lang === 'en' && L.overallLv < 4 ? ' (עוד לא נבחנת, מוצג חומר B2)' : ''}</div></div><div class="text-center"><div class="text-3xl ls-flame">${st ? '🔥' : '🌱'}</div><b class="text-white text-lg">${st}</b><div class="text-[10px] text-slate-400">ימי רצף</div></div></div>
+            <div class="grid grid-cols-4 gap-2 mt-4">${LV.SK.map(k => `<div class="text-center"><div class="lv-xpbar"><i style="width:${Math.min(100, Math.round(L.skills[k].xp / (nxt || 1) * 100))}%;background:${k === weak ? '#f59e0b' : '#38bdf8'}"></i></div><div class="text-[10px] mt-1 ${k === weak ? 'text-amber-300' : 'text-slate-400'}">${SKN[k]} ${h(L.skills[k].name)}</div></div>`).join('')}</div>
+            <div class="text-xs text-slate-300 mt-3">${todayXp ? '✅ כבר צברת היום ' + Math.round(todayXp) + ' נק׳' : st ? '⚠️ עוד לא למדת היום. שיעור אחד שומר על רצף של ' + st + ' ימים' : 'שיעור ראשון מתחיל רצף'} · ${wk} נק׳ ב-7 ימים · המיומנות החלשה: <b class="text-amber-300">${SKN[weak]}</b></div></div>
+            <div class="g-card mt-3"><h3 class="font-bold text-sm mb-2">מה יש בשיעור (כ-15 דקות)</h3><ol class="text-sm text-slate-300 space-y-1 list-decimal ps-5"><li>חימום: שליפת מילים שלמדת (הקלדה, בלי רמזים)</li><li>גילוי: כלל דקדוק אחד חדש, עם דוגמאות שאפשר לשמוע ולהקליק על כל מילה</li><li>${steps.find(s => s.k === 'new') ? 'מילים חדשות עם אסוציאציה אישית משלך' : 'אין מילים חדשות ברמה שלך כרגע'}</li><li>תרגול הכלל, האזנה והקלדה, דיבור בקול והשוואה, כתיבה עם ציון</li><li>סיכום עם לוח חזרות שנקבע אוטומטית</li></ol></div>` + btn('▶ מתחילים', 'next()');
+        },
+        warm(s) { if (!s.i) { s.i = 0; s.ok = 0; } return typedView(s, 'warm'); },
+        disc(s) {
+            const les = s.les, tokens = t => lang === 'pt' && V.breakdown ? V.breakdown(t).map(b => `<span class="ls-w" onclick="gl(this)" data-m="${h(b.he || '')}">${h(b.w)}</span>`).join(' ') : h(t).split(' ').map(w => `<span>${w}</span>`).join(' ');
+            const ruleParts = h(les.rule);
+            return `<div class="ls-tile"><div class="text-xs text-amber-300 font-bold">${h(les.lv)} · כלל חדש</div><h2 class="font-extrabold text-white text-xl mt-1" dir="auto">${h(les.he)}</h2><p class="text-sm text-slate-200 mt-2 leading-relaxed">${ruleParts}</p></div>
+            <div class="g-card mt-3"><h3 class="font-bold text-sm mb-2">דוגמאות (לחצו על מילה למשמעות)</h3>${les.ex.map(e => `<div class="mb-3"><div class="flex items-center gap-2" dir="ltr"><div class="flex-1 text-lg text-white">${tokens(e[0])}</div>${sp(e[0])}</div><div class="text-xs text-slate-400" dir="auto">${h(e[1])}</div></div>`).join('')}<div id="gl" class="text-amber-300 text-sm min-h-[1.5rem]"></div></div>
+            <div class="g-card mt-3 text-sm text-slate-300">💡 <b>מוח, לא רק עין:</b> לפני שממשיכים, חשבו על משפט אחד משלכם עם הכלל הזה (בראש או בקול). ייצור עצמי זוכרים טוב יותר מקריאה.</div>` + btn('הבנתי, לתרגול ←', 'next()');
+        },
+        new(s) {
+            if (s.i == null) { s.i = 0; s.phase = 'show'; }
+            const w = s.words[s.i]; if (s.phase === 'show') return `<div class="ls-tile text-center"><div class="text-xs text-slate-400">מילה ${s.i + 1} מתוך ${s.words.length}</div><div class="text-3xl font-extrabold text-white mt-2" dir="ltr">${h(w.tgt)}</div><div class="mt-2">${sp(w.tgt)} ${sp(w.tgt, 1)}</div><div class="text-xl text-amber-300 mt-3" dir="auto">${h(w.he)}</div>${w.ex ? `<div class="text-sm text-slate-300 mt-3" dir="ltr">${h(w.ex)}</div>` : ''}</div>
+            <div class="g-card mt-3"><label class="text-sm font-bold">הקישור האישי שלך (דימוי, משפט או זיכרון) ${lang === 'en' ? '<span class="text-[11px] text-slate-400">אפשר בעברית</span>' : ''}</label><input id="as" class="lv-ta mt-2" style="min-height:0" dir="auto" placeholder="למשל: מזכיר לי ..."></div>` + btn('נשמר, ממשיכים', 'newNext()');
+            return typedView(s, 'new');
+        },
+        gram(s) { if (s.i == null) { s.i = 0; s.ok = 0; } const it = s.items[s.i]; if (!it) { return `<div class="g-card text-center"><div class="text-3xl">${s.ok >= s.items.length - 1 ? '🏆' : '💪'}</div><div class="text-lg font-bold mt-2">${s.ok}/${s.items.length} בכלל "${h(s.les.he)}"</div></div>` + btn('המשך', 'gramDone()'); } const typed = s.i < 2, opts = s.o || (s.o = shuf([it[1]].concat(it[2]))); return `<div class="g-card"><div class="text-xl font-bold text-white" dir="ltr">${h(it[0]).replace('___', '<span class="ls-hl">&nbsp;&nbsp;&nbsp;</span>')}</div>${typed ? `<input id="ta" class="lv-ta mt-3" style="min-height:0" dir="ltr" autocomplete="off"><button class="g-btn pri mt-2" onclick="gramAns(document.getElementById('ta').value)">בדיקה</button>` : opts.map((o, i) => `<button class="lv-opt" dir="ltr" onclick="gramAns(${i})">${h(o)}</button>`).join('')}<div id="fb" class="mt-3 text-sm"></div></div>`; },
+        listen(s) { return `<div class="ls-tile"><div class="font-bold text-white">שמעו והקלידו בדיוק מה שנאמר</div><div class="mt-2">${sp(s.say)} ${sp(s.say, 1)}</div><textarea id="ta" class="lv-ta mt-3" rows="2" dir="ltr" autocomplete="off" autocapitalize="off"></textarea>${s.done ? '' : btn('בדיקה', 'listenAns()')}<div id="fb" class="mt-3 text-sm" dir="auto"></div></div>${s.done ? btn('המשך', 'next()') : ''}<div class="text-[11px] text-slate-500 mt-2">${!(lang === 'pt' ? V.ttsOK() : 'speechSynthesis' in window) ? '⚠️ אין קול במכשיר הזה: ההאזנה לא תעבוד.' : ''}</div>`; },
+        speak(s) { return `<div class="ls-tile"><div class="font-bold text-white">צלו בקול (shadowing)</div><p class="text-xs text-slate-300 mt-1">1) האזינו פעם אחת בקצב איטי 2) אמרו בקול יחד עם הקול 3) אמרו שוב לבד, בלי הקול. הסימון הוא הערכה שלכם: המערכת לא מנתחת את הקול.</p><div class="text-xl text-white mt-3" dir="ltr">${h(s.say)}</div><div class="mt-2">${sp(s.say, 1)} ${sp(s.say)}</div>${s.tip ? `<div class="mt-3 text-sm text-amber-200">🎯 טיפ הגייה לדוברי עברית: <b>${h(s.tip.he)}</b><br>${h(s.tip.tip)}</div>` : ''}${(window.SpeechRecognition || window.webkitSpeechRecognition) ? `<div class="mt-3"><button class="g-btn pri" id="mic" onclick="micTry()">🎤 אמרו בקול וקבלו ציון</button><div id="micfb" class="text-sm mt-2" dir="auto"></div><div class="text-[11px] text-slate-500 mt-1">הדפדפן מתמלל את מה שאמרתם והמערכת משווה לטקסט. זה בודק אם אפשר להבין אתכם, לא הגייה מדויקת ולא אינטונציה.</div></div>` : '<div class="text-[11px] text-slate-500 mt-3">אין זיהוי דיבור בדפדפן הזה (נתמך ב-Chrome). נשאר דירוג עצמי.</div>'}<div class="mt-3 text-sm">🔬 <b>ניתוח הגייה מלא (Gemini)</b>: הקלטה אמיתית נשלחת לניתוח, באישור שלכם בכל פעם.</div><div class="flex gap-2 mt-1 flex-wrap"><button class="g-btn" id="rec" onclick="recToggle()">⏺ הקלטה</button><button class="g-btn pri hidden" id="recgo" onclick="recAnalyze()">🔬 נתחו</button></div><audio id="recau" controls class="hidden mt-2 w-full"></audio><div id="recfb" class="text-sm mt-2" dir="auto"></div><div class="mt-3 text-sm">או דרגו את עצמכם:</div><div class="flex gap-2 mt-1">${[[1, '😕 עדיין קשה'], [2, '🙂 סביר'], [3, '😎 שוטף']].map(x => `<button class="g-btn flex-1" onclick="speakDone(${x[0]})">${x[1]}</button>`).join('')}</div></div>`; },
+        write(s) { return `<div class="ls-tile"><div class="font-bold text-white">כתיבה עם ציון</div><div class="text-lg text-amber-200 mt-2" dir="auto">${h(s.prompt)}</div><textarea id="ta" class="lv-ta mt-3" rows="3" dir="ltr" autocomplete="off" autocapitalize="off"></textarea>${s.done ? '' : btn('בדיקה וציון', 'writeAns()')}<div id="fb" class="mt-3 text-sm" dir="auto"></div></div>${s.done ? btn('לסיכום ←', 'next()') : ''}`; },
+        recap() {
+            const sc = R.score.length ? Math.round(R.score.reduce((a, b) => a + b, 0) / R.score.length) : 0, stars = sc >= 85 ? 3 : sc >= 65 ? 2 : sc >= 40 ? 1 : 0, st = LV.streak(), mins = Math.max(1, Math.round((Date.now() - R.t0) / 60000));
+            const ids = R.newIds, ev = [1, 2, 4, 7, 15], W = 300, svg = `<svg viewBox="0 0 ${W} 90" class="w-full" role="img" aria-label="forgetting curve"><path d="M10 12 C60 80 ${W * .3} 80 ${W * .3 + 10} 78" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="4 4"/>${ev.map((d, i) => { const x = 20 + i * 62; return `<path d="M${x} 78 L${x} ${14 + i * 3}" stroke="#34d399" stroke-width="2"/><circle cx="${x}" cy="${14 + i * 3}" r="5" fill="#34d399"/><text x="${x}" y="88" fill="#94a3b8" font-size="9" text-anchor="middle">+${d}</text>`; }).join('')}<path d="M${20} 14 ${ev.map((d, i) => `L${20 + i * 62} ${14 + i * 3}`).join(' ')}" fill="none" stroke="#34d399" stroke-width="2"/></svg>`;
+            return `<div class="ls-tile text-center"><div class="text-5xl">${'⭐'.repeat(stars) || '🌱'}</div><div class="text-2xl font-extrabold text-white mt-1">${sc}/100</div><div class="text-xs text-slate-400">ציון ממוצע על כל מה שהקלדת ב-${mins} דקות · +${Math.round(R.xp)} נק׳</div><div class="mt-3"><span class="text-3xl ls-flame">🔥</span> <b class="text-white text-xl">${st}</b> <span class="text-xs text-slate-400">ימי רצף</span></div></div>
+            <div class="g-card mt-3"><h3 class="font-bold text-sm mb-1">📈 מה יקרה עכשיו ב${lang === 'en' ? 'ביטויים' : 'מילים'} (${ids.length} חדשות)</h3><p class="text-xs text-slate-300">הזיכרון דועך אם לא חוזרים. הנה מועדי החזרה שנקבעו (בימים): ${svg}<span class="text-[11px] text-slate-400">חזרה בדיוק לפני שוכחים נותנת את הזכירה הארוכה ביותר. המילים יופיעו בחימום של השיעורים הבאים.</span></p></div>
+            <div class="g-card mt-3"><h3 class="font-bold text-sm mb-1">✍️ הקישורים האישיים שלך</h3>${Object.entries(R.assoc || {}).map(([k, v]) => `<div class="text-xs text-slate-300">• <b dir="ltr">${h(k)}</b>: ${h(v)}</div>`).join('') || '<div class="text-xs text-slate-500">לא כתבת קישורים. בפעם הבאה נסו: זה הדבר שהכי מקבע.</div>'}</div>
+            <div class="flex gap-2 mt-3 flex-wrap"><button class="g-btn pri" onclick="restart()">שיעור נוסף</button><a class="g-btn" href="level.html${lang === 'en' ? '#en' : ''}">הרמה שלי</a><a class="g-btn" href="index.html">למסך הבית</a></div>`;
+        }
+    };
+    function typedView(s, kind) {
+        const arr = s.words, w = arr[s.i]; if (!w) { if (kind === 'warm') return `<div class="g-card text-center"><div class="text-3xl">🔥</div><div class="font-bold mt-2">${s.ok}/${arr.length} נשלפו מהזיכרון</div></div>` + btn('המשך', 'next()'); }
+        const toHe = kind === 'warm' ? s.i % 2 === 0 : false, p = toHe ? w.tgt : w.he;
+        return `<div class="g-card"><div class="text-xs text-slate-400">${kind === 'warm' ? 'שליפה מהזיכרון (' + (s.i + 1) + '/' + arr.length + ')' : 'שליפה מיידית: אל תציצו למעלה'}</div><div class="text-2xl font-extrabold text-white mt-2" dir="auto">${h(p)} ${toHe ? sp(w.tgt) : ''}</div><div class="text-xs text-slate-400 mt-1">${toHe ? 'כתבו את המשמעות בעברית' : 'כתבו את המילה ב' + (lang === 'en' ? 'אנגלית' : 'פורטוגזית')}</div><input id="ta" class="lv-ta mt-3" style="min-height:0" dir="${toHe ? 'rtl' : 'ltr'}" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter')wAns('${kind}')"><button class="g-btn pri mt-2" onclick="wAns('${kind}')">בדיקה</button><div id="fb" class="mt-3 text-sm"></div></div>`;
+    }
+    const clean = t => norm(t).replace(/\(.*?\)/g, '').trim();
+    function okText(val, ans, he) { const A = String(ans).split(/[,;\/]/).map(x => norm(x)).filter(Boolean).concat([norm(ans)]), v = norm(val); if (!v) return false; if (A.includes(v)) return true; if (he) return A.some(a => a.length > 2 && (a.includes(v) && v.length >= Math.ceil(a.length * 0.6))); return false; }
+    function wAns(kind) {
+        const s = steps[step], w = s.words[s.i], toHe = kind === 'warm' ? s.i % 2 === 0 : false, val = document.getElementById('ta').value, ans = toHe ? w.he : w.tgt;
+        let ok = okText(val, ans, toHe); if (!ok && !toHe && lang === 'pt' && V.check) ok = ['exact', 'accent'].includes(V.check(val, [w.tgt], 'pt')); R.score.push(ok ? 100 : 0); wordResult(w.id, ok, toHe ? 'read' : 'write'); if (ok) s.ok = (s.ok || 0) + 1; if (kind === 'new' && ok) { try { if (lang === 'pt') V.setBox(w.id, 1); } catch (e) { } } R.newIds.push && kind === 'new' && R.newIds.push(w.id);
+        const fb = document.getElementById('fb'); fb.innerHTML = (ok ? '<span class="text-emerald-300">✅ נכון</span>' : '<span class="text-rose-300">❌ התשובה: <b dir="auto">' + h(ans) + '</b></span>') + `<div><button class="g-btn pri mt-2" onclick="wNext('${kind}')">הבא</button></div>`; document.querySelector('#ta').disabled = true;
+    }
+    function wNext(kind) { const s = steps[step]; s.i++; if (kind === 'new') { s.phase = 'show'; if (s.i >= s.words.length) return next(); } render(); }
+    function newNext() { const s = steps[step], w = s.words[s.i], v = (document.getElementById('as').value || '').trim(); if (v) { (R.assoc = R.assoc || {})[w.tgt] = v; ST[lang].assoc[w.id] = v; sv(); } s.phase = 'type'; render(); }
+    function gl(el) { document.getElementById('gl').textContent = el.textContent + ' = ' + (el.dataset.m || '?'); }
+    function gramAns(v) { const s = steps[step], it = s.items[s.i], typed = s.i < 2; let ok; if (typed) { ok = norm(v) === norm(it[1]); } else ok = s.o[v] === it[1]; R.score.push(ok ? 100 : 0); if (ok) s.ok++; award(['write', 'read'], ok ? 3 : 0.5); document.getElementById('fb').innerHTML = (ok ? '<span class="text-emerald-300">✅ נכון</span>' : '<span class="text-rose-300">❌ ' + h(it[1]) + '</span>') + '<div class="text-xs text-slate-400 mt-1" dir="auto">' + h(it[3]) + '</div><button class="g-btn pri mt-2" onclick="gramNext()">הבא</button>'; document.querySelectorAll('.lv-opt,#ta').forEach(e => e.disabled = true); }
+    function gramNext() { const s = steps[step]; s.i++; s.o = null; render(); }
+    function gramDone() { ST[lang].seen[steps[step].les.id] = today(); sv(); next(); }
+    function listenAns() { const s = steps[step], v = document.getElementById('ta').value, r = f1(v, [s.say]); R.score.push(r.score); award(['listen'], 4 + r.score / 20); s.done = true; document.getElementById('fb').innerHTML = `<div class="${r.score >= 80 ? 'text-emerald-300' : 'text-amber-300'}">ציון ${r.score}/100</div><div class="text-white" dir="ltr">${h(s.say)}</div>`; document.querySelector('.ls-tile .g-btn.pri') && (document.querySelector('.ls-tile .g-btn.pri').style.display = 'none'); const a = document.getElementById('app'); if (!document.getElementById('cont')) a.insertAdjacentHTML('beforeend', '<div id="cont">' + btn('המשך', 'next()') + '</div>'); }
+    function micTry() { const s = steps[step], SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return; const r = new SR(); r.lang = lang === 'en' ? 'en-US' : 'pt-BR'; r.interimResults = false; r.maxAlternatives = 3; const b = document.getElementById('mic'), fb = document.getElementById('micfb'); b.disabled = true; b.textContent = '🎙️ מקשיב...'; r.onresult = e => { const alts = Array.from(e.results[0]).map(x => x.transcript), best = alts.map(t => ({ t, r: f1(t, [s.say]) })).sort((a, c) => c.r.score - a.r.score)[0]; s.mic = best.r.score; R.score.push(best.r.score); award(['speak'], 5 + best.r.score / 10); fb.innerHTML = `<div class="lv-xpbar"><i style="width:${best.r.score}%;background:${best.r.score >= 80 ? '#34d399' : best.r.score >= 50 ? '#fbbf24' : '#f87171'}"></i></div><b>${best.r.score}/100</b> · המערכת שמעה: <span dir="ltr" class="text-white">${h(best.t)}</span><div class="mt-2"><button class="g-btn pri" onclick="next()">המשך</button> <button class="g-btn" onclick="render()">נסו שוב</button></div>`; b.style.display = 'none'; }; r.onerror = e => { b.disabled = false; b.textContent = '🎤 אמרו בקול וקבלו ציון'; fb.textContent = e.error === 'not-allowed' ? 'אין הרשאה למיקרופון.' : 'לא נקלט קול. נסו שוב.'; }; r.onend = () => { if (b && b.textContent.startsWith('🎙️')) { b.disabled = false; b.textContent = '🎤 אמרו בקול וקבלו ציון'; } }; try { r.start(); } catch (e) { b.disabled = false; } }
+    let REC = null;
+    async function recToggle() {
+        const b = document.getElementById('rec'), fb = document.getElementById('recfb');
+        if (REC && REC.mr && REC.mr.state === 'recording') { REC.mr.stop(); return; }
+        if (!navigator.mediaDevices || !window.MediaRecorder) { fb.textContent = 'הדפדפן לא תומך בהקלטה.'; return; }
+        try { const st = await navigator.mediaDevices.getUserMedia({ audio: true }), mr = new MediaRecorder(st), ch = []; REC = { mr, blob: null }; mr.ondataavailable = e => { if (e.data.size) ch.push(e.data); }; mr.onstop = () => { st.getTracks().forEach(t => t.stop()); REC.blob = new Blob(ch, { type: mr.mimeType || 'audio/webm' }); const au = document.getElementById('recau'); au.src = URL.createObjectURL(REC.blob); au.classList.remove('hidden'); document.getElementById('recgo').classList.remove('hidden'); b.textContent = '⏺ הקלטה מחדש'; }; mr.start(); b.textContent = '⏹ עצרו'; fb.textContent = ''; setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, 30000); } catch (e) { fb.textContent = 'אין הרשאה למיקרופון.'; }
+    }
+    const PW = { accuracy: 0.30, phonemes: 0.25, stress: 0.15, fluency: 0.15, completeness: 0.15 }, PN = { accuracy: 'דיוק מילים', phonemes: 'צלילים', stress: 'הטעמה ואינטונציה', fluency: 'שטף וקצב', completeness: 'שלמות' };
+    async function recAnalyze() {
+        const s = steps[step], fb = document.getElementById('recfb'); if (!REC || !REC.blob) return; if (!window.GOVAI || !GOVAI.hasKey()) { fb.innerHTML = 'כדי לנתח הגייה צריך מפתח Gemini (מגדירים פעם אחת במסך הבית).'; return; }
+        fb.textContent = 'ממתין לאישור...'; const buf = new Uint8Array(await REC.blob.arrayBuffer()); let bin = ''; for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
+        const L = lang === 'en' ? 'English (the speaker is a native Hebrew speaker)' : 'Brazilian Portuguese (the speaker is a native Hebrew speaker)';
+        const task = 'You are a strict, fair pronunciation coach for ' + L + '. The learner was asked to read this sentence aloud: "' + s.say + '". Listen to the attached recording and evaluate ONLY what you actually hear. Return JSON only: {"accuracy":0-100 (were the right words said),"phonemes":0-100 (individual sounds),"stress":0-100 (word stress, rhythm and intonation),"fluency":0-100 (pace, hesitations),"completeness":0-100 (how much of the sentence was said),"heard":"what you heard written out","problems":[{"word":"..","issue":"short, concrete, in Hebrew, mention the typical Hebrew-speaker error if relevant"}],"tip":"one concrete exercise, in Hebrew"}. If the audio is silent or unintelligible give low scores and say so. Do not inflate scores.';
+        const r = await GOVAI.askAudio({ title: 'ניתוח הגייה', task, audio: btoa(bin), mime: (REC.blob.type || 'audio/webm').split(';')[0], json: true });
+        if (!r.ok) { fb.textContent = r.cancelled ? 'בוטל.' : (r.error || 'הניתוח נכשל.'); return; }
+        let j; try { j = JSON.parse(r.text.replace(/^```json|```$/g, '').trim()); } catch (e) { fb.textContent = 'התשובה לא הייתה בפורמט צפוי.'; return; }
+        const m = {}; let tot = 0; Object.keys(PW).forEach(k => { const v = Math.max(0, Math.min(100, Math.round(Number(j[k]) || 0))); m[k] = v; tot += v * PW[k]; }); tot = Math.round(tot); s.pron = tot; R.score.push(tot); award(['speak'], 6 + tot / 8);
+        fb.innerHTML = `<div class="g-card"><div class="text-center"><div class="text-3xl font-extrabold text-white">${tot}/100</div><div class="text-[11px] text-slate-400">ציון מורכב: דיוק 30%, צלילים 25%, הטעמה 15%, שטף 15%, שלמות 15%</div></div>${Object.keys(PW).map(k => `<div class="flex items-center gap-2 text-xs mt-1"><span class="w-32">${PN[k]}</span><div class="lv-xpbar flex-1"><i style="width:${m[k]}%;background:${m[k] >= 75 ? '#34d399' : m[k] >= 50 ? '#fbbf24' : '#f87171'}"></i></div><b>${m[k]}</b></div>`).join('')}<div class="text-xs mt-2">שמע Gemini: <span dir="ltr" class="text-white">${h(String(j.heard || '').slice(0, 300))}</span></div>${(Array.isArray(j.problems) ? j.problems : []).slice(0, 5).map(p => `<div class="text-xs text-amber-200 mt-1">• <b dir="ltr">${h(String(p.word || '').slice(0, 40))}</b>: ${h(String(p.issue || '').slice(0, 200))}</div>`).join('')}${j.tip ? `<div class="text-xs text-sky-200 mt-2">💡 ${h(String(j.tip).slice(0, 300))}</div>` : ''}<div class="text-[11px] text-slate-500 mt-2">הציון הוא הערכה של מודל שפה על הקלטה אחת, לא בדיקה מקצועית: צפו לסטייה של כ-10-15 נקודות.</div><button class="g-btn pri mt-2" onclick="next()">המשך</button></div>`;
+    }
+    function speakDone(n) { const s = steps[step]; R.score.push(n * 33); award(['speak'], 4 + n * 3); next(); }
+    function writeAns() { const s = steps[step], v = document.getElementById('ta').value, r = f1(v, s.acc); R.score.push(r.score); award(['write'], 4 + r.score / 12); s.done = true; const toks = (r.toks || []).map((t, i) => `<span class="${r.hits[i] ? 'text-emerald-300' : 'text-rose-300'}">${h(t)}</span>`).join(' '); document.getElementById('fb').innerHTML = `<div class="lv-xpbar"><i style="width:${r.score}%;background:${r.score >= 80 ? '#34d399' : r.score >= 50 ? '#fbbf24' : '#f87171'}"></i></div><div class="mt-1 font-bold">${r.score}/100</div><div dir="ltr" class="mt-1">${toks}</div><div class="text-xs text-slate-400 mt-2">תשובה מקובלת: <span dir="ltr">${h([].concat(s.acc)[0])}</span></div><div class="text-[11px] text-slate-500">הציון משווה מילים לניסוח מקובל, לא מבין משמעות: ניסוח תקין אחר יקבל ציון נמוך יותר.</div>`; const a = document.getElementById('app'); a.insertAdjacentHTML('beforeend', btn('לסיכום ←', 'next()')); document.querySelector('.ls-tile .g-btn.pri') && (document.querySelector('.ls-tile .g-btn.pri').style.display = 'none'); }
+    function restart() { steps = []; render(); }
+    if (location.hash === '#en') lang = 'en';
+    render();
+    </script>
+</body>
+</html>

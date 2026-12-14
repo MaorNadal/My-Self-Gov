@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שיטות לימוד - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .lv-tab { background: #1e293b; border: 1px solid #475569; color: #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+        .lv-tab.on { background: #fbbf24; color: #0f172a; border-color: #fbbf24; }
+        .lv-ta { width: 100%; background: #020617; border: 1px solid #475569; border-radius: 12px; color: #fff; padding: 10px 12px; font-size: 16px; line-height: 1.6; font-family: inherit; box-sizing: border-box; min-height: 200px; }
+        .lv-ta:focus { outline: none; border-color: #fbbf24; }
+        .wr-bar { height: 8px; border-radius: 999px; background: #1e293b; overflow: hidden; } .wr-bar i { display: block; height: 100%; border-radius: 999px; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-vocab-data.js?v=0.60.28"></script>
+    <script src="gov-vocab-more.js?v=0.60.28"></script>
+    <script src="gov-vocab-more2.js?v=0.60.28"></script>
+    <script src="gov-vocab-more3.js?v=0.60.28"></script>
+    <script src="gov-vocab-more4.js?v=0.60.28"></script>
+    <script src="gov-vocab-more5.js?v=0.60.28"></script>
+    <script src="gov-vocab-more6.js?v=0.60.28"></script>
+    <script src="gov-vocab-more7.js?v=0.60.28"></script>
+    <script src="gov-vocab-more8.js?v=0.60.28"></script>
+    <script src="gov-vocab-more9.js?v=0.60.28"></script>
+    <script src="gov-vocab-more11.js?v=0.60.28"></script>
+    <script src="gov-vocab-fix.js?v=0.60.28"></script>
+    <script src="gov-vocab-more10.js?v=0.60.28"></script>
+    <script src="gov-vocab-more12.js?v=0.60.28"></script>
+    <script src="gov-vocab-more13.js?v=0.60.28"></script>
+    <script src="gov-vocab-more14.js?v=0.60.28"></script>
+    <script src="gov-vocab-en.js?v=0.60.28"></script>
+    <script src="gov-vocab.js?v=0.60.28"></script>
+    <script src="gov-en-data.js?v=0.60.28"></script>
+    <script src="gov-en-more.js?v=0.60.28"></script>
+    <script src="gov-en-more2.js?v=0.60.28"></script>
+    <script src="gov-en-ex.js?v=0.60.28"></script>
+    <script src="gov-en-adult.js?v=0.60.28"></script>
+    <script src="gov-level.js?v=0.60.28"></script>
+        <script src="gov-ai.js?v=0.60.28"></script>
+    <main class="max-w-2xl mx-auto px-4 pt-4" id="app"></main>
+    <script>
+    const G = window.GOV, V = window.GOV_VOCAB, h = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), $ = id => document.getElementById(id);
+    const KEY = 'meth', DAILY_CAP = 60, ci = (x, a, b, d) => { const n = Math.round(Number(x)); return isFinite(n) ? Math.max(a, Math.min(b, n)) : d; };
+    const M = [
+        { id: 'dict', sk: 'listen', ic: '🎧', t: 'הכתבה', d: 'שומעים משפט ומקלידים אותו. קודם בקצב רגיל, ואפשר גם לאט.', how: 'הקשב, כתוב מה ששמעת, ובדוק. אל תציץ בטקסט לפני שניסית.' },
+        { id: 'shad', sk: 'speak', ic: '🗣️', t: 'שיקוף (Shadowing)', d: 'שומעים משפט ואומרים אותו בקול מיד אחריו, באותו קצב ואינטונציה.', how: 'שמע, אמור בקול שלוש פעמים, והערך את עצמך בכנות.' },
+        { id: 'tr', sk: 'speak', ic: '🔄', t: 'תרגום בעל פה', d: 'רואים את המשמעות בעברית ואומרים בקול את המשפט, ואז בודקים מול התשובה.', how: 'אמור את המשפט בקול לפני שאתה חושף את התשובה.' },
+        { id: 'min', sk: 'speak', ic: '⏱️', t: 'דקה על נושא', d: 'מדברים דקה שלמה על נושא אקראי, בלי לעצור.', how: 'אל תחפש מילה מושלמת. אם חסרה מילה, תאר אותה במילים אחרות והמשך.' },
+        { id: 'scr', sk: 'write', ic: '🧩', t: 'סידור משפט', d: 'מילים מעורבבות שצריך לסדר למשפט תקין.', how: 'לחץ על המילים לפי הסדר. לחיצה על מילה שנבחרה מחזירה אותה.' },
+        { id: 'clz', sk: 'read', ic: '🕳️', t: 'השלמת מילה', d: 'משפט עם מילה חסרה, ומקלידים אותה.', how: 'קרא את כל המשפט קודם ורק אז נחש את המילה.' },
+        { id: 'fw', sk: 'write', ic: '✍️', t: 'כתיבה חופשית (5 דקות)', d: 'כותבים חמש דקות על נושא בלי למחוק ובלי לבדוק.', how: 'כתוב ברצף, אפילו עם טעויות. הבדיקה אחר כך, בעמוד הכתיבה עם ציון.' }];
+    const TOPICS = { pt: ['Meu dia de ontem', 'Minha família', 'Minha casa', 'Minha comida favorita', 'Uma viagem que eu quero fazer', 'Meu trabalho ou meus estudos', 'O tempo hoje', 'Meu bairro', 'Meus planos para o fim de semana', 'Um amigo ou uma amiga'], en: ['A decision I recently made', 'Remote work: pros and cons', 'A book, film or series I would recommend', 'How technology changed my daily life', 'A problem in my city and how I would fix it', 'A skill I would like to learn and why', 'The best advice I ever received', 'Is social media good for society?', 'A memorable trip', 'How I deal with stress'] };
+    const clean = v => { const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {}, st = {}; M.forEach(m => { const q = (o.st || {})[m.id] || {}; st[m.id] = { n: ci(q.n, 0, 99999, 0), pts: ci(q.pts, 0, 999999, 0) }; });
+        const d = o.day && /^\d{4}-\d{2}-\d{2}$/.test(o.day.date) ? { date: o.day.date, pts: ci(o.day.pts, 0, 9999, 0) } : { date: '', pts: 0 }; return { lang: o.lang === 'en' ? 'en' : 'pt', st, day: d }; };
+    let ST = clean(G.rd(KEY, {})); const save = () => G.wr(KEY, ST);
+    let lang = ST.lang, cur = null, Q = null, msg = '', timer = null;
+    const LVE = () => lang === 'en' ? window.GOV_LEVEL_EN : window.GOV_LEVEL;
+    const today = () => G.localDate();
+    function dayPts() { return ST.day.date === today() ? ST.day.pts : 0; }
+    function give(m, pts) { pts = Math.max(0, Math.round(pts)); if (ST.day.date !== today()) ST.day = { date: today(), pts: 0 }; const room = Math.max(0, DAILY_CAP - ST.day.pts); const got = Math.min(pts, room); ST.day.pts += got; ST.st[m.id].n++; ST.st[m.id].pts += got; save(); let a = got; try { a = LVE().award([m.sk], got, 'meth'); } catch (e) { } return got; }
+    // ---- data pools
+    function pool() { if (lang === 'pt') return V.sents().map(s => ({ t: s.pt, he: s.he })); const E = (window.GOV_EN && window.GOV_EN.EXPR) || []; return E.filter(x => x.ex && x.ex.split(' ').length >= 5).map(x => ({ t: x.ex, he: x.he + ' (' + x.en + ')' })); }
+    const rnd = a => a[Math.floor(Math.random() * a.length)];
+    function item() { const P = pool(); return P.length ? rnd(P) : null; }
+    // ---- speech
+    function say(text, slow) { if (lang === 'pt') { try { return V.speak(text, !!slow); } catch (e) { return false; } } try { if (!('speechSynthesis' in window)) return false; const vs = speechSynthesis.getVoices() || [], v = vs.find(x => /^en[-_]/i.test(x.lang) && /us|gb/i.test(x.lang)) || vs.find(x => /^en/i.test(x.lang)); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = v ? v.lang : 'en-US'; if (v) u.voice = v; u.rate = slow ? .55 : .9; speechSynthesis.speak(u); return true; } catch (e) { return false; } }
+    const nz = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
+    function lev(a, b) { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+    function grade(user, target) { const a = nz(user), b = nz(target); if (!a) return 'empty'; if (user.trim().replace(/\s+/g, ' ') === target.trim()) return 'exact'; if (a === b) return 'accent'; return lev(a, b) <= Math.max(1, Math.floor(b.length * .08)) ? 'close' : 'wrong'; }
+    // ---- UI
+    function render() { stopT(); const tabs = `<div class="flex gap-2 mb-3">${[['pt', '🇧🇷 פורטוגזית'], ['en', '🇬🇧 אנגלית']].map(t => `<button class="lv-tab ${lang === t[0] ? 'on' : ''}" onclick="setLang('${t[0]}')">${t[1]}</button>`).join('')}</div>`;
+        $('app').innerHTML = `<h1 class="text-lg font-black text-white mb-1">🧰 שיטות לימוד</h1><p class="text-slate-400 text-xs mb-3">תרגולים לכל מיומנות: האזנה, דיבור, קריאה וכתיבה. הנקודות מזינות את הרמה האוטומטית. תקרה יומית: ${DAILY_CAP} נקודות (היום: ${dayPts()}).</p>${tabs}${msg ? `<div class="text-amber-300 text-xs mb-2">${h(msg)}</div>` : ''}${cur ? runView() : menuView()}
+        <p class="text-[10px] text-slate-500 mt-4">התרגולים בעל פה נבדקים בהערכה עצמית בלבד, כי הדפדפן לא מעריך הגייה. להערכת הגייה אפשר להשתמש בעמוד השיחה או בדף ההגייה עם Gemini. התוכן נכתב על ידי Claude ולא נבדק על ידי דובר שפת אם.</p>`; }
+    const SKN = { listen: 'האזנה', speak: 'דיבור', read: 'קריאה', write: 'כתיבה' };
+    function menuView() { return ['listen', 'speak', 'read', 'write'].map(sk => `<div class="mb-3"><div class="text-sm font-bold text-amber-300 mb-1">${SKN[sk]}</div>${M.filter(m => m.sk === sk).map(m => `<div class="rounded-xl border border-slate-700 bg-slate-900/50 p-3 mb-2"><div class="flex items-center justify-between gap-2"><div><div class="text-white font-bold text-sm">${m.ic} ${m.t}</div><div class="text-[11px] text-slate-400">${m.d}</div><div class="text-[10px] text-slate-500 mt-1">סבבים: ${ST.st[m.id].n} · נקודות: ${ST.st[m.id].pts}</div></div><button class="g-btn pri" onclick="start('${m.id}')">התחל</button></div></div>`).join('')}</div>`).join(''); }
+    function setLang(l) { lang = l; ST.lang = l; save(); cur = null; Q = null; msg = ''; render(); }
+    function start(id) { cur = M.find(m => m.id === id); msg = ''; Q = null; next(); }
+    function stop() { stopT(); cur = null; Q = null; render(); }
+    function stopT() { if (timer) { clearInterval(timer); timer = null; } }
+    function next() { stopT(); const id = cur.id; Q = { phase: 'ask', ok: Q && Q.ok || 0, n: Q && Q.n || 0, pts: Q && Q.pts || 0 };
+        if (id === 'min') { Q.topic = rnd(TOPICS[lang]); Q.left = 60; } else if (id === 'fw') { Q.topic = rnd(TOPICS[lang]); Q.left = 300; } else { const it = item(); if (!it) { msg = 'אין תוכן זמין.'; cur = null; render(); return; } Q.it = it;
+            if (id === 'scr') { const ws = it.t.split(/\s+/); if (ws.length < 3) return next(); Q.words = ws.map((w, i) => ({ w, i })).sort(() => Math.random() - .5); Q.pick = []; }
+            if (id === 'clz') { const ws = it.t.split(/\s+/), cand = ws.map((w, i) => ({ w: w.replace(/[^\p{L}'’-]/gu, ''), i })).filter(x => x.w.length >= 4); if (!cand.length) return next(); Q.c = rnd(cand); }
+            if (id === 'dict' || id === 'shad') setTimeout(() => say(it.t, false), 200); }
+        render(); if (id === 'min' || id === 'fw') { /* timer starts on demand */ } }
+    function runView() { const m = cur, tp = `<div class="flex items-center justify-between mb-2"><div class="text-white font-bold text-sm">${m.ic} ${m.t}</div><button class="g-btn" onclick="stop()">⬅️ חזרה</button></div><div class="text-[11px] text-slate-400 mb-2">${m.how}</div><div class="text-[11px] text-slate-500 mb-2">${Q.ok} מתוך ${Q.n} · +${Q.pts} נקודות בסבב הזה</div>`; let b = '';
+        if (m.id === 'dict') b = `<div class="flex gap-2 mb-2"><button class="g-btn" onclick="sayIt(false)">🔊 שוב</button><button class="g-btn" onclick="sayIt(true)">🐢 לאט</button></div><textarea id="a" class="lv-ta" dir="ltr" rows="2" ${Q.phase !== 'ask' ? 'disabled' : ''} autocomplete="off" spellcheck="false"></textarea>${Q.phase === 'ask' ? `<div class="mt-2"><button class="g-btn pri" onclick="chkDict()">בדוק</button></div>` : fb()}`;
+        else if (m.id === 'shad') b = `<div class="rounded-xl bg-slate-800 p-3 text-white text-sm" dir="ltr" data-notr>${h(Q.it.t)}</div><div class="text-[11px] text-slate-400 mt-1" data-notr>${h(Q.it.he)}</div><div class="flex gap-2 mt-2"><button class="g-btn" onclick="sayIt(false)">🔊 שוב</button><button class="g-btn" onclick="sayIt(true)">🐢 לאט</button></div>${Q.phase === 'ask' ? rate() : nextBtn()}`;
+        else if (m.id === 'tr') b = `<div class="rounded-xl bg-slate-800 p-3 text-white text-sm" data-notr>${h(Q.it.he)}</div>${Q.phase === 'ask' ? `<div class="mt-2"><button class="g-btn pri" onclick="reveal()">👁️ חשוף תשובה</button></div>` : `<div class="rounded-xl bg-emerald-900/40 p-3 text-white text-sm mt-2" dir="ltr" data-notr>${h(Q.it.t)}</div><div class="flex gap-2 mt-2"><button class="g-btn" onclick="sayIt(false)">🔊</button></div>${Q.pts0 != null ? nextBtn() : rate()}`}`;
+        else if (m.id === 'min' || m.id === 'fw') b = timedView();
+        else if (m.id === 'scr') b = `<div class="text-[11px] text-slate-400 mb-1" data-notr>${h(Q.it.he)}</div><div class="rounded-xl bg-slate-800 p-3 min-h-[44px] text-white text-sm mb-2" dir="ltr" data-notr>${Q.pick.map((p, j) => `<button class="lv-tab on" style="margin:2px" onclick="unpick(${j})">${h(p.w)}</button>`).join('') || '&nbsp;'}</div><div class="flex flex-wrap gap-2" dir="ltr">${Q.words.filter(w => !Q.pick.includes(w)).map(w => `<button class="lv-tab" data-notr onclick="pickW(${w.i})">${h(w.w)}</button>`).join('')}</div>${Q.phase === 'ask' ? `<div class="mt-2"><button class="g-btn pri" onclick="chkScr()">בדוק</button></div>` : fb()}`;
+        else if (m.id === 'clz') { const ws = Q.it.t.split(/\s+/); b = `<div class="text-[11px] text-slate-400 mb-1" data-notr>${h(Q.it.he)}</div><div class="rounded-xl bg-slate-800 p-3 text-white text-sm mb-2" dir="ltr" data-notr>${ws.map((w, i) => i === Q.c.i ? '_____' : h(w)).join(' ')}</div><input id="a" class="lv-ta" style="min-height:0" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" ${Q.phase !== 'ask' ? 'disabled' : ''}>${Q.phase === 'ask' ? `<div class="mt-2"><button class="g-btn pri" onclick="chkClz()">בדוק</button></div>` : fb()}`; }
+        return `<div class="rounded-2xl border border-slate-700 bg-slate-900/50 p-3">${tp}${b}</div>`; }
+    function fb() { return `<div class="text-sm mt-2 ${Q.good ? 'text-emerald-300' : 'text-rose-300'}" dir="ltr" data-notr>${h(Q.fb || '')}</div>${nextBtn()}`; }
+    const nextBtn = () => `<div class="mt-2"><button class="g-btn pri" onclick="next()">הבא</button></div>`;
+    const rate = () => `<div class="mt-2 text-[11px] text-slate-400">איך זה הלך?</div><div class="flex gap-2 mt-1"><button class="g-btn" onclick="selfRate(1)">😕 קשה</button><button class="g-btn" onclick="selfRate(2)">🙂 בסדר</button><button class="g-btn" onclick="selfRate(3)">😀 טוב</button></div>`;
+    function sayIt(slow) { const ok = say(Q.it.t, slow); if (!ok) { msg = 'ההקראה אינה זמינה בדפדפן הזה.'; render(); } }
+    function done(good, pts, text) { Q.n++; if (good) Q.ok++; const got = give(cur, pts); Q.pts += got; Q.good = good; Q.fb = text; Q.phase = 'done'; render(); }
+    function chkDict() { const v = ($('a').value || '').trim(); if (!v) return; const t = Q.it.t, r = lang === 'pt' ? (() => { const x = V.check(v, [t], 'pt').res; return x === 'empty' ? 'wrong' : x; })() : grade(v, t); const good = r === 'exact' || r === 'accent' || r === 'close'; done(good, r === 'exact' ? 3 : r === 'accent' || r === 'close' ? 2 : 0, (good ? '✅ ' : '❌ ') + t + (r === 'accent' ? ' (שים לב לדגשים)' : '')); }
+    function reveal() { Q.phase = 'rev'; render(); }
+    function selfRate(n) { const pts = n === 1 ? 1 : n === 2 ? 2 : 3; Q.n++; if (n >= 2) Q.ok++; Q.pts += give(cur, pts); Q.phase = 'done'; Q.good = true; Q.fb = ''; if (cur.id === 'tr') { Q.pts0 = 1; } render(); }
+    function pickW(i) { const w = Q.words.find(x => x.i === i); if (w && !Q.pick.includes(w)) Q.pick.push(w); render(); }
+    function unpick(j) { Q.pick.splice(j, 1); render(); }
+    function chkScr() { const v = Q.pick.map(p => p.w).join(' '); if (Q.pick.length < Q.words.length) { msg = 'סדר את כל המילים.'; render(); return; } msg = ''; const good = nz(v) === nz(Q.it.t); done(good, good ? 3 : 0, (good ? '✅ ' : '❌ ') + Q.it.t); }
+    function chkClz() { const v = ($('a').value || '').trim(); if (!v) return; const r = grade(v, Q.c.w); const good = r === 'exact' || r === 'accent'; done(good, good ? 2 : 0, (good ? '✅ ' : '❌ ') + Q.c.w + ' — ' + Q.it.t); }
+    function timedView() { const fw = cur.id === 'fw', mm = Math.floor(Q.left / 60), ss = String(Q.left % 60).padStart(2, '0'); const head = `<div class="rounded-xl bg-slate-800 p-3 text-white text-sm mb-2" dir="ltr" data-notr>${h(Q.topic)}</div>`;
+        if (Q.phase === 'ask') return head + `<div class="text-center text-3xl font-black text-amber-300 my-3" id="clk">${mm}:${ss}</div>${fw ? '<textarea id="fwt" class="lv-ta" dir="ltr" rows="6" spellcheck="false" placeholder="…" disabled></textarea>' : ''}<div class="text-center"><button class="g-btn pri" onclick="tStart()">▶️ התחל</button></div>`;
+        if (Q.phase === 'run') return head + `<div class="text-center text-3xl font-black text-amber-300 my-3" id="clk">${mm}:${ss}</div>${fw ? '<textarea id="fwt" class="lv-ta" dir="ltr" rows="6" spellcheck="false" placeholder="…" oninput="fwCount()"></textarea><div class="text-[11px] text-slate-400" id="fwc"></div>' : ''}<div class="text-center mt-2"><button class="g-btn" onclick="tEnd()">⏹️ סיים</button></div>`;
+        if (Q.phase === 'rate') return head + (fw ? `<div class="text-sm text-white mt-2">כתבת ${Q.words} מילים.</div>` + `<div class="mt-2"><button class="g-btn pri" onclick="fwSave()">קבל נקודות</button></div>` : rate()); return nextBtn(); }
+    function tStart() { Q.phase = 'run'; render(); if (cur.id === 'fw') { const t = $('fwt'); if (t) t.focus(); } timer = setInterval(() => { Q.left--; const c = $('clk'); if (c) c.textContent = Math.floor(Math.max(0, Q.left) / 60) + ':' + String(Math.max(0, Q.left) % 60).padStart(2, '0'); if (Q.left <= 0) tEnd(); }, 1000); }
+    const wc = t => (String(t).trim().match(/[\p{L}\p{N}'’-]+/gu) || []).length;
+    function fwCount() { const c = $('fwc'); if (c) c.textContent = wc($('fwt').value) + ' מילים'; }
+    function tEnd() { stopT(); if (cur.id === 'fw') { Q.words = wc(($('fwt') || { value: '' }).value); Q.text = ''; } Q.phase = 'rate'; render(); }
+    function fwSave() { const p = Math.min(15, Math.round(Q.words / 6)); Q.n++; if (Q.words >= 30) Q.ok++; Q.pts += give(cur, p); Q.phase = 'done'; Q.fb = 'כל הכבוד: ' + Q.words + ' מילים.'; Q.good = true; render(); }
+    const _sr = selfRate; selfRate = function (n) { if (cur.id === 'min') { const p = [0, 3, 5, 8][n]; Q.n++; if (n >= 2) Q.ok++; Q.pts += give(cur, p); Q.phase = 'done'; Q.good = true; Q.fb = ''; render(); return; } _sr(n); };
+    render();
+    </script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מרכז הבחירות - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .card { border: 1px solid #334155; background: #1e293b80; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+        .tab { padding: 6px 12px; border-radius: 999px; border: 1px solid #334155; font-size: 13px } .tab.on { background: #0ea5e9; color: #fff; border-color: #0ea5e9 }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-media.js?v=0.60.28"></script>
+    <script src="gov-camp.js?v=0.60.28"></script>
+    <main class="max-w-2xl mx-auto px-4 pt-4" id="app"></main>
+    <script>
+    const G = window.GOV, C = window.GOVCAMP, $ = id => document.getElementById(id), EN = (() => { try { return localStorage.getItem('gov_lang') === 'en'; } catch (e) { return false; } })();
+    const h = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let tab = 'poll', msg = '', busy = false, da = '', db = '';
+    function setTab(t) { tab = t; msg = ''; render(); }
+    function spark(vals, col) {
+        if (vals.length < 2) return '';
+        const W = 280, H = 50, mn = Math.min(...vals), mx = Math.max(...vals), r = Math.max(1, mx - mn);
+        const pts = vals.map((v, i) => (i / (vals.length - 1) * W).toFixed(1) + ',' + (H - 4 - (v - mn) / r * (H - 8)).toFixed(1)).join(' ');
+        return `<svg viewBox="0 0 ${W} ${H}" class="w-full" style="height:50px" dir="ltr"><polyline fill="none" stroke="${col}" stroke-width="2" points="${pts}"/></svg>`;
+    }
+    function bar(name, col, v) { return `<div class="mb-2"><div class="flex justify-between text-sm"><b data-notr style="color:${col}">${h(name)}</b><b data-notr>${v}%</b></div><div class="h-3 rounded bg-slate-700 overflow-hidden"><div style="width:${v}%;background:${col};height:100%"></div></div></div>`; }
+    function pollTab(r) {
+        const ps = G.parties.all(), p = r.poll, hs = C.history();
+        if (!p.ok) return `<div class="card text-sm text-slate-300">צריך לפחות שתי מפלגות כדי להפיק סקר. הוסף מפלגות בדף הבחירות.</div><a class="g-btn" href="elections.html">לדף הבחירות</a>`;
+        const due = G.elections.due(new Date());
+        return `${due ? `<div class="card text-sm">⏳ <span>ימים עד הבחירות:</span> <b data-notr>${due.daysLeft}</b></div>` : ''}
+          <div class="card"><b class="text-white text-sm">אם הבחירות היו היום</b> <span class="text-[11px] text-slate-400">(<span>שבוע שמתחיל ב</span> <span data-notr dir="ltr">${h(p.week)}</span>)</span><div class="mt-2">${ps.map(x => bar(x.name, x.color, p.shares[x.id] || 0)).join('')}${bar(EN ? 'Undecided' : 'מתלבטים', '#94a3b8', p.und)}</div>
+          <div class="text-[11px] text-slate-400">הנוסחה: משקל מפלגה = 10 + התאמה לצרכי החודש (50 כשאין נתון) + סטייה קבועה קטנה לשבוע; המתלבטים גדלים כשהאמון יורד. זו הדמיה מחושבת, לא סקר אמיתי ולא חיזוי.</div></div>
+          ${hs.length >= 2 ? `<div class="card"><b class="text-white text-sm">מגמה שבועית</b>${ps.map(x => `<div class="mt-2 text-xs"><b data-notr style="color:${x.color}">${h(x.name)}</b>${spark(hs.map(w => w.shares[x.id] || 0), x.color)}</div>`).join('')}</div>` : '<div class="text-[11px] text-slate-400">מגמה תופיע אחרי שני סקרים שבועיים.</div>'}`;
+    }
+    function trustTab(r) {
+        const t = r.trust, vs = Object.keys(C.state().days).sort().map(k => C.state().days[k]);
+        if (t.v == null) return `<div class="card text-sm text-slate-300">עדיין אין מספיק נתונים למד אמון. הוסף הבטחות ומשימות.</div>`;
+        const col = t.v >= 70 ? '#34d399' : t.v >= 50 ? '#fbbf24' : '#f87171';
+        return `<div class="card text-center"><div class="text-xs text-slate-400">מד אמון</div><div data-notr class="text-5xl font-black" style="color:${col}">${t.v}</div>
+          ${t.trend3 != null ? `<div class="text-xs" data-notr dir="ltr">${t.trend3 > 0 ? '▲ +' : t.trend3 < 0 ? '▼ ' : '■ '}${t.trend3}</div><div class="text-[11px] text-slate-400">שינוי ב-3 ימים</div>` : ''}
+          ${spark(vs.slice(-30), col)}</div>
+          <div class="card"><b class="text-white text-sm">ממה זה מורכב</b>${t.parts.map(p => `<div class="flex justify-between text-sm mt-1"><span data-notr>${h(EN ? p.en : p.he)} (${p.w}%)</span><b data-notr>${p.v == null ? '—' : p.v}</b></div>`).join('')}
+          <div class="text-[11px] text-slate-400 mt-2">מרכיב בלי נתונים לא נספר והמשקלים מתאזנים מחדש. כיסוי נתונים: <span data-notr>${t.coverage}%</span>.</div></div>`;
+    }
+    function campTab() {
+        const ps = G.parties.all(); if (!ps.length) return `<div class="card text-sm text-slate-300">אין מפלגות עדיין.</div>`;
+        return ps.map(x => { const c = C.campaign(x.id); return `<div class="card" style="border-inline-start:4px solid ${x.color}"><div class="flex justify-between"><b data-notr class="text-white">${h(x.symbol)} ${h(x.name)}</b>${c.fit != null ? `<b data-notr style="color:${x.color}">${c.fit}</b>` : ''}</div>
+          <div class="text-sm mt-1" data-notr>“${h(c.slogan)}”</div>${c.props.map(t => `<div class="text-xs text-slate-300 mt-1" data-notr>• ${h(t)}</div>`).join('')}
+          <div class="text-[11px] text-slate-400 mt-1">${c.fit != null ? 'המספר הוא ההתאמה לצרכי החודש.' : 'אין הבטחות בחודש, ולכן אין נתון התאמה.'}</div></div>`; }).join('');
+    }
+    function dbTab() {
+        const ps = G.parties.all(); if (ps.length < 2) return `<div class="card text-sm text-slate-300">צריך שתי מפלגות לעימות.</div>`;
+        if (!da || !ps.some(p => p.id === da)) da = ps[0].id; if (!db || db === da || !ps.some(p => p.id === db)) db = (ps.find(p => p.id !== da) || ps[1]).id;
+        const sel = (id, v) => `<select id="${id}" class="lv-ta" style="min-height:0;height:38px;width:100%" onchange="pick()">${ps.map(p => `<option value="${h(p.id)}" ${p.id === v ? 'selected' : ''} data-notr>${h(p.name)}</option>`).join('')}</select>`;
+        const d = C.state().debate;
+        return `<div class="card"><div class="text-[11px] rounded bg-amber-900/40 text-amber-200 px-3 py-1.5 mb-2">העימות נכתב על ידי AI (Gemini, במפתח שלך) מתוך המצע וההצעות בלבד. זו דמיון, לא דברי המפלגות. הנתונים נשלחים רק אחרי אישור שלך.</div>
+          <div class="grid grid-cols-2 gap-2">${sel('da', da)}${sel('db', db)}</div><button class="g-btn mt-2" onclick="runDb()" ${busy ? 'disabled' : ''}>${busy ? '...' : '🎤 הפק עימות'}</button>${msg ? `<div class="text-xs text-amber-300 mt-1">${h(msg)}</div>` : ''}</div>
+          ${d ? `<div class="card"><div class="text-[11px] text-slate-400 mb-1" data-notr dir="ltr">${h(d.at)}</div>${d.rounds.map(r => `<div class="text-sm mb-2"><b data-notr class="text-sky-200">${h(r.who)}:</b> <span data-notr>${h(r.text)}</span></div>`).join('')}</div>` : ''}`;
+    }
+    function pick() { da = $('da').value; db = $('db').value; }
+    async function runDb() {
+        pick(); if (da === db) { msg = 'בחר שתי מפלגות שונות.'; render(); return; }
+        busy = true; msg = ''; render(); const r = await C.debate(da, db); busy = false; msg = r.ok ? '' : (r.cancelled ? 'בוטל.' : '⚠️ ' + r.error); render();
+    }
+    function render() {
+        const r = C.commit(), T = [['poll', 'סקר'], ['trust', 'אמון'], ['camp', 'קמפיין'], ['db', 'עימות']];
+        $('app').innerHTML = `<h1 class="text-xl font-black text-white mb-1">🗳️ מרכז הבחירות</h1>
+          <div class="text-[11px] rounded bg-amber-900/40 text-amber-200 px-3 py-1.5 mb-3">הדמיה: כל המספרים כאן מחושבים מהנתונים שלך בנוסחה גלויה. אין כאן ציבור אמיתי ואין חיזוי.</div>
+          <div class="flex gap-2 mb-3 flex-wrap">${T.map(t => `<button class="tab ${tab === t[0] ? 'on' : ''}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join('')}</div>
+          ${tab === 'poll' ? pollTab(r) : tab === 'trust' ? trustTab(r) : tab === 'camp' ? campTab() : dbTab()}`;
+    }
+    render();
+    </script>
+</body>
+</html>

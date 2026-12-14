@@ -61,7 +61,7 @@
     // קריטריון הצלחה מובנה להבטחה: ספירה מול יעד (10 ספרים), או חזרתיות (כל 21 יום). none = ידני/משימות.
     const cleanCrit = v => { const o = base(v), type = ['count', 'recurring'].includes(o.type) ? o.type : 'none';
         return { type, target: clampInt(o.target, 1, 100000, 1), unit: str(o.unit, 20), every: clampInt(o.every, 1, 365, 7), base: clampInt(o.base, 0, 100000, 0), prevLast: dateOr(o.prevLast, ''),   // base = הספירה שהצטברה בחודשים קודמים (גלגול); prevLast = הביצוע האחרון בחודש קודם
-            log: (Array.isArray(o.log) ? o.log : []).slice(-400).map(x => { const q = base(x); return { at: dateOr(q.at, localDate()), value: clampInt(q.value, 1, 100000, 1) }; }) }; };
+            log: (Array.isArray(o.log) ? o.log : []).slice(-400).map(x => { const q = base(x); return Object.assign({ at: dateOr(q.at, localDate()), value: clampInt(q.value, 1, 100000, 1) }, q.auto === true ? { auto: true } : {}); }) }; };
     // הערכת ביטול: ביטול אינו בהכרח שלילי. סולם 1-5: 1 שגויה ומזיקה ... 3 ניטרלית ... 5 נכונה ומועילה מאוד. by: pm (ראש הממשלה = המשתמש) או ai
     const DROP_SCALE = { 1: { l: 'שגויה ומזיקה', c: '#f87171' }, 2: { l: 'כנראה שגויה', c: '#fb923c' }, 3: { l: 'ניטרלית / לא ברור', c: '#fbbf24' }, 4: { l: 'נכונה', c: '#a3e635' }, 5: { l: 'נכונה ומועילה מאוד', c: '#34d399' } };
     const DROP_MIN = 40, DROP_CATS = { solved: 'הבעיה נפתרה מעצמה', irrelevant: 'איבדה רלוונטיות', priorities: 'שינוי סדרי עדיפויות', impossible: 'לא ניתנת לביצוע', other: 'אחר' };
@@ -488,8 +488,8 @@
         const nominal = [{ id: 'promises', w: W.promises * k, v: pr }, { id: 'daily', w: W.daily * k, v: dl }, { id: 'self', w: W.self * k, v: self }, { id: 'issues', w: iv != null ? ISSUES_SHARE : 0, v: iv }].concat(lv != null ? [{ id: 'learn', w: LEARN_SHARE, v: lv }] : []).concat(tv ? [{ id: 'tasks', w: TASKS_SHARE * tv.scale, v: tv.v }] : []).concat(pv ? [{ id: 'plan', w: PLAN_SHARE * pv.scale, v: pv.v }] : []);
         const have = nominal.filter(p => p.v != null), tW = have.reduce((a, p) => a + p.w, 0);   // רכיב חסר מוסר והמשקלים מנורמלים מחדש ל-100
         const parts = nominal.map(p => ({ id: p.id, v: p.v, w: p.v != null && tW ? Math.round(p.w / tW * 100) : (p.id === 'issues' ? ISSUES_SHARE : Math.round(p.w)) }));
-        const baseTotal = have.some(p => p.id !== 'self') && tW ? Math.round(have.reduce((a, p) => a + p.w * p.v, 0) / tW) : null, wb = winsBonus(mk), total = baseTotal != null ? Math.min(100, Math.round(baseTotal + wb.pts)) : null;
-        return { total, baseTotal, bonus: baseTotal != null ? Math.min(wb.pts, 100 - baseTotal) : 0, wins: wb, parts, tasksInfo: tv, planInfo: pv, promisesN: active.length, lateDoneN: lateOk ? lateDone.length : 0, droppedN: all.length - active.length, allN: all.length, doneN: active.filter(p => p.status === 'done').length, dailyDays: days, dailyPlanned: planned, dailyDone: doneN, min: { promises: MIN_PROMISES, daily: MIN_DAILY_DAYS } };
+        const baseTotal = have.some(p => p.id !== 'self') && tW ? Math.round(have.reduce((a, p) => a + p.w * p.v, 0) / tW) : null, wb = winsBonus(mk), la = langAdj(mk), ta = trainAdj(mk), total = baseTotal != null ? Math.max(0, Math.min(100, Math.round(baseTotal + wb.pts + la.pts + ta.pts))) : null;
+        return { total, baseTotal, langAdj: la, trainAdj: ta, bonus: baseTotal != null ? Math.min(wb.pts, 100 - baseTotal) : 0, wins: wb, parts, tasksInfo: tv, planInfo: pv, promisesN: active.length, lateDoneN: lateOk ? lateDone.length : 0, droppedN: all.length - active.length, allN: all.length, doneN: active.filter(p => p.status === 'done').length, dailyDays: days, dailyPlanned: planned, dailyDone: doneN, min: { promises: MIN_PROMISES, daily: MIN_DAILY_DAYS } };
     }
 
     // ---------- נעילה (שער סיסמה בצד הלקוח בלבד: אינו הצפנה) ----------
@@ -538,6 +538,12 @@
         const v = p.crit.type === 'recurring' ? 1 : clampInt(value, 1, 100000, 0); if (!v) return ERR0('הזן כמות חיובית.');
         if (p.crit.type === 'recurring' && p.crit.log.some(x => x.at === date)) return ERR0('כבר סומן ביצוע בתאריך הזה.');
         p.crit.log = p.crit.log.concat([{ at: date, value: v }]); promises.save(p); syncPromise(id); return { ok: true };
+    };
+    // מעקב אוטומטי (v0.60.28): החלפת רשומות הביצוע האוטומטיות של הבטחה (auto:true), בלי לגעת ברשומות ידניות. entries: [{at,value}]
+    promises.setAuto = function (id, entries) {
+        const p = promises.get(id), td = localDate(); if (!p || p.crit.type !== 'count' || review.isClosed(p.month) || ['done', 'failed', 'dropped', 'expired'].includes(p.status)) return false;
+        const keep = p.crit.log.filter(x => !x.auto), add = (entries || []).filter(e => DATE_RE.test(e.at) && e.at <= td && e.at.slice(0, 7) === p.month && e.value >= 1).map(e => ({ at: e.at, value: Math.min(100000, Math.round(e.value)), auto: true }));
+        const a = JSON.stringify(p.crit.log.filter(x => x.auto)), b = JSON.stringify(add); if (a === b) return true; p.crit.log = keep.concat(add); promises.save(p); syncPromise(id); return true;
     };
     // פקיעת תוקף של הבטחה: נסגרת על אחוז הביצוע שהיה בעת ההכרזה (לא 100%), משימותיה הפתוחות נסגרות כפגות תוקף ונשארות מוצגות בה, והיא נשמרת בהיסטוריה
     promises.expire = function (id, note) {
@@ -1016,8 +1022,12 @@
         return { demand: n(o.demand, 1, 5), salaryNow: n(o.salaryNow, 0, 10000000), salaryTarget: n(o.salaryTarget, 0, 10000000), note: str(o.note, 400), source: str(o.source, 160), at: dateOr(o.at, '') }; };
     const cleanMarketAi = v => { const o = base(v); if (!Object.keys(o).length) return null; const n = (x, lo, hi) => { const q = numOrNull(x); return q == null || q < lo || q > hi ? null : Math.round(q); };
         return { demand: n(o.demand, 1, 5), salaryLow: n(o.salaryLow, 0, 10000000), salaryHigh: n(o.salaryHigh, 0, 10000000), skills: (Array.isArray(o.skills) ? o.skills : []).slice(0, 8).map(x => str(x, 60)).filter(Boolean), risks: str(o.risks, 400), paths: str(o.paths, 400), note: str(o.note, 500), at: dateOr(o.at, localDate()) }; };
+    // v0.60.28: קישורים ממקורות (שהמשתמש הוסיף או ש-Gemini מצא) עם משקל 1-5, וניתוח קורות חיים: פריטי ניסיון עם דמיון לדרישה (0-1) ושנים; "שנים דומות" = סכום שנים*דמיון.
+    const cleanUrl = u => { const t = String(u || '').trim().slice(0, 500); return /^https?:\/\/[^\s<>"']{4,}$/i.test(t) ? t : ''; };
+    const cleanLinks = v => { const seen = new Set(); return (Array.isArray(v) ? v : []).slice(0, 30).map(x => { const o = base(x), url = cleanUrl(o.url); return { id: str(o.id, 40) || uid(), url, title: str(o.title, 140), note: str(o.note, 300), weight: clampInt(o.weight, 1, 5, 3), by: o.by === 'ai' ? 'ai' : 'user', use: o.use !== false, at: dateOr(o.at, localDate()) }; }).filter(x => x.url && !seen.has(x.url) && seen.add(x.url)); };
+    const cleanCv = v => { const o = base(v); if (!o.items) return null; const items = (Array.isArray(o.items) ? o.items : []).slice(0, 30).map(x => { const q = base(x), yr = numOrNull(q.years), sm = numOrNull(q.similarity); return { role: str(q.role, 100), org: str(q.org, 100), domain: CAP_DOMAINS[q.domain] ? q.domain : 'experience', years: yr == null ? 0 : Math.max(0, Math.min(50, Math.round(yr * 10) / 10)), similarity: sm == null ? 0 : Math.max(0, Math.min(1, Math.round(sm * 20) / 20)), reqId: str(q.reqId, 40), reason: str(q.reason, 240) }; }).filter(x => x.role); return { at: dateOr(o.at, localDate()), src: o.src === 'file' ? 'file' : 'paste', items, note: str(o.note, 600) }; };
     const careersCol = collection('careers', p => { const o = base(p); return { id: str(o.id, 40) || uid(), title: str(o.title, 160), kind: CAREER_KINDS[o.kind] ? o.kind : 'career', why: str(o.why, 400), target: dateOr(o.target, ''), reqs: cleanReq(o.reqs), opId: str(o.opId, 40), created: dateOr(o.created, localDate()), ai: str(o.ai, 900),
-        scenarios: cleanScen(o.scenarios), mainId: str(o.mainId, 40), market: cleanMarket(o.market), marketAi: cleanMarketAi(o.marketAi) }; });
+        scenarios: cleanScen(o.scenarios), mainId: str(o.mainId, 40), market: cleanMarket(o.market), marketAi: cleanMarketAi(o.marketAi), links: cleanLinks(o.links), cv: cleanCv(o.cv) }; });
     function careerMatch(r) {   // הרשומה הטובה ביותר בתחום שהשם שלה תואם (הכלה דו-כיוונית, בלי רגישות לאותיות)
         const t = r.title.toLowerCase().trim(), td = localDate();
         const hit = capsCol.all().filter(e => e.domain === r.domain && e.title.trim() && (e.title.toLowerCase().includes(t) || t.includes(e.title.toLowerCase().trim()))).map(e => ({ e, v: capEff(e, td) })).sort((a, b) => b.v - a.v)[0];
@@ -1048,6 +1058,12 @@
             const best = (f, lo) => { const v = rows.map(r => f(r.sim)).filter(x => x != null); if (v.length < 2) return null; const t = v.reduce((x, y) => (lo ? y < x : y > x) ? y : x); return rows.filter(r => f(r.sim) === t).map(r => r.sc.id); };
             return { rows, tags: { fastest: best(r => r.eta, true), cheapest: best(r => r.cost, true), readiest: best(r => r.readyAfter, false), shortest: best(r => r.totalHours, true) } };
         },
+        linkSave(id, l) { const c = careersCol.get(id); if (!c) return { ok: false, error: 'המטרה לא נמצאה.' }; const url = cleanUrl(l && l.url); if (!url) return { ok: false, error: 'כתובת לא תקינה (חייבת להתחיל ב-http:// או https://).' }; const i = c.links.findIndex(x => x.url === url || (l.id && x.id === l.id)); const o = Object.assign({}, i >= 0 ? c.links[i] : {}, l, { url }); if (i >= 0) c.links[i] = o; else c.links.push(o); c.links = cleanLinks(c.links); return careersCol.save(c) ? { ok: true } : { ok: false, error: 'השמירה נכשלה (עד 30 קישורים).' }; },
+        linkRemove(id, lid) { const c = careersCol.get(id); if (!c) return false; c.links = c.links.filter(x => x.id !== lid); return !!careersCol.save(c); },
+        linksFor(id) { const c = careersCol.get(id); return c ? c.links.filter(x => x.use).sort((a, b) => b.weight - a.weight) : []; },
+        applyCv(id, j, src) { const c = careersCol.get(id); if (!c) return { ok: false }; const ids = new Set(c.reqs.map(r => r.id)), o = base(j); const cv = cleanCv({ items: (Array.isArray(o.items) ? o.items : []).map(x => Object.assign({}, base(x), { reqId: ids.has(base(x).reqId) ? base(x).reqId : '' })), note: o.note, src, at: localDate() }); if (!cv || !cv.items.length) return { ok: false }; c.cv = cv; return careersCol.save(c) ? { ok: true, n: cv.items.length } : { ok: false }; },
+        cvStats(id) { const c = careersCol.get(id); if (!c || !c.cv) return null; const by = {}; let all = 0; c.cv.items.forEach(x => { const y = Math.round(x.years * x.similarity * 10) / 10; all += y; if (x.reqId) by[x.reqId] = Math.round(((by[x.reqId] || 0) + y) * 10) / 10; }); return { similarYears: Math.round(all * 10) / 10, totalYears: Math.round(c.cv.items.reduce((a, x) => a + x.years, 0) * 10) / 10, byReq: by }; },
+        clearCv(id) { const c = careersCol.get(id); if (!c) return false; c.cv = null; return !!careersCol.save(c); },
         setMarket(id, m) { const c = careersCol.get(id); if (!c) return false; const x = cleanMarket(Object.assign({}, m, { at: localDate() })); c.market = x; return !!careersCol.save(c); },
         applyAiMarket(id, j) { const c = careersCol.get(id), m = cleanMarketAi(Object.assign({}, base(j), { at: localDate() })); if (!c || !m || (m.demand == null && !m.skills.length && !m.note)) return { ok: false }; c.marketAi = m; return careersCol.save(c) ? { ok: true } : { ok: false }; },
         applyAiReqs(id, j) {   // j: { reqs:[{domain,title,need,weight}], note }
@@ -1124,6 +1140,54 @@
     // שפה נכנסת רק אם מהשבוע הראשון שבו תועד לימוד עברו לפחות 6 שבועות בחלון, ולפחות 5 מהם עם לימוד כלשהו. הערך = ממוצע (מוגבל ל-100%) של מה שנלמד מול היעד השבועי.
     // רצף ימים לא נספר (קל לנפח אותו בדקה ביום). בלי שפה שעומדת בתנאים הרכיב לא קיים והמשקלים נשארים כמקודם.
     const LEARN_MIN_WEEKS = 6, LEARN_MIN_ACTIVE = 5;
+    // ---------- בונוס/קנס לימוד שפה (v0.60.28): עד +4 לנפח לימוד אמיתי, עד -4 לאי-לימוד. תקף רק לשפה פעילה עם יעד שבועי ואחרי 14 ימי רישום ===
+    // דקות = המקסימום בין דקות שנרשמו ביומן לבין הערכה אוטומטית מנקודות הלימוד (כ-4 נקודות לדקה, מגבלה: הערכה גסה).
+    const LANG_AUTO_PTS_PER_MIN = 4;
+    // מדיניות ציון החודש (v0.60.28): הממשלה בוחרת בכל חודש אם בונוס/קנס הלימוד פעיל (ברירת מחדל: כבוי, לא אוטומטי), כמה נקודות כל צד, על איזה חלון ימים ואחרי כמה ימי חסד.
+    const POL_DEF = { lang: false, bonus: true, penalty: true, bonusMax: 4, penaltyMax: 4, win: 28, grace: 14, train: true, tBonus: true, tPenalty: true, tBonusMax: 3, tPenaltyMax: 3, tTarget: 3, tPhase: 'recomp', tWin: 28, tGrace: 14 };
+    const cleanPol = v => { const o = base(v); return { lang: o.lang === true, bonus: o.bonus !== false, penalty: o.penalty !== false, bonusMax: clampInt(o.bonusMax, 0, 8, 4), penaltyMax: clampInt(o.penaltyMax, 0, 8, 4), win: clampInt(o.win, 7, 90, 28), grace: clampInt(o.grace, 0, 60, 14),
+        // אימונים (v0.60.28): ברירת מחדל פעיל, אבל מדיניות ישנה ששמורה בלי השדות האלה נשארת כבויה, כדי לא לשנות חודשים קיימים
+        train: o.train === undefined ? false : o.train === true, tBonus: o.tBonus !== false, tPenalty: o.tPenalty !== false, tBonusMax: clampInt(o.tBonusMax, 0, 8, 3), tPenaltyMax: clampInt(o.tPenaltyMax, 0, 8, 3), tTarget: clampInt(o.tTarget, 1, 5, 3), tPhase: ['mass', 'recomp', 'cut'].includes(o.tPhase) ? o.tPhase : 'recomp', tWin: clampInt(o.tWin, 14, 90, 28), tGrace: clampInt(o.tGrace, 0, 60, 14) }; };
+    const policy = { DEF: POL_DEF, get(mk) { const own = rd('policy_' + mk, null); if (own) return cleanPol(own); const prev = keysWith('policy_').map(k => k.slice(7)).filter(m => MONTH_RE.test(m) && m < mk).sort().pop(); return cleanPol(prev ? rd('policy_' + prev, POL_DEF) : POL_DEF); }, own(mk) { return rd('policy_' + mk, null) != null; }, set(mk, v) { return wr('policy_' + mk, cleanPol(v)); }, copyFrom(mk) { return policy.set(mk, policy.get(addMonths(mk, -1))); } };
+    // ---------- בונוס/קנס אימונים (v0.60.28): לפי ימים שבהם סומן "בוצע" מול יעד ימי אימון בשבוע, בחלון אחורה. ברירת מחדל פעיל ובחירת הממשלה לשנות.
+    // תקף רק מחודש 2026-12 ואילך, ורק אחרי tGrace ימים מהיום הראשון שבו תועד אימון שבוצע (מי שלא מתעד אימונים לא נענש). ביטול בחודש = אין השפעה בכלל.
+    const TRAIN_FROM = '2026-12';
+    function trainAdj(mk) {
+        const P = policy.get(mk), none = { pts: 0, days: 0, expected: 0, ratio: null, off: !P.train, why: P.train ? 'אין תיעוד אימונים' : 'כבוי בחודש הזה (בחירת הממשלה)' };
+        if (!P.train) return none; if (mk < TRAIN_FROM) return Object.assign({}, none, { off: true, why: 'לפני תחילת המדד' });
+        try {
+            const all = rd('train', {}), done = Object.keys(all || {}).filter(d => DATE_RE.test(d) && Array.isArray(all[d]) && all[d].some(e => e && e.d === true)).sort();
+            if (!done.length) return none;
+            const td = localDate(), end = mk + '-' + pad(daysInMonth(mk)), cut = end < td ? end : td, from = addDays(cut, -(P.tWin - 1));
+            const age = dayDiff(cut, done[0]); if (age < P.tGrace) return Object.assign({}, none, { why: 'התיעוד עוד צעיר מ-' + P.tGrace + ' ימים: אין בונוס או קנס' });
+            const win = Math.min(P.tWin, age + 1), days = done.filter(d => d >= from && d <= cut).length, expected = Math.round(P.tTarget * win / 7 * 10) / 10, ratio = expected > 0 ? days / expected : 0; let pts = 0;
+            if (expected >= 6 && ratio >= 0.7) pts = P.tBonus ? Math.round((ratio >= 1 ? 4 : ratio >= 0.85 ? 3 : 2) * P.tBonusMax / 4) : 0;
+            else if (ratio < 0.7) pts = P.tPenalty ? Math.round((ratio < 0.25 ? -4 : ratio < 0.4 ? -3 : ratio < 0.55 ? -2 : -1) * P.tPenaltyMax / 4) : 0;
+            return { pts, days, expected, ratio: Math.round(ratio * 100) / 100, why: pts > 0 ? 'עקביות אימונים' : pts < 0 ? 'פחות ימי אימון מהיעד' : 'בטווח הניטרלי' };
+        } catch (e) { return none; }
+    }
+    function langAdj(mk) {
+        const P = policy.get(mk), LANG_WIN = P.win, LANG_MIN_AGE = P.grace;
+        const none = { pts: 0, mins: 0, expected: 0, ratio: null, off: !P.lang, why: P.lang ? 'אין שפה פעילה עם יעד שבועי' : 'כבוי בחודש הזה (בחירת הממשלה)' };
+        if (!P.lang) return none;
+        try {
+            const td = localDate(), end = mk + '-' + pad(daysInMonth(mk)), cut = end < td ? end : td, from = addDays(cut, -(LANG_WIN - 1));
+            const act = langsCol.all().filter(c => !c.archived && c.weeklyMins > 0); if (!act.length) return none;
+            let mins = 0, expected = 0, n = 0, age = 0;
+            act.forEach(c => {
+                const a = Math.max(0, dayDiff(cut, String(c.created || td).slice(0, 10))); age = Math.max(age, a); if (a < LANG_MIN_AGE) return; const win = Math.min(LANG_WIN, a + 1);
+                let logged = 0; langLogCol.all().filter(l => l.langId === c.id && l.date >= from && l.date <= cut).forEach(l => { logged += l.mins; });
+                let auto = 0; const key = /פורטוג/.test(c.name) ? 'gov_level' : /אנגל|english/i.test(c.name) ? 'gov_level_en' : null;
+                if (key) { try { const o = JSON.parse(localStorage.getItem(key) || '{}'), d = o.days || {}; Object.keys(d).forEach(k => { if (k >= from && k <= cut) Object.keys(d[k] || {}).forEach(s => { auto += Number(d[k][s]) || 0; }); }); } catch (e) { } }
+                mins += Math.max(logged, Math.round(auto / LANG_AUTO_PTS_PER_MIN)); expected += c.weeklyMins * win / 7; n++;
+            });
+            if (!n) return Object.assign({}, none, { why: 'הלימוד עוד צעיר מ-' + LANG_MIN_AGE + ' ימים: אין בונוס או קנס' });
+            const ratio = expected > 0 ? mins / expected : 0; let pts = 0;
+            if (expected >= 300 && ratio >= 0.7) pts = P.bonus ? Math.round((ratio >= 1 ? 4 : ratio >= 0.85 ? 3 : 2) * P.bonusMax / 4) : 0;
+            else if (ratio < 0.7) pts = P.penalty ? Math.round((ratio < 0.25 ? -4 : ratio < 0.4 ? -3 : ratio < 0.55 ? -2 : -1) * P.penaltyMax / 4) : 0;
+            return { pts, mins: Math.round(mins), expected: Math.round(expected), ratio: Math.round(ratio * 100) / 100, why: pts > 0 ? 'נפח לימוד אמיתי' : pts < 0 ? 'לימוד נמוך מהיעד השבועי' : 'בטווח הניטרלי' };
+        } catch (e) { return none; }
+    }
     function learnScore(mk) {
         try {
             const td = localDate(), end = mk + '-' + pad(daysInMonth(mk)), cut = end < td ? end : td, w0 = weekStartOf(cut), last = addDays(w0, 6) <= cut ? w0 : addDays(w0, -7); let sum = 0, n = 0;
@@ -1353,13 +1417,18 @@
     const electionCol = collection('elections', p => { const o = base(p), pids = idList(o.partyIds, 12), tally = {}; pids.forEach(k => { tally[k] = clampInt(base(o.tally)[k], 0, 99999, 0); });
         return { id: str(o.id, 40) || uid(), mk: MONTH_RE.test(o.mk || '') ? o.mk : monthOf(localDate()), partyIds: pids, tally, status: o.status === 'closed' ? 'closed' : 'open', winnerId: pids.includes(o.winnerId) ? o.winnerId : '', decision: str(o.decision, 600), decidedAt: dateOr(o.decidedAt, ''), applied: o.applied === true, model: str(o.model, 60),
             snap: (Array.isArray(o.snap) ? o.snap : []).slice(0, 12).map(x => { x = base(x); return { id: str(x.id, 40), name: str(x.name, 50), platform: str(x.platform, 1500), color: /^#[0-9a-fA-F]{6}$/.test(x.color || '') ? x.color : '#38bdf8', symbol: str(x.symbol, 4).replace(/[<>&"'`]/g, ''), shape: PARTY_SHAPES.includes(x.shape) ? x.shape : 'circle', stances: (Array.isArray(x.stances) ? x.stances : []).slice(0, 10).map(v => str(v, 200)).filter(Boolean), props: (Array.isArray(x.props) ? x.props : []).slice(0, 6).map(r => { r = base(r); return { text: str(r.text, 200), pid: str(r.pid, 40), pri: clampInt(r.pri, 1, 3, 2), added: r.added === true, promiseId: str(r.promiseId, 40) }; }).filter(r => r.text) }; }),
+            day: (() => { const d = base(o.day); return DATE_RE.test(d.date || '') && /^([01]\d|2[0-3]):[0-5]\d$/.test(d.open || '') && /^([01]\d|2[0-3]):[0-5]\d$/.test(d.close || '') && d.open < d.close ? { date: d.date, open: d.open, close: d.close } : null; })(),
+            log: (Array.isArray(o.log) ? o.log : []).slice(-3000).map(x => { x = base(x); return { t: /^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/.test(x.t || '') ? x.t : '', p: pids.includes(x.p) ? x.p : '' }; }).filter(x => x.t && x.p),
+            polls: (Array.isArray(o.polls) ? o.polls : []).slice(-12).map(x => { x = base(x); const sh = {}; pids.forEach(k => { const v = Number(base(x.shares)[k]); sh[k] = isFinite(v) ? Math.max(0, Math.min(100, Math.round(v * 10) / 10)) : 0; }); return { date: dateOr(x.date, localDate()), label: str(x.label, 40), kind: x.kind === 'panel' ? 'panel' : 'manual', n: clampInt(x.n, 0, 99999, 0), shares: sh }; }).filter(x => pids.some(k => x.shares[k] > 0)),
             panel: (Array.isArray(o.panel) ? o.panel : []).slice(0, 12).map(x => { x = base(x); return { persona: str(x.persona, 120), partyId: pids.includes(x.partyId) ? x.partyId : '', reason: str(x.reason, 300) }; }).filter(x => x.persona && x.partyId) }; });
     const elections = {
         all: () => electionCol.all().sort((a, b) => b.mk.localeCompare(a.mk) || b.id.localeCompare(a.id)), get: electionCol.get, forMonth: mk => electionCol.all().find(e => e.mk === mk) || null,
         remove: electionCol.remove,
         // פתיחת בחירות לחודש: חייבות 2-8 מפלגות. הצילום של המצעים נשמר, כך שעריכת מצע אחר כך לא משנה בחירות שכבר נערכו.
         open(mk, ids) { if (!MONTH_RE.test(mk)) return ERR0('חודש לא חוקי.'); if (elections.forMonth(mk)) return ERR0('כבר יש בחירות לחודש הזה.'); const ps = idList(ids, 8).map(partyCol.get).filter(Boolean); if (ps.length < 2) return ERR0('צריך לפחות שתי מפלגות.'); const c = electionCol.save({ id: '', mk, partyIds: ps.map(x => x.id), snap: ps.map(x => ({ id: x.id, name: x.name, platform: x.platform, color: x.color, symbol: x.symbol, shape: x.shape, props: x.props, stances: x.stanceIds.map(i => stanceCol.get(i)).filter(Boolean).map(t => t.topic + ': ' + t.text) })) }); return c ? { ok: true, item: c } : ERR0('השמירה נכשלה.'); },
-        vote(id, partyId, delta) { const e = electionCol.get(id); if (!e) return ERR0('הבחירות לא נמצאו.'); if (e.status === 'closed') return ERR0('הבחירות סגורות.'); if (!(partyId in e.tally)) return ERR0('מפלגה לא קיימת בבחירות.'); e.tally[partyId] = Math.max(0, e.tally[partyId] + (delta < 0 ? -1 : 1)); return electionCol.save(e) ? { ok: true } : ERR0('השמירה נכשלה.'); },
+        vote(id, partyId, delta) { const e = electionCol.get(id); if (!e) return ERR0('הבחירות לא נמצאו.'); if (e.status === 'closed') return ERR0('הבחירות סגורות.'); if (!(partyId in e.tally)) return ERR0('מפלגה לא קיימת בבחירות.'); const add = !(delta < 0);
+            if (add) { const bs = elections.boxState(id); if (bs.state === 'before') return ERR0('הקלפי עוד לא נפתחה. היא נפתחת ב-' + bs.date + ' בשעה ' + bs.open + '.'); if (bs.state === 'after') return ERR0('הקלפי נסגרה (' + bs.date + ', ' + bs.open + '-' + bs.close + '). אפשר לסגור את הבחירות או לתקן יום בחירות.'); }
+            e.tally[partyId] = Math.max(0, e.tally[partyId] + (add ? 1 : -1)); if (add) e.log.push({ t: elections.stamp(), p: partyId }); else { for (let i = e.log.length - 1; i >= 0; i--) if (e.log[i].p === partyId) { e.log.splice(i, 1); break; } } return electionCol.save(e) ? { ok: true } : ERR0('השמירה נכשלה.'); },
         setPanel(id, panel, model) { const e = electionCol.get(id); if (!e) return ERR0('הבחירות לא נמצאו.'); if (e.status === 'closed') return ERR0('הבחירות סגורות.'); e.panel = panel; e.model = model || ''; const c = electionCol.save(e); return c && c.panel.length ? { ok: true, n: c.panel.length } : ERR0('לא התקבלו הצבעות תקינות.'); },
         // סגירה: המשתמש בוחר זוכה (לא חייב להיות המוביל בספירה) וכותב החלטה
         close(id, winnerId, decision) { const e = electionCol.get(id); if (!e) return ERR0('הבחירות לא נמצאו.'); if (!e.partyIds.includes(winnerId)) return ERR0('בחר מפלגה שזכתה.'); if (str(decision, 600).length < 3) return ERR0('כתוב מה החלטת ולמה (ההצבעה היא קלט, ההחלטה שלך).'); e.status = 'closed'; e.winnerId = winnerId; e.decision = str(decision, 600); e.decidedAt = localDate(); return electionCol.save(e) ? { ok: true } : ERR0('השמירה נכשלה.'); },
@@ -1383,6 +1452,30 @@
             // thin: מעט קולות או הפרש קטן, לא מובהק. panelAgrees: האם הפאנל המדומה והקולות האמיתיים מובילים לאותה מפלגה (רק כשיש את שניהם).
             return { manual: { counts: e.tally, total: mt, margin, thin: mt > 0 && (mt < 5 || margin < 10), lead }, panel: { counts: pc, total: e.panel.length, lead: pl }, panelAgrees: mt && e.panel.length ? lead === pl : null }; }
     };
+
+    // ---------- בחירות: יום בחירות עם שעות, ספירה פתוחה, סקרים ושאלון אישי (v0.56) ----------
+    // שעון ניתן להחלפה (בבדיקות). stamp: 'YYYY-MM-DD HH:MM' בזמן מקומי.
+    elections.clock = () => new Date();
+    elections.stamp = () => { const d = elections.clock(); return localDate(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    // מצב הקלפי: none (לא הוגדר יום בחירות), before, open, after
+    elections.boxState = function (id) { const e = electionCol.get(id); if (!e || !e.day) return { state: 'none' }; const n = elections.stamp(), a = e.day.date + ' ' + e.day.open, b = e.day.date + ' ' + e.day.close; return Object.assign({ state: n < a ? 'before' : n <= b ? 'open' : 'after' }, e.day); };
+    elections.setDay = function (id, date, open, close) { const e = electionCol.get(id); if (!e) return ERR0('הבחירות לא נמצאו.'); if (e.status === 'closed') return ERR0('הבחירות סגורות.'); if (e.log.length) return ERR0('כבר נרשמו קולות עם שעה. אי אפשר לשנות את יום הבחירות.'); if (!DATE_RE.test(date || '') || !/^([01]\d|2[0-3]):[0-5]\d$/.test(open || '') || !/^([01]\d|2[0-3]):[0-5]\d$/.test(close || '')) return ERR0('תאריך או שעות לא חוקיים.'); if (!(open < close)) return ERR0('שעת הסגירה חייבת להיות אחרי שעת הפתיחה.'); e.day = { date, open, close }; return electionCol.save(e) ? { ok: true } : ERR0('השמירה נכשלה.'); };
+    elections.clearDay = function (id) { const e = electionCol.get(id); if (!e) return ERR0('הבחירות לא נמצאו.'); e.day = null; return electionCol.save(e) ? { ok: true } : ERR0('השמירה נכשלה.'); };
+    // ספירה פתוחה לאורך היום: לכל שעה, הקולות בשעה והצטברות. קולות שנרשמו לפני הוספת התכונה (בלי שעה) מוצגים בנפרד כ-untimed.
+    elections.hourly = function (id) { const e = electionCol.get(id); if (!e) return null; const hrs = {}, tot = {}; e.partyIds.forEach(k => { tot[k] = 0; }); e.log.slice().sort((a, b) => a.t.localeCompare(b.t)).forEach(x => { const h = x.t.slice(0, 13); const r = hrs[h] = hrs[h] || { hour: h, counts: {} }; r.counts[x.p] = (r.counts[x.p] || 0) + 1; }); const rows = Object.keys(hrs).sort().map(h => { const r = hrs[h]; e.partyIds.forEach(k => { tot[k] += r.counts[k] || 0; }); return { hour: h, counts: Object.assign({}, r.counts), cum: Object.assign({}, tot), n: Object.values(r.counts).reduce((a, b) => a + b, 0) }; }); const timed = e.log.length, all = e.partyIds.reduce((a, k) => a + e.tally[k], 0); return { rows, timed, untimed: Math.max(0, all - timed), total: all }; };
+    // סקר: אחוזים (או מספרים) לכל מפלגה; מנורמל ל-100. kind: manual (המשתמש) או panel (מהפאנל המדומה). רק בבחירות פתוחות.
+    elections.addPoll = function (id, shares, label, kind, n) { const e = electionCol.get(id); if (!e) return ERR0('הבחירות לא נמצאו.'); if (e.status === 'closed') return ERR0('הבחירות סגורות.'); if (e.polls.length >= 12) return ERR0('עד 12 סקרים לבחירות.'); const raw = {}; let sum = 0; e.partyIds.forEach(k => { const v = Math.max(0, Number(base(shares)[k]) || 0); raw[k] = v; sum += v; }); if (sum <= 0) return ERR0('הזן לפחות מפלגה אחת עם ערך חיובי.'); const sh = {}; e.partyIds.forEach(k => { sh[k] = Math.round(raw[k] / sum * 1000) / 10; }); e.polls.push({ date: localDate(), label: str(label, 40), kind: kind === 'panel' ? 'panel' : 'manual', n: clampInt(n, 0, 99999, 0), shares: sh }); return electionCol.save(e) ? { ok: true } : ERR0('השמירה נכשלה.'); };
+    elections.pollFromPanel = function (id) { const e = electionCol.get(id); if (!e || !e.panel.length) return ERR0('אין פאנל מדומה.'); const r = elections.result(id); return elections.addPoll(id, r.panel.counts, 'פאנל מדומה', 'panel', e.panel.length); };
+    elections.removePoll = function (id, idx) { const e = electionCol.get(id); if (!e || e.status === 'closed' || !e.polls[idx]) return ERR0('הסקר לא נמצא.'); e.polls.splice(idx, 1); return electionCol.save(e) ? { ok: true } : ERR0('השמירה נכשלה.'); };
+    // השוואת סקרים לתוצאה האמיתית (קולות שנספרו): סטייה לכל מפלגה, וממוצע סטיות מוחלטות (MAE). מעט קולות = גם "התוצאה" רועשת.
+    elections.pollCheck = function (id) { const e = electionCol.get(id); if (!e) return null; const tot = e.partyIds.reduce((a, k) => a + e.tally[k], 0); if (!tot || !e.polls.length) return { ok: false, total: tot, polls: e.polls.length }; const actual = {}; e.partyIds.forEach(k => { actual[k] = Math.round(e.tally[k] / tot * 1000) / 10; }); const rows = e.polls.map(p => { const diffs = e.partyIds.map(k => ({ id: k, poll: p.shares[k] || 0, actual: actual[k], err: Math.round(((p.shares[k] || 0) - actual[k]) * 10) / 10 })); const mae = Math.round(diffs.reduce((a, d) => a + Math.abs(d.err), 0) / diffs.length * 10) / 10; const sp = diffs.slice().sort((a, b) => b.poll - a.poll), sa = diffs.slice().sort((a, b) => b.actual - a.actual), tieA = diffs.length > 1 && sa[0].actual === sa[1].actual, tieP = diffs.length > 1 && sp[0].poll === sp[1].poll; return { date: p.date, label: p.label, kind: p.kind, n: p.n, mae, diffs, leaderRight: tieA || tieP ? null : sp[0].id === sa[0].id }; }); return { ok: true, total: tot, thin: tot < 20, actual, rows }; };
+    // שאלון אישי: משקל 0-5 לכל תיק (מה חשוב לי עכשיו בחיים) והערת כיוון. נשמר ב-gov_quiz. אינו מצביע במקומך.
+    elections.quiz = {
+        get() { const o = base(rd('quiz', {})), w = {}; portfolios.all().forEach(p => { w[p.id] = clampInt(base(o.w)[p.id], 0, 5, 0); }); return { w, note: str(o.note, 400), at: dateOr(o.at, '') }; },
+        set(w, note) { const cur = {}; portfolios.all().forEach(p => { cur[p.id] = clampInt(base(w)[p.id], 0, 5, 0); }); wr('quiz', { w: cur, note: str(note, 400), at: localDate() }); return { ok: true }; }
+    };
+    // התאמה של מפלגה לשאלון: לכל תיק משוקלל, כיסוי = min(1, הצעות המפלגה בתיק / 2). 0-100. null אם אין משקלים או שאין הצעות במפלגה.
+    elections.match = function (partyId, snapParty) { const pa = snapParty || parties.get(partyId); if (!pa) return null; const q = elections.quiz.get(), ids = Object.keys(q.w).filter(k => q.w[k] > 0); if (!ids.length) return { pct: null, why: 'מלא את השאלון כדי לראות התאמה.' }; if (!pa.props || !pa.props.length) return { pct: null, why: 'למפלגה אין הצעות מוגדרות.' }; const sumW = ids.reduce((a, k) => a + q.w[k], 0); const lines = ids.map(k => { const n = pa.props.filter(r => r.pid === k).length, c = Math.min(1, n / 2); return { pid: k, name: (portfolios.get(k) || {}).name || '', w: q.w[k], n, cover: c }; }); const pct = Math.round(lines.reduce((a, l) => a + l.w * l.cover, 0) / sumW * 100); return { pct, lines }; };
 
     // ---------- בחירות: מושבים, קואליציות ומגמות (v0.45) ----------
     // סימולציה אישית: הופכת קולות (אמיתיים של המשתמש / פאנל מדומה / שניהם) ל-120 מושבים בשיטה יחסית. אינה מייצגת ציבור ואינה תחזית.
@@ -1580,5 +1673,5 @@
         calibration() { const l = opCol.all().filter(m => m.score != null); if (l.length < 3) return { n: l.length, ok: false }; const d = l.map(m => m.avg - m.score); return { n: l.length, ok: true, bias: Math.round(d.reduce((x, y) => x + y, 0) / d.length), mad: Math.round(d.reduce((x, y) => x + Math.abs(y), 0) / d.length) }; },
         trend() { return opCol.all().sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)).slice(-24).map(x => ({ at: x.at, avg: x.avg, n: x.voters.length })); }
     };
-    window.GOV = { council, habits, minMsgs, speeches, opinion, cases, bills, parties, elections, press, refs, stances, plan, wins, monthfix, VERSION: '0.46.0', esc, uid, pad, localDate, monthOf, addDays, addMonths, monthLabel, daysInMonth, HEB_MONTHS, DATE_RE, MONTH_RE, STATUS, PRIORITY, gradeFor, portfolios: Object.assign({}, portfolios, { save(p) { const r = portfolios.save(p); ministers.ensure(); return r; }, remove(id) { const r = portfolios.remove(id); ministers.ensure(); return r; } }), promises, ideas, daily, term, review, profile, score, lock, exportAll, importAll, rd, wr, TREATY_STATUS, PARTY_KIND, LEVEL, DECISION_STATUS, treaties, decisions, impactItem, optionImpact, nl, gauge, critStatus, wish, DROP_SCALE, dropStats, HORIZON, historyItems, pmProfile, tasks, routines, dayItems, issues: issues, ISSUE_STATUS, events, timelog, ministers, difficulty, history, METHODS, DOW, dowOf, cleanDays, people, relEvents, REL, closeness, contactStatus, relationAlerts, treatyTimeline, SECRET_KEYS, ops, caps, careers, langs, quiz, learnScore, LEARN_SHARE, DROP_CATS, DROP_MIN, progressRange, progressSummary };
+    window.GOV = { policy, council, habits, minMsgs, speeches, opinion, cases, bills, parties, elections, press, refs, stances, plan, wins, monthfix, VERSION: '0.60.28', esc, uid, pad, localDate, monthOf, addDays, addMonths, monthLabel, daysInMonth, HEB_MONTHS, DATE_RE, MONTH_RE, STATUS, PRIORITY, gradeFor, portfolios: Object.assign({}, portfolios, { save(p) { const r = portfolios.save(p); ministers.ensure(); return r; }, remove(id) { const r = portfolios.remove(id); ministers.ensure(); return r; } }), promises, ideas, daily, term, review, profile, score, lock, exportAll, importAll, rd, wr, TREATY_STATUS, PARTY_KIND, LEVEL, DECISION_STATUS, treaties, decisions, impactItem, optionImpact, nl, gauge, critStatus, wish, DROP_SCALE, dropStats, HORIZON, historyItems, pmProfile, tasks, routines, dayItems, issues: issues, ISSUE_STATUS, events, timelog, ministers, difficulty, history, METHODS, DOW, dowOf, cleanDays, people, relEvents, REL, closeness, contactStatus, relationAlerts, treatyTimeline, SECRET_KEYS, ops, caps, careers, langs, quiz, learnScore, LEARN_SHARE, DROP_CATS, DROP_MIN, progressRange, progressSummary };
 })();

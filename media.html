@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>חדר חדשות - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .ou { border-radius: 14px; border: 1px solid #334155; background: #1e293b80; padding: 14px; }
+        .ou h3 { font-weight: 900; }
+        .mt { font-family: Georgia, 'Times New Roman', serif; }
+        .tn-good { color: #6ee7b7 } .tn-bad { color: #fca5a5 } .tn-neutral { color: #cbd5e1 }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-media.js?v=0.60.28"></script>
+    <main class="max-w-3xl mx-auto px-4 pt-4" id="app"></main>
+    <script>
+    const G = window.GOV, M = window.GOVMEDIA, $ = id => document.getElementById(id), EN = (() => { try { return localStorage.getItem('gov_lang') === 'en'; } catch (e) { return false; } })();
+    const h = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let tab = 'day', date = G.localDate(), msg = '';
+    const todayS = G.localDate();
+    function nav(n) { date = G.addDays(date, n); if (date > todayS) date = todayS; render(); }
+    function setTab(t) { tab = t; render(); }
+    function dateBar() { return `<div class="flex items-center justify-between gap-2 mb-3"><button class="g-btn" onclick="nav(-1)">→</button><div class="text-center"><div data-notr dir="ltr" class="text-white font-bold">${h(date)}</div><div class="text-[11px] text-slate-400">${date === todayS ? 'היום' : ''}</div></div><button class="g-btn" onclick="nav(1)" ${date >= todayS ? 'disabled style="opacity:.4"' : ''}>←</button></div>`; }
+    function tabs() { const T = [['day', 'גיליון יומי'], ['am', 'בריף בוקר'], ['pm', 'בריף ערב'], ['inv', 'תחקירים'], ['arc', 'ארכיון ואמינות'], ['set', 'הגדרות']]; return `<div class="flex gap-1.5 flex-wrap mb-3">${T.map(x => `<button class="lv-tab ${tab === x[0] ? 'on' : ''}" style="padding:5px 12px;font-size:13px" onclick="setTab('${x[0]}')">${x[1]}</button>`).join('')}</div>`; }
+    const dirT = { up: ['עלייה', 'rise'], down: ['ירידה', 'fall'], flat: ['יציבות', 'stability'] };
+    function dirL(d) { return dirT[d][EN ? 1 : 0]; }
+    function story(x, big) { return `<div class="${big ? 'mb-2' : 'mb-1.5'}"><div class="${big ? 'text-lg font-black' : 'text-sm font-bold'} mt tn-${x.tone || 'neutral'}"><span data-notr>${h(x.pre || '')}</span><span>${h(x.h)}</span><span data-notr>${h(x.post || '')}</span></div>${x.sub ? `<div class="text-xs text-slate-400">${h(x.sub)}</div>` : ''}</div>`; }
+    function viewDay() {
+        const b = M.commit(date), sc = b.score == null ? '' : `<div class="text-xs text-slate-300 mb-3">${EN ? 'Government score' : 'ציון הממשלה'}: <b data-notr>${b.score}</b>${b.delta == null ? '' : ` <span data-notr dir="ltr" class="${b.delta >= 0 ? 'text-emerald-300' : 'text-red-300'}">(${b.delta >= 0 ? '+' : ''}${b.delta})</span>`}</div>`;
+        const cards = b.outlets.map(o => `<div class="ou mb-3" style="border-inline-start:5px solid ${o.color}"><div class="flex items-center justify-between mb-1"><h3 data-notr class="text-white">${h(o.name)}</h3><span data-notr class="text-[10px] text-slate-400">${h(o.tag)}</span></div>
+            ${o.headline.quiet ? `<div data-notr class="text-lg font-black mt text-slate-200">${h(o.headline.text)}</div>` : story(o.headline, true)}
+            ${o.stories.map(x => story(x, false)).join('')}
+            <div class="text-[11px] text-slate-400 mt-2 pt-2 border-t border-slate-700"><span>${EN ? 'Claims for tomorrow:' : 'טענה למחר:'}</span> <b data-notr>${h(dirL(o.claim))}</b> <span>${EN ? 'in the score' : 'בציון'}</span> <button class="text-sky-300 underline ms-2" onclick="shareImg('${o.id}')">תמונה לשיתוף</button></div></div>`).join('');
+        return dateBar() + sc + cards + `<p class="text-[11px] text-slate-500">כל הכותרות והדיווחים נבנים בקוד מהנתונים שלך בלבד. הטון (מקורב / ביקורתי) הוא ניסוח. אין כאן מידע חיצוני ואין AI.</p>`;
+    }
+    function viewAm() {
+        const m = M.morning(date);
+        return dateBar() + `<div class="ou"><h3 class="text-white mb-2">☀️ בריף בוקר</h3>
+            <div class="text-sm mb-1"><b data-notr>${m.dueN}</b> <span>משימות ליום הזה</span>${m.lateN ? ` · <b data-notr class="text-red-300">${m.lateN}</b> <span>משימות באיחור</span>` : ''}</div>
+            ${m.due.length ? `<ul class="text-xs text-slate-300 list-disc pr-5 mb-2">${m.due.map(t => `<li>${h(t)}</li>`).join('')}</ul>` : ''}
+            <div class="text-sm mb-1"><b data-notr>${m.lagN}</b> <span>הבטחות מכריעות מפגרות</span> · <b data-notr>${m.issN}</b> <span>סוגיות פתוחות</span></div>
+            ${m.lag.length ? `<ul class="text-xs text-slate-300 list-disc pr-5 mb-2">${m.lag.map(p => `<li>${h(p.text)} (<span data-notr>${p.progress}%</span>)</li>`).join('')}</ul>` : ''}
+            <label class="text-xs text-slate-300 block mt-2">היעד שלי להיום</label>
+            <input id="goal" class="lv-ta" style="min-height:0;height:44px;width:100%" maxlength="300" value="${h(m.goal)}" placeholder="מה הדבר הכי חשוב להיום?">
+            <button class="g-btn mt-2" onclick="saveGoal()">שמור יעד</button> <span class="text-xs text-emerald-300">${h(msg)}</span></div>`;
+    }
+    function saveGoal() { M.setGoal(date, $('goal').value); msg = 'נשמר.'; render(); msg = ''; }
+    function qText(q) {
+        if (q.k === 'missed') return `<span data-notr>${q.n}</span> <span>משימות הוחמצו היום. למה, ומה משתנה מחר?</span>`;
+        if (q.k === 'lag') return `<span>ההבטחה</span> "${h(q.text)}" <span>מפגרת (</span><span data-notr>${q.progress}%</span><span>). מה התוכנית?</span>`;
+        if (q.k === 'none') return '<span>לא הושלמה אף משימה היום. מה עצר אותך?</span>';
+        return '<span>הכול ירוק היום. מה הדבר החשוב ביותר שלא נעשה?</span>';
+    }
+    function viewPm() {
+        const v = M.evening(date);
+        return dateBar() + `<div class="ou"><h3 class="text-white mb-2">🌙 בריף ערב</h3>
+            <div class="text-sm mb-1">${v.score == null ? '' : `<span>ציון:</span> <b data-notr>${v.score}</b>${v.delta == null ? '' : ` <span data-notr dir="ltr" class="${v.delta >= 0 ? 'text-emerald-300' : 'text-red-300'}">(${v.delta >= 0 ? '+' : ''}${v.delta})</span>`} · `}<b data-notr>${v.done}</b> <span>משימות הושלמו</span> · <b data-notr>${v.missed}</b> <span>הוחמצו</span></div>
+            <div class="mt text-base text-white mt-3 mb-2">❓ ${qText(v.q)}</div>
+            <textarea id="ans" class="lv-ta" style="min-height:90px;width:100%" maxlength="800" placeholder="התשובה שלי לעיתונאי">${h(v.ans)}</textarea>
+            <button class="g-btn mt-2" onclick="saveAns()">שמור תשובה</button> <span class="text-xs ${msg === 'נשמר.' ? 'text-emerald-300' : 'text-red-300'}">${h(msg)}</span></div>`;
+    }
+    function saveAns() { const r = M.answer(date, $('ans').value); msg = r.ok ? 'נשמר.' : r.error; render(); msg = ''; }
+    function viewArc() {
+        const cr = M.credibility(), A = M.archive();
+        const rows = M.OUTLETS.map(o => { const r = cr[o.id]; return `<div class="flex items-center justify-between text-sm py-1"><span data-notr style="color:${o.color}">${h(EN ? o.en : o.he)}</span><span>${r.rate == null ? `<span class="text-slate-400 text-xs">אין עדיין מספיק נתונים (<span data-notr>${r.n}</span> מתוך 5)</span>` : `<b data-notr>${r.rate}%</b> <span class="text-xs text-slate-400">(<span data-notr>${r.hit}/${r.n}</span>)</span>`}</span></div>`; }).join('');
+        return `<div class="ou mb-3"><h3 class="text-white mb-1">מדד אמינות</h3><p class="text-xs text-slate-400 mb-2">כל כלי תקשורת מצהיר מדי יום לאן יפנה הציון מחר. כאן נבדק אחוז הצלחה מול מה שקרה בפועל (שינוי של לפחות נקודה = עלייה או ירידה). המדד מתחיל להופיע אחרי 5 ימים רצופים עם נתונים.</p>${rows}</div>
+        <div class="ou"><h3 class="text-white mb-2">ארכיון</h3>${A.length ? A.slice(0, 40).map(x => `<div class="text-xs py-1.5 border-b border-slate-700"><button class="text-sky-300 underline" data-notr dir="ltr" onclick="date='${x.date}';tab='day';render()">${h(x.date)}</button> ${x.score == null ? '' : `<span>· ציון</span> <b data-notr>${x.score}</b>`}${x.goal ? `<div class="text-slate-300">🎯 ${h(x.goal)}</div>` : ''}${x.ans ? `<div class="text-slate-400">💬 ${h(x.ans)}</div>` : ''}</div>`).join('') : '<div class="text-xs text-slate-400">הארכיון ימולא ככל שתשתמש בדף.</div>'}</div>`;
+    }
+    function viewSet() {
+        const c = M.cfg();
+        return `<div class="ou"><h3 class="text-white mb-2">הגדרות</h3>
+          <label class="text-sm block mb-2"><input type="checkbox" ${c.on ? 'checked' : ''} onchange="M.setCfg({on:this.checked});render()"> צילום יומי אוטומטי של הציון (לצורך מגמות ומדד אמינות)</label>
+          <div class="text-sm mb-1">עוצמת הטון</div>
+          <div class="flex gap-2">${[[1, 'מתונה'], [2, 'רגילה'], [3, 'חדה']].map(x => `<button class="lv-tab ${c.int === x[0] ? 'on' : ''}" style="padding:5px 12px;font-size:13px" onclick="M.setCfg({int:${x[0]}});render()">${x[1]}</button>`).join('')}</div>
+          <p class="text-xs text-slate-400 mt-2">עוצמה משפיעה רק על הניסוח של הכותרות, לא על העובדות.</p></div>`;
+    }
+    function flashBar() { const f = M.flash(todayS); return f.length ? `<div class="mb-3 space-y-1">${f.map(x => `<div class="text-xs rounded px-3 py-1.5 ${x.tone === 'good' ? 'bg-emerald-900/40 text-emerald-200' : 'bg-red-900/40 text-red-200'}" data-notr>⚡ ${h(x.text[EN ? 'en' : 'he'])}</div>`).join('')}</div>` : ''; }
+    function viewInv() {
+        M.register(todayS); const L = M.investigations(todayS), tr = M.pressTrust(), act = L.filter(x => x.active), old = L.filter(x => !x.active);
+        const card = x => `<div class="ou mb-3" style="border-inline-start:5px solid ${x.sev >= 3 ? '#f87171' : '#fbbf24'}"><div class="text-[11px] text-slate-400 mb-1">${x.active ? (x.resp ? 'נענה' : 'ממתין לתגובה') : 'ארכיון'}${x.sev >= 3 ? ' · חמור' : ''}</div>
+            <div class="mt text-base text-white" data-notr>${h(x.text[EN ? 'en' : 'he'])}</div><div class="text-sm text-amber-200 mt-1" data-notr>❓ ${h(x.ask[EN ? 'en' : 'he'])}</div>
+            <textarea id="r-${h(x.id)}" class="lv-ta mt-2" style="min-height:70px;width:100%" maxlength="800" placeholder="התגובה שלי">${h(x.resp)}</textarea>
+            <button class="g-btn mt-1" onclick="saveResp('${h(x.id)}')">שמור תגובה</button> <span class="text-xs text-red-300" id="m-${h(x.id)}"></span></div>`;
+        return `<div class="ou mb-3"><h3 class="text-white mb-1">מדד היחס לעיתונות</h3><p class="text-xs text-slate-400">${tr.rate == null ? 'אחרי 3 תחקירים יוצג אחוז התגובות שנתת.' : ''}</p>${tr.rate == null ? '' : `<div class="text-sm"><b data-notr>${tr.rate}%</b> <span>מהתחקירים נענו</span> (<span data-notr>${tr.answered}/${tr.n}</span>)</div>`}</div>`
+            + (act.length ? act.map(card).join('') : '<div class="text-sm text-slate-300 mb-3">אין תחקירים פעילים כרגע. הממשלה נקייה מדפוסים בעייתיים.</div>') + (old.length ? `<h3 class="text-white mb-2">תחקירים שנענו (ארכיון)</h3>` + old.map(card).join('') : '');
+    }
+    function saveResp(id) { const r = M.respond(id, $('r-' + id).value); if (!r.ok) { $('m-' + id).textContent = r.error; return; } render(); }
+    function shareImg(oid) {
+        const b = M.build(date), o = b.outlets.find(x => x.id === oid), c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d');
+        x.fillStyle = '#0f172a'; x.fillRect(0, 0, 1080, 1350); x.fillStyle = o.color; x.fillRect(0, 0, 1080, 18); x.fillRect(0, 1332, 1080, 18);
+        x.direction = EN ? 'ltr' : 'rtl'; x.textAlign = EN ? 'left' : 'right'; const X = EN ? 70 : 1010;
+        x.fillStyle = '#94a3b8'; x.font = '34px sans-serif'; x.fillText(date + ' · ' + o.tag, X, 110);
+        x.fillStyle = o.color; x.font = 'bold 76px Georgia, serif'; x.fillText(o.name, X, 210);
+        const hl = o.headline.quiet ? o.headline.text : (o.headline.pre || '') + o.headline.h + (o.headline.post || '');
+        const wrap = (t, w) => { const words = String(t).split(' '), lines = []; let cur = ''; words.forEach(wd => { const tt = cur ? cur + ' ' + wd : wd; if (x.measureText(tt).width > w && cur) { lines.push(cur); cur = wd; } else cur = tt; }); if (cur) lines.push(cur); return lines; };
+        x.fillStyle = '#f8fafc'; x.font = 'bold 78px Georgia, serif'; let y = 380; wrap(hl, 940).slice(0, 7).forEach(l => { x.fillText(l, X, y); y += 100; });
+        if (o.headline.sub) { x.fillStyle = '#cbd5e1'; x.font = '40px sans-serif'; y += 30; wrap(o.headline.sub, 940).slice(0, 4).forEach(l => { x.fillText(l, X, y); y += 56; }); }
+        if (b.score != null) { x.fillStyle = '#a3e635'; x.font = 'bold 54px sans-serif'; x.fillText((EN ? 'Government score: ' : 'ציון הממשלה: ') + b.score, X, 1230); }
+        x.fillStyle = '#64748b'; x.font = '28px sans-serif'; x.fillText(EN ? 'Personal Government · simulated media from my real data' : 'ממשל אישי · תקשורת מדומה מהנתונים האמיתיים שלי', X, 1290);
+        c.toBlob(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'gov-news-' + date + '-' + oid + '.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+    }
+    function render() { $('app').innerHTML = `<h1 class="text-xl font-black text-white mb-2">📰 חדר חדשות</h1>` + flashBar() + tabs() + ({ day: viewDay, am: viewAm, pm: viewPm, inv: viewInv, arc: viewArc, set: viewSet }[tab])(); }
+    render();
+    </script>
+</body>
+</html>

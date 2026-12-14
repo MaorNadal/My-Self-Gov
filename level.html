@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>רמה ומבחנים - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .lv-tab { background: #1e293b; border: 1px solid #475569; color: #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; text-decoration: none; }
+        .lv-tab.on { background: #fbbf24; color: #0f172a; border-color: #fbbf24; }
+        .lv-step { flex: 1; text-align: center; font-size: 11px; padding: 6px 2px; border-radius: 8px; background: #1e293b; border: 1px solid #334155; color: #94a3b8; }
+        .lv-step.on { background: #fbbf24; color: #0f172a; font-weight: 800; border-color: #fbbf24; } .lv-step.done { background: #064e3b; color: #6ee7b7; border-color: #047857; }
+        .lv-opt { display: block; width: 100%; text-align: start; padding: 12px 14px; margin-top: 8px; border-radius: 12px; border: 1px solid #475569; background: #0f172a; color: #f1f5f9; font-size: 15px; cursor: pointer; font-family: inherit; }
+        .lv-opt:hover { border-color: #fbbf24; }
+        .lv-ta { width: 100%; background: #020617; border: 1px solid #475569; border-radius: 12px; color: #fff; padding: 10px 12px; font-size: 17px; font-family: inherit; box-sizing: border-box; min-height: 64px; }
+        .lv-ta:focus { outline: none; border-color: #fbbf24; }
+        .lv-xpbar { height: 12px; border-radius: 999px; background: #1e293b; overflow: hidden; } .lv-xpbar i { display: block; height: 100%; border-radius: 999px; transition: width .6s; }
+        .lv-badge { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 16px; font-weight: 900; font-size: 20px; color: #0f172a; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-vocab-data.js?v=0.60.28"></script>
+    <script src="gov-vocab-more.js?v=0.60.28"></script>
+    <script src="gov-vocab-more2.js?v=0.60.28"></script>
+    <script src="gov-vocab-more3.js?v=0.60.28"></script>
+    <script src="gov-vocab-more4.js?v=0.60.28"></script>
+    <script src="gov-vocab-more5.js?v=0.60.28"></script>
+    <script src="gov-vocab-more6.js?v=0.60.28"></script>
+    <script src="gov-vocab-more7.js?v=0.60.28"></script>
+    <script src="gov-vocab-more8.js?v=0.60.28"></script>
+    <script src="gov-vocab-more9.js?v=0.60.28"></script>
+    <script src="gov-vocab-more11.js?v=0.60.28"></script>
+    <script src="gov-vocab-fix.js?v=0.60.28"></script>
+    <script src="gov-vocab-more10.js?v=0.60.28"></script>
+    <script src="gov-vocab-more12.js?v=0.60.28"></script>
+    <script src="gov-vocab-more13.js?v=0.60.28"></script>
+    <script src="gov-vocab-more14.js?v=0.60.28"></script>
+    <script src="gov-vocab-en.js?v=0.60.28"></script>
+    <script src="gov-vocab.js?v=0.60.28"></script>
+    <script src="gov-grammar-data.js?v=0.60.28"></script>
+    <script src="gov-en-data.js?v=0.60.28"></script>
+    <script src="gov-en-more.js?v=0.60.28"></script>
+    <script src="gov-en-more2.js?v=0.60.28"></script>
+    <script src="gov-en-ex.js?v=0.60.28"></script>
+    <script src="gov-en-adult.js?v=0.60.28"></script>
+    <script src="gov-articles.js?v=0.60.28"></script>
+    <script src="gov-articles2.js?v=0.60.28"></script>
+    <script src="gov-level.js?v=0.60.28"></script>
+    <main class="max-w-2xl mx-auto px-4 pt-4">
+        <h1 class="text-2xl font-extrabold text-center text-white">🏅 רמה ומבחנים</h1>
+        <p class="text-center text-xs text-slate-400 mt-1">הרמה מחושבת אוטומטית מכל מה שאתם עושים בלימוד, ואפשר לאמת אותה במבחן.</p>
+        <div class="flex gap-2 justify-center flex-wrap mt-3"><a class="lv-tab" id="sw-pt" href="level.html" onclick="setTimeout(()=>location.reload(),0)">🇧🇷 פורטוגזית</a><a class="lv-tab" id="sw-en" href="level.html#en" onclick="setTimeout(()=>location.reload(),0)">🇬🇧 אנגלית</a></div>
+        <div class="flex gap-2 justify-center flex-wrap mt-2"><button class="lv-tab" id="tb-me" onclick="tab('me')">הרמה שלי</button><button class="lv-tab" id="tb-test" onclick="tab('test')">מבחנים</button><button class="lv-tab" id="tb-how" onclick="tab('how')">איך זה עובד</button></div>
+        <div id="app" class="mt-4"></div>
+            <section class="g-card mt-4 max-w-2xl mx-auto"><div class="flex items-center justify-between gap-2 flex-wrap"><h3 class="font-bold text-sm text-white">🎯 מעקב אוטומטי: הבטחה, סוגיה או משימה מקושרת להתקדמות</h3><button class="g-btn pri" onclick="GOV.autotrack.dialog({metric:'lang.pt.days',title:'לימוד שפה 20 ימים החודש',target:20})">🎯 צור מעקב</button></div><div data-atp class="mt-3"></div></section>
+    </main>
+    <script>
+        const G = window.GOV, V = window.GOV_VOCAB, EN = /^#(en|test-en)/.test(location.hash), LV = EN ? window.GOV_LEVEL_EN : window.GOV_LEVEL, h = G.esc, $ = id => document.getElementById(id);
+        const LCOL = ['#475569', '#38bdf8', '#34d399', '#fbbf24', '#fb923c', '#f472b6', '#c084fc'], SKN = { listen: '🎧 האזנה', speak: '🗣️ דיבור', read: '📖 קריאה', write: '✍️ כתיבה' }, SECN = { vocab: 'אוצר מילים', grammar: 'דקדוק', listen: 'הכתבה (האזנה)', write: 'כתיבה', read: 'קריאה' };
+        let T = (location.hash.replace('#', '').replace(/^en$/, 'me').replace(/^test-en$/, 'test')) || 'me', R = null;
+        const SRC = { vocab: 'תרגום מילים', sent: 'תרגול משפטים', read: 'קריאת סיפורים', talk: 'שיחה עם דמויות', boost: 'שיפור שפה', lesson: 'שיעורים', test: 'מבחנים', gram: 'דקדוק' };
+        function tab(k) { T = k; R = null; render(); }
+        function me() {
+            const L = LV.levels(), st = LV.streak(), cov = LV.vocabCoverage(), S = LV.state();
+            const ladder = [1, 2, 3, 4, 5, 6].map(i => `<div class="lv-step ${i < L.overallLv ? 'done' : i === L.overallLv ? 'on' : ''}">${LV.LVN[i]}<div style="font-size:9px;opacity:.8">${LV.XP_AT[i]}</div></div>`).join('');
+            return `<div class="g-card"><div class="flex items-center gap-4 flex-wrap"><div class="lv-badge" style="background:${LCOL[L.overallLv]}">${h(L.name)}</div><div class="flex-1 min-w-[10rem]"><div class="font-extrabold text-white text-lg">רמה כוללת: ${h(L.name)}</div><div class="text-xs text-slate-400">ממוצע ארבע המיומנויות: ${L.overall}</div></div><div class="text-center"><div class="text-3xl">🔥</div><b class="text-white text-lg">${st}</b><div class="text-[10px] text-slate-400">ימי רצף</div></div><div class="text-center"><div class="text-2xl">⭐</div><b class="text-white text-lg">${LV.weekXp()}</b><div class="text-[10px] text-slate-400">ב-7 ימים</div></div></div>
+            <div class="flex gap-1 mt-3" dir="ltr">${ladder}</div><div class="text-[10px] text-slate-500 mt-1">הרצועה: נקודות נדרשות לכל רמה, לכל מיומנות בנפרד.</div></div>
+            ${S.placed || S.tests.length ? '' : `<div class="g-card mt-3 border border-amber-500"><b class="text-amber-300">עוד לא נעשה מיון ראשוני.</b><div class="text-xs text-slate-300 mt-1">מיון של כ-10 דקות קובע נקודת התחלה אמיתית.</div><button class="g-btn pri mt-2" onclick="tab('test')">למיון</button></div>`}
+            <div class="g-card mt-3"><h3 class="font-bold text-sm mb-2">🎚️ ארבע המיומנויות (אוטומטי)</h3><div class="space-y-3">${LV.SK.map(k => { const s = L.skills[k], nx = LV.XP_AT[Math.min(6, s.lv + 1)], pv = LV.XP_AT[s.lv], pc = s.lv >= 6 ? 100 : Math.max(0, Math.min(100, Math.round((s.xp - pv) / (nx - pv) * 100))); return `<div><div class="flex justify-between text-sm"><span>${SKN[k]}</span><b style="color:${LCOL[s.lv]}">${h(s.name)}</b></div><div class="lv-xpbar mt-1"><i style="width:${pc}%;background:${LCOL[s.lv]}"></i></div><div class="text-[10px] text-slate-400">${s.xp} נק׳${s.lv < 6 ? ' · עד ' + LV.LVN[s.lv + 1] + ': ' + Math.max(0, nx - s.xp) : ''}${s.cert ? ' · אושר במבחן ' + LV.LVN[s.cert] : ''}</div>${s.capped ? `<div class="text-[11px] text-amber-300">⚠️ הנקודות מספיקות לרמה ${LV.LVN[s.xpLv]}, אבל אוצר המילים שנלמד מחזיק רק רמה ${LV.LVN[s.lv] || 'נמוכה יותר'}. ללמוד עוד מילים.</div>` : ''}</div>`; }).join('')}</div>
+            <label class="text-xs text-slate-300 flex items-center gap-1 mt-3"><input type="checkbox" ${S.sync ? 'checked' : ''} onchange="LV.setSync(this.checked);render()"> עדכן אוטומטית את רמות השפה בדף "לימוד שפות" (רק מעלה, אף פעם לא מוריד)</label></div>
+            ${cov.na ? '' : `<div class="g-card mt-3"><h3 class="font-bold text-sm mb-2">📚 כיסוי אוצר המילים לפי רמה</h3>${cov.rows.map(r => `<div class="flex items-center gap-2 text-xs mb-1"><span class="w-8">${LV.LVN[r.lv]}</span><div class="lv-xpbar flex-1"><i style="width:${r.cumShare}%;background:${LCOL[r.lv]}"></i></div><span class="w-24 text-slate-400">${r.known}/${r.total} (${r.cumShare}%)</span></div>`).join('')}<div class="text-[11px] text-slate-400 mt-1">מילה נחשבת מוכרת מקופסה 3. הרמה נתמכת כשיש 70% מצטברים ולפחות 20 מילים לכל רמה.</div></div>`}
+            <div class="g-card mt-3"><h3 class="font-bold text-sm mb-2">⭐ מאיפה הנקודות</h3>${Object.keys(S.src).length ? Object.entries(S.src).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="flex justify-between text-xs"><span>${SRC[k] || k}</span><b>${v}</b></div>`).join('') : '<div class="text-xs text-slate-500">עוד אין. כל תרגול, קריאה, שיחה ושיעור מוסיפים נקודות.</div>'}</div>`;
+        }
+        function testHome() {
+            const L = LV.levels(), hist = LV.testHistory(), next = Math.min(6, Math.max(EN ? 4 : 1, L.overallLv + 1)), lo = EN ? 4 : 1;
+            return `<div class="g-card"><h3 class="font-bold text-sm mb-1">🧭 מיון ראשוני</h3><p class="text-xs text-slate-300">מבחן קצר ${EN ? 'ברמת B2' : 'שעולה בהדרגה מ-A1 עד B2'}: מילים, דקדוק, הכתבה ותרגום. הרמה שיוצאת נקבעת כנקודת התחלה.</p><button class="g-btn pri mt-2" onclick="startPlacement()">התחל מיון</button></div>
+            <div class="g-card mt-3"><h3 class="font-bold text-sm mb-1">⬆️ מבחן עליית רמה</h3><p class="text-xs text-slate-300">מבחן מלא (כ-30 שאלות): ${EN ? 'דקדוק, ניסוח מחדש, הכתבה וקריאה' : 'אוצר מילים, דקדוק, הכתבה, תרגום וקריאה'}. עוברים ב-75% ומעלה (C1-C2: 80%) וגם לפחות 55% בכל חלק. המבחן מאשר את הרמה במיומנויות שנבדקו.</p><div class="flex flex-wrap gap-2 mt-2">${[1, 2, 3, 4, 5, 6].filter(l => l >= lo).map(l => `<button class="g-btn ${l === next ? 'pri' : ''}" onclick="startTest(${l})">${LV.LVN[l]}</button>`).join('')}</div><p class="text-[11px] text-slate-400 mt-2">מומלץ לעלות רמה אחת בכל פעם.</p></div>
+            <div class="g-card mt-3 text-[12px] text-amber-200">⚠️ ההגבלות: המבחנים קצרים (טעות מדידה של לפחות רמה אחת), התוכן נכתב על ידי Claude ולא נבדק על ידי מורה או דובר שפת אם, ואין בדיקת דיבור אמיתית. זה אומדן פנימי ולא תחליף לבחינה רשמית (${EN ? 'IELTS, TOEFL, Cambridge' : 'Celpe-Bras, CAPLE'}).</div>
+            <div class="g-card mt-3"><h3 class="font-bold text-sm mb-2">🕘 היסטוריית מבחנים</h3>${hist.length ? hist.slice(0, 12).map(t => `<div class="flex items-center gap-2 text-xs mb-1"><span class="text-slate-400">${t.date}</span><b>${LV.LVN[t.lv]}</b><span>${t.kind === 'place' ? 'מיון' : 'עליית רמה'}</span><span class="flex-1"></span><b class="${t.pass ? 'text-emerald-300' : 'text-rose-300'}">${t.score}% ${t.pass ? '✅' : '❌'}</b></div>`).join('') : '<div class="text-xs text-slate-500">עוד לא נבחנת.</div>'}</div>`;
+        }
+        function how() {
+            return `<div class="g-card text-sm text-slate-300 space-y-2"><p><b class="text-white">נקודות:</b> כל פעילות מוסיפה נקודות לכל מיומנות: תרגול מילים (קריאה/כתיבה/האזנה), שיחה ושיעור (דיבור וכתיבה), קריאת סיפורים, שיעורים ומבחנים. יש תקרה של 300 נקודות ליום לכל מיומנות.</p><p><b class="text-white">רמות:</b> A1 מ-100 נקודות, A2 מ-400, B1 מ-1000, B2 מ-2200, C1 מ-4000, C2 מ-7000.</p><p><b class="text-white">${EN ? 'אנגלית:' : 'פורטוגזית:'}</b> ${EN ? 'הרמה מחושבת מהנקודות ומאישורי מבחנים. אין תקרת אוצר מילים, והחומר מתחיל ב-B2.' : 'הרמה בכל מיומנות מוגבלת גם לפי אוצר המילים שלמדת בפועל: אי אפשר להיות B1 בלי בסיס מילים שמתאים.'}</p><p><b class="text-white">מבחנים:</b> הרמה במיומנות עולה כשעוברים מבחן. אחרי מבחן עבר הרמה לא יורדת.</p><p class="text-amber-200 text-[12px]">⚠️ אומדן פנימי, לא תעודה.</p></div>`;
+        }
+        // ---------- ריצת מבחן ----------
+        function startTest(l) { R = { mode: 'promo', test: LV.build(l), si: 0, ii: 0, ans: {}, phase: 'run', res: null }; render(); window.scrollTo(0, 0); }
+        function startPlacement() { const s0 = EN ? 4 : 1; R = { mode: 'place', lv: s0, results: [], test: LV.build(s0, { mini: true }), si: 0, ii: 0, ans: {}, phase: 'run', res: null }; render(); window.scrollTo(0, 0); }
+        const cur = () => { const s = R.test.sections[R.si]; return { s, it: s && s.items[R.ii] }; };
+        function run() {
+            const { s, it } = cur(), tot = R.test.sections.reduce((a, x) => a + x.items.filter(i => i.t !== 'text').length, 0), dn = R.test.sections.slice(0, R.si).reduce((a, x) => a + x.items.filter(i => i.t !== 'text').length, 0) + s.items.slice(0, R.ii).filter(i => i.t !== 'text').length;
+            const say = it.say ? `<button class="g-btn mt-1" onclick="sayIt()">🔊 השמעה</button> <button class="g-btn mt-1" onclick="sayIt(1)">🐢</button>` : '';
+            let body = '';
+            if (it.t === 'mc') body = `<div class="text-lg font-bold mt-3" dir="auto">${h(it.prompt)}</div>${say}${it.options.map((o, i) => `<button class="lv-opt" dir="auto" onclick="ans(${i})">${h(o)}</button>`).join('')}`;
+            else if (it.t === 'type' || it.t === 'tr') body = `<div class="text-lg font-bold mt-3" dir="auto">${h(it.prompt)}</div><textarea id="ta" class="lv-ta mt-2" rows="2" dir="${it.lang === 'he' ? 'rtl' : 'ltr'}" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button class="g-btn pri mt-2" onclick="ans(document.getElementById('ta').value)">הבא</button>`;
+            else if (it.t === 'dict') body = `<div class="font-bold mt-3">שמעו והקלידו מה שנאמר</div>${say}<textarea id="ta" class="lv-ta mt-2" rows="2" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button class="g-btn pri mt-2" onclick="ans(document.getElementById('ta').value)">הבא</button>`;
+            else if (it.t === 'text') body = `<div class="g-card mt-2 text-white leading-relaxed" dir="ltr">${h(it.pt)}</div><button class="g-btn pri mt-2" onclick="R.ii++;adv()">לשאלות על הטקסט</button>`;
+            return `<div class="g-card"><div class="flex items-center justify-between text-xs text-slate-400"><span>${R.mode === 'place' ? 'מיון' : 'מבחן ' + R.test.name} · ${SECN[s.id] || s.id}</span><span>${dn}/${tot}</span></div><div class="lv-xpbar mt-2"><i style="width:${Math.round(dn / tot * 100)}%;background:#fbbf24"></i></div>${body}</div><button class="g-btn mt-3" onclick="if(confirm('לצאת? ההתקדמות במבחן תימחק.')){R=null;render()}">יציאה</button>`;
+        }
+        function sayIt(slow) { const { it } = cur(); if (EN) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(it.say); u.lang = 'en-US'; u.rate = slow ? .6 : .95; speechSynthesis.speak(u); } catch (e) { } } else V.speak(it.say, !!slow); }
+        function ans(v) { const { s } = cur(); R.ans[s.id + ':' + R.ii] = v; R.ii++; adv(); }
+        function adv() { const s = R.test.sections[R.si]; if (R.ii >= s.items.length) { R.si++; R.ii = 0; } if (R.si >= R.test.sections.length) return done(); render(); window.scrollTo(0, 0); }
+        function done() {
+            const r = LV.finish(R.test, R.ans);
+            if (R.mode === 'place') { R.results.push(r); const lvl = LV.placement(R.results); if (r.score >= 60 && !r.weak.length && R.lv < 4) { R.lv++; R.test = LV.build(R.lv, { mini: true }); R.si = 0; R.ii = 0; R.ans = {}; render(); window.scrollTo(0, 0); return; } R.phase = 'placed'; R.placed = lvl; R.res = r; }
+            else { R.phase = 'res'; R.res = r; }
+            render();
+        }
+        function res() {
+            const r = R.res; return `<div class="g-card text-center"><div class="text-5xl">${r.pass ? '🏆' : '💪'}</div><div class="text-2xl font-extrabold text-white mt-1">${r.score}%</div><div class="text-sm ${r.pass ? 'text-emerald-300' : 'text-amber-300'}">${r.pass ? 'עברת את מבחן ' + LV.LVN[r.lv] : 'עוד לא עברת את מבחן ' + LV.LVN[r.lv] + ' (נדרש ' + r.need + '%)'}</div>${r.certified.length ? `<div class="text-xs text-emerald-300 mt-1">אושרה רמה ${LV.LVN[r.lv]} ב: ${r.certified.map(k => SKN[k]).join(', ')}</div>` : ''}</div>
+            <div class="g-card mt-3"><h3 class="font-bold text-sm mb-2">לפי חלק</h3>${Object.entries(r.sec).map(([k, v]) => `<div class="flex items-center gap-2 text-xs mb-1"><span class="w-28">${SECN[k] || k}</span><div class="lv-xpbar flex-1"><i style="width:${v}%;background:${v >= 55 ? '#34d399' : '#f87171'}"></i></div><b>${v}%</b></div>`).join('')}${r.weak.length ? `<div class="text-xs text-amber-300 mt-1">חלשים: ${r.weak.map(k => SECN[k] || k).join(', ')} (מתחת ל-55%)</div>` : ''}</div><div class="flex gap-2 mt-3"><button class="g-btn pri" onclick="tab('me')">לרמה שלי</button><button class="g-btn" onclick="tab('test')">למבחנים</button></div>`;
+        }
+        function placed() {
+            const lv = R.placed; return `<div class="g-card text-center"><div class="text-4xl">🧭</div><div class="text-xl font-extrabold text-white mt-1">${lv ? 'הרמה המוערכת: ' + LV.LVN[lv] : 'מתחילים מ-A1'}</div><p class="text-xs text-slate-300 mt-2">המיון קצר, טעות של רמה אחת אפשרית. אפשר לשמור כנקודת התחלה (רק מעלה) או להמשיך בלי לשמור.</p><div class="flex gap-2 justify-center mt-3"><button class="g-btn pri" onclick="LV.applyPlacement(${lv});tab('me')">שמור כנקודת התחלה</button><button class="g-btn" onclick="tab('me')">לא לשמור</button></div></div>`;
+        }
+        function render() {
+            $('sw-' + (EN ? 'en' : 'pt')).classList.add('on'); ['me', 'test', 'how'].forEach(k => $('tb-' + k).classList.toggle('on', k === T));
+            $('app').innerHTML = R ? (R.phase === 'run' ? run() : R.phase === 'placed' ? placed() : res()) : (T === 'test' ? testHome() : T === 'how' ? how() : me());
+        }
+        render();
+    </script>
+</body>
+</html>

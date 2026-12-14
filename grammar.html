@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>דקדוק, אלפבית והטיות - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .lv-tab { background: #1e293b; border: 1px solid #475569; color: #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; text-decoration: none; }
+        .lv-tab.on { background: #fbbf24; color: #0f172a; border-color: #fbbf24; }
+        .lv-step { flex: 1; text-align: center; font-size: 11px; padding: 6px 2px; border-radius: 8px; background: #1e293b; border: 1px solid #334155; color: #94a3b8; }
+        .lv-step.on { background: #fbbf24; color: #0f172a; font-weight: 800; border-color: #fbbf24; } .lv-step.done { background: #064e3b; color: #6ee7b7; border-color: #047857; }
+        .lv-opt { display: block; width: 100%; text-align: start; padding: 12px 14px; margin-top: 8px; border-radius: 12px; border: 1px solid #475569; background: #0f172a; color: #f1f5f9; font-size: 15px; cursor: pointer; font-family: inherit; }
+        .lv-opt:hover { border-color: #fbbf24; }
+        .lv-ta { width: 100%; background: #020617; border: 1px solid #475569; border-radius: 12px; color: #fff; padding: 10px 12px; font-size: 17px; font-family: inherit; box-sizing: border-box; min-height: 64px; }
+        .lv-ta:focus { outline: none; border-color: #fbbf24; }
+        .lv-xpbar { height: 12px; border-radius: 999px; background: #1e293b; overflow: hidden; } .lv-xpbar i { display: block; height: 100%; border-radius: 999px; transition: width .6s; }
+        .ls-tile { border-radius:18px; padding:14px; background:linear-gradient(135deg,#1e293b,#0f172a); border:1px solid #475569; } .ls-hl { background:#fbbf24; color:#0f172a; border-radius:6px; padding:0 6px; font-weight:800; } .ls-w { cursor:pointer; border-bottom:1px dashed #64748b; } .ls-flame { animation: lsf 1.2s ease-in-out infinite alternate; display:inline-block; } @keyframes lsf { from { transform:scale(1) rotate(-4deg);} to { transform:scale(1.2) rotate(4deg);} } .lv-badge { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 16px; font-weight: 900; font-size: 20px; color: #0f172a; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-vocab-data.js?v=0.60.28"></script>
+    <script src="gov-vocab-more.js?v=0.60.28"></script>
+    <script src="gov-vocab-more2.js?v=0.60.28"></script>
+    <script src="gov-vocab-more3.js?v=0.60.28"></script>
+    <script src="gov-vocab-more4.js?v=0.60.28"></script>
+    <script src="gov-vocab-more5.js?v=0.60.28"></script>
+    <script src="gov-vocab-more6.js?v=0.60.28"></script>
+    <script src="gov-vocab-more7.js?v=0.60.28"></script>
+    <script src="gov-vocab-more8.js?v=0.60.28"></script>
+    <script src="gov-vocab-more9.js?v=0.60.28"></script>
+    <script src="gov-vocab-more11.js?v=0.60.28"></script>
+    <script src="gov-vocab-fix.js?v=0.60.28"></script>
+    <script src="gov-vocab-more10.js?v=0.60.28"></script>
+    <script src="gov-vocab-more12.js?v=0.60.28"></script>
+    <script src="gov-vocab-more13.js?v=0.60.28"></script>
+    <script src="gov-vocab-more14.js?v=0.60.28"></script>
+    <script src="gov-vocab-en.js?v=0.60.28"></script>
+    <script src="gov-vocab.js?v=0.60.28"></script>
+    <script src="gov-grammar-data.js?v=0.60.28"></script>
+    <script src="gov-grammar-verbs.js?v=0.60.28"></script>
+    <script src="gov-grammar-tenses.js?v=0.60.28"></script>
+    <script src="gov-level.js?v=0.60.28"></script>
+    <main class="max-w-2xl mx-auto px-4 pt-4" id="app"></main>
+    <script>
+    const G = window.GOV, V = window.GOV_VOCAB, GR = window.GOV_GRAM, LV = window.GOV_LEVEL, h = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), $ = id => document.getElementById(id);
+    const KEY = 'gram', PERSN = ['eu', 'você / ele / ela', 'nós', 'vocês / eles'], TN = Object.assign(Object.fromEntries(GR.TENSES), { ger: 'gerúndio (-ndo)', part: 'particípio (-do)', imv: 'imperativo (ציווי)' }), PN = c => c.t === 'ger' || c.t === 'part' ? '' : ' · ' + PERSN[c.p];
+    const clean = v => { const o = G.base ? G.base(v) : (v && typeof v === 'object' ? v : {}), ci = (x, a, b) => Math.max(a, Math.min(b, Math.round(Number(x)) || 0)), m = {}; Object.keys(o.verbs || {}).slice(0, 1500).forEach(k => { const q = o.verbs[k] || {}; if (/^[\wçãõáéíóúâêôà ]{2,24}\|(pres|perf|imp|fut|cond|conj|fsub|ger|part|imv)$/i.test(k)) m[k] = { ok: ci(q.ok, 0, 9999), bad: ci(q.bad, 0, 9999) }; });
+        const ls = {}; Object.keys(o.lessons || {}).slice(0, 80).forEach(k => { const q = o.lessons[k] || {}; if (/^g-[a-z0-9]+$/.test(k)) ls[k] = { best: ci(q.best, 0, 100), n: ci(q.n, 0, 999), at: /^\d{4}-\d{2}-\d{2}$/.test(q.at || '') ? q.at : '' }; });
+        return { verbs: m, lessons: ls, dict: ci(o.dict, 0, 9999) }; };
+    let ST = clean(G.rd(KEY, {})); const save = () => { G.wr(KEY, ST); };
+    let tab = 'verbs', vi = 0, tn = 'pres', Q = null, R = { xp: 0, ok: 0, n: 0 }, lsel = '', lq = null;
+    const norm = s => String(s).toLowerCase().trim(); const award = (sk, p) => { try { const a = LV.award(sk, p, 'gram'); R.xp += a; } catch (e) { } };
+    const say = (t, slow) => { try { V.speak(t, !!slow); } catch (e) { } };
+    function tabs() { return `<div class="flex gap-2 mb-3 flex-wrap">${[['alpha', '🔤 אלפבית וצלילים'], ['verbs', '🔁 הטיות פעלים'], ['rules', '📖 כללים ותרגול']].map(t => `<button class="lv-tab ${tab === t[0] ? 'on' : ''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('')}</div>`; }
+    function go(t) { tab = t; Q = null; lq = null; render(); }
+    function head() { const s = LV.state(), tx = LV.todayXp ? LV.todayXp() : 0; return `<div class="flex items-center justify-between mb-2"><h1 class="text-lg font-black text-white">🧩 דקדוק, אלפבית והטיות</h1><div class="text-[11px] text-slate-400">🔥 ${LV.streak()} ימי רצף · ${tx} נק׳ היום${R.xp ? ' · +' + Math.round(R.xp) + ' בעמוד הזה' : ''}</div></div>`; }
+    function render() { $('app').innerHTML = head() + tabs() + (tab === 'alpha' ? alpha() : tab === 'verbs' ? verbs() : rules()) + `<p class="text-[10px] text-slate-500 mt-4">התוכן נכתב על ידי Claude ולא נבדק על ידי מורה או דובר שפת אם. ההקראה בקול של הדפדפן או המכשיר שלך. זה לימוד פורטוגזית ברזילאית.</p>`; if (tab === 'alpha') alphaBind(); }
+
+    // ---------- אלפבית וצלילים ----------
+    let dq = null, dmsg = '';
+    function alpha() {
+        return `<div class="rounded-2xl border border-slate-700 bg-slate-900/50 p-3 mb-3"><h2 class="font-bold text-white text-sm mb-1">האותיות (לחיצה = שם האות בהקראה)</h2><div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">${GR.ALPHA.map(a => `<button class="text-start rounded-xl border border-slate-700 bg-slate-800/60 p-2 hover:border-amber-400" onclick="say('${h(a[1])}')"><div class="flex justify-between"><b class="text-white text-lg">${h(a[0])}</b><span class="text-[11px] text-slate-400" dir="ltr">${h(a[1])}</span></div><div data-notr class="text-[11px] text-slate-300">${h(a[2])}</div></button>`).join('')}</div></div>
+            <div class="rounded-2xl border border-slate-700 bg-slate-900/50 p-3 mb-3"><h2 class="font-bold text-white text-sm mb-1">צלילים מיוחדים שחשוב להכיר</h2><div class="space-y-1">${GR.SOUNDS.map(s => `<div class="flex gap-2 text-xs"><b class="text-amber-300 w-24 shrink-0" dir="ltr">${h(s[0])}</b><span data-notr class="text-slate-300">${h(s[1])}</span></div>`).join('')}</div></div>
+            <div class="rounded-2xl border border-violet-500/30 bg-slate-900/50 p-3"><h2 class="font-bold text-white text-sm mb-1">✍️ הכתבה: שמע והקלד</h2><p class="text-[11px] text-slate-400 mb-2">מילים עם הצלילים המיוחדים. שמע את המילה והקלד אותה בפורטוגזית. הדגשים אינם חובה.</p><div id="dict"></div></div>`;
+    }
+    const SPECIAL = /ão|ç|lh|nh|ch|rr|qu|gu|ã|õ/;
+    function dictNext() { const ws = V.words().filter(w => !/[ /(.]/.test(V.speakText(w.pt).trim()) && SPECIAL.test(w.pt) && w.pt.length >= 4); if (!ws.length) { dq = null; return; } dq = ws[Math.floor(Math.random() * ws.length)]; dmsg = ''; }
+    function alphaBind() { if (!dq) dictNext(); drawDict(); }
+    function drawDict() { const b = $('dict'); if (!b) return; if (!dq) { b.innerHTML = '<p class="text-xs text-slate-400">אין מילים מתאימות.</p>'; return; }
+        b.innerHTML = `<div class="flex gap-2 items-center"><button class="g-btn pri" onclick="say(dq.pt)">🔊 השמע</button><button class="g-btn" onclick="say(dq.pt, true)" title="הקראה איטית">🐢 לאט</button><input id="dIn" class="lv-ta" style="min-height:0;height:44px" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')dictCheck()"><button class="g-btn pri" onclick="dictCheck()">בדוק</button></div><div class="text-xs mt-2 ${/^✅/.test(dmsg) ? 'text-emerald-300' : 'text-amber-300'}">${h(dmsg)}</div>${/^(✅|❌)/.test(dmsg) ? '<button class="g-btn mt-2" onclick="dictNext();drawDict()">הבא ←</button>' : ''}`;
+        const i = $('dIn'); if (i && !/^(✅|❌)/.test(dmsg)) setTimeout(() => i.focus(), 30); }
+    function dictCheck() { const t = $('dIn').value, a = V.speakText(dq.pt).split(' / ')[0], r = V.check(t, [a], 'pt'); if (r.res === 'empty') { dmsg = 'הקלד מה ששמעת.'; drawDict(); return; }
+        if (r.res === 'exact' || r.res === 'accent') { dmsg = '✅ נכון: ' + dq.pt + ' (' + dq.he + ')' + (r.res === 'accent' ? ' · שים לב לדגשים' : ''); award(['write', 'listen'], 2); ST.dict++; save(); } else dmsg = '❌ התשובה: ' + dq.pt + ' (' + dq.he + ')'; drawDict(); }
+
+    // ---------- הטיות ----------
+    function stat(v, t) { return ST.verbs[v + '|' + t] || { ok: 0, bad: 0 }; }
+    function verbs() {
+        const v = GR.VERBS[vi]; const tbl = `<table class="w-full text-sm"><tbody>${v[tn].map((f, i) => `<tr class="border-t border-slate-700/60"><td class="py-1.5 text-xs text-slate-400" dir="ltr">${PERSN[i]}</td><td class="py-1.5 text-lg font-bold text-white" dir="ltr">${h(f)}</td><td class="text-end"><button class="text-sky-300 text-xs" onclick="say('${PERSN[i].split(' / ')[0]} ${h(f)}')">🔊</button></td></tr>`).join('')}</tbody></table>`;
+        const st = stat(v.inf, tn);
+        return `<div class="rounded-2xl border border-slate-700 bg-slate-900/50 p-3 mb-3"><div class="flex gap-2 mb-2"><select data-notr class="g-inp" style="margin:0" onchange="vi=+this.value;render()">${GR.VERBS.map((x, i) => `<option value="${i}" ${i === vi ? 'selected' : ''}>${h(x.inf)}: ${h(x.he)}</option>`).join('')}</select></div>
+            <div class="flex gap-1.5 flex-wrap mb-2">${GR.TENSES.map(t => `<button data-notr class="lv-tab ${tn === t[0] ? 'on' : ''}" style="padding:4px 10px;font-size:12px" onclick="tn='${t[0]}';render()">${h(t[1])}</button>`).join('')}</div>${tbl}
+            <div data-notr class="text-sm text-amber-200 mt-2" dir="ltr">gerúndio: <b>${h(v.ger)}</b> · particípio: <b>${h(v.part)}</b></div>
+            ${/ que$/.test(v.inf) ? '' : `<div data-notr class="text-sm text-amber-200 mt-1" dir="ltr">imperativo: <b>${h(v.conj[1])}!</b> (você) · <b>${h(v.conj[2])}!</b> (nós) · <b>${h(v.conj[3])}!</b> (vocês) · não <b>${h(v.conj[1])}</b></div>`}
+            <div class="text-[11px] text-slate-400 mt-1">תרגול של הצורה הזאת עד כה: ${st.ok} נכון, ${st.bad} שגוי. הגוף "você / ele / ela" נוטה כמו "ele", ו-"vocês / eles" כמו "eles". ברזילאית משתמשת ב-você ובלשון נסתר לגוף שני.</div></div>
+            <div id="cq">${Q ? cq() : `<div class="flex gap-2 flex-wrap"><button class="g-btn pri" onclick="cStart(false)">🎯 תרגול על הפועל והזמן שנבחרו</button><button class="g-btn" onclick="cStart(true)">🎲 תרגול מעורב (כל הפעלים)</button><button class="g-btn" onclick="cStart('forms')">🧩 gerúndio, particípio וציווי</button></div>`}</div>`;
+    }
+    function cStart(mixed) { Q = { mixed, i: 0, n: 8, cur: null, msg: '', done: false, ok: 0, rows: [] }; cNext(); render(); }
+    function cNext() { const F = Q.mixed === 'forms', vv = Q.mixed ? GR.VERBS[Math.floor(Math.random() * GR.VERBS.length)] : GR.VERBS[vi]; let tt, p = Math.floor(Math.random() * 4);
+        if (F) { tt = ['ger', 'part', 'imv'][Math.floor(Math.random() * 3)]; p = tt === 'imv' ? 1 + Math.floor(Math.random() * 3) : 0; } else tt = Q.mixed ? GR.TENSES[Math.floor(Math.random() * GR.TENSES.length)][0] : tn;
+        const ans = tt === 'ger' ? vv.ger : tt === 'part' ? vv.part : tt === 'imv' ? vv.conj[p] : vv[tt][p];
+        Q.cur = { v: vv, t: tt, p, a: ans, ans: false }; Q.msg = ''; }
+    function cq() { if (Q.done) return `<div class="rounded-2xl border border-emerald-500/40 bg-slate-900/50 p-3"><div class="text-white font-bold">סיום: ${Q.ok} מתוך ${Q.n} נכון · +${Math.round(Q.xp || 0)} נק׳</div>${Q.rows.filter(r => !r.ok).map(r => `<div data-notr class="text-xs text-rose-300" dir="ltr">${h(r.q)} → ${h(r.a)} (ענית: ${h(r.u || '—')})</div>`).join('')}<div class="flex gap-2 mt-2"><button class="g-btn pri" onclick="cStart(Q.mixed)">עוד סבב</button><button class="g-btn" onclick="Q=null;render()">סגור</button></div></div>`;
+        const c = Q.cur; return `<div class="rounded-2xl border border-amber-500/30 bg-slate-900/50 p-3"><div class="text-[11px] text-slate-400 mb-1">שאלה ${Q.i + 1} מתוך ${Q.n}</div><div data-notr class="text-white font-bold mb-2">${h(c.v.inf)} (${h(c.v.he)}) · ${h(TN[c.t])}${c.t === 'ger' || c.t === 'part' ? '' : ' · '}<span dir="ltr" class="text-amber-300">${c.t === 'ger' || c.t === 'part' ? '' : PERSN[c.p]}</span></div>
+            <div class="flex gap-2"><input id="cIn" class="lv-ta" style="min-height:0;height:46px" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" ${c.ans ? 'disabled' : ''} onkeydown="if(event.key==='Enter')cCheck()"><button class="g-btn pri" onclick="${c.ans ? 'cAdv()' : 'cCheck()'}">${c.ans ? 'הבא ←' : 'בדוק'}</button></div><div class="text-xs mt-2 ${/^✅/.test(Q.msg) ? 'text-emerald-300' : 'text-amber-300'}">${h(Q.msg)}</div></div>`; }
+    function cCheck() { const c = Q.cur, u = $('cIn').value, r = V.check(u, [c.a], 'pt'); if (r.res === 'empty') { Q.msg = 'הקלד את הצורה.'; render(); return; } const key = c.v.inf + '|' + c.t, s = ST.verbs[key] || (ST.verbs[key] = { ok: 0, bad: 0 }), good = r.res === 'exact' || r.res === 'accent';
+        if (good) { s.ok++; Q.ok++; award(['write'], r.res === 'exact' ? 3 : 2); Q.msg = '✅ נכון: ' + c.a + (r.res === 'accent' ? ' (שים לב לדגש)' : ''); } else { s.bad++; Q.msg = '❌ הצורה: ' + c.a; }
+        Q.rows.push({ ok: good, q: c.v.inf + ' · ' + TN[c.t] + PN(c), a: c.a, u }); c.ans = true; Q.xp = R.xp; save(); render(); const i = $('cIn'); if (i) i.value = u; }
+    function cAdv() { Q.i++; if (Q.i >= Q.n) { Q.done = true; } else cNext(); render(); }
+
+    // ---------- כללים ותרגול ----------
+    function rules() {
+        if (lsel && !lq) { const l = GR.LESSONS.find(x => x.id === lsel); if (l) return lessonView(l); }
+        if (lq) return lessonQ();
+        return `<div class="space-y-2">${GR.LESSONS.map(l => { const s = ST.lessons[l.id]; return `<button class="w-full text-start rounded-xl border border-slate-700 bg-slate-900/50 p-3 hover:border-amber-400" onclick="lsel='${l.id}';render()"><div class="flex items-center gap-2"><span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 font-bold">${h(l.lv)}</span><b data-notr class="text-white text-sm flex-1">${h(l.he)}</b><span class="text-[11px] ${s && s.best >= 80 ? 'text-emerald-300' : 'text-slate-400'}">${s ? 'שיא ' + s.best + '%' : 'עוד לא תורגל'}</span></div></button>`; }).join('')}</div>`;
+    }
+    function lessonView(l) { return `<button class="text-xs text-slate-400 mb-2" onclick="lsel='';render()">← חזרה לרשימה</button><div class="rounded-2xl border border-slate-700 bg-slate-900/50 p-3"><div class="flex items-center gap-2 mb-1"><span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 font-bold">${h(l.lv)}</span><b data-notr class="text-white">${h(l.he)}</b></div><div data-notr class="text-sm text-slate-200 whitespace-pre-line">${h(l.rule)}</div><div data-notr class="mt-2 space-y-1">${l.ex.map(e => `<div class="text-sm"><button class="text-sky-300 ml-1" onclick="say('${h(e[0]).replace(/'/g, '')}')">🔊</button><b class="text-white" dir="ltr">${h(e[0])}</b> <span class="text-slate-400">${h(e[1])}</span></div>`).join('')}</div><button class="g-btn pri mt-3" onclick="lStart('${l.id}')">🎯 תרגל (${l.q.length} שאלות)</button></div>`; }
+    function lStart(id) { const l = GR.LESSONS.find(x => x.id === id), qs = l.q.map(q => ({ s: q[0], a: q[1], opts: shuffle([q[1]].concat(q[2])), why: q[3] })); lq = { id, qs: shuffle(qs), i: 0, ok: 0, pick: null }; render(); }
+    function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+    function lessonQ() { const L = lq; if (L.i >= L.qs.length) { const pct = Math.round(L.ok / L.qs.length * 100), s = ST.lessons[L.id] || (ST.lessons[L.id] = { best: 0, n: 0, at: '' }); if (!L.saved) { s.best = Math.max(s.best, pct); s.n++; s.at = G.localDate(); save(); L.saved = true; }
+            return `<div class="rounded-2xl border border-emerald-500/40 bg-slate-900/50 p-3"><div class="text-white font-bold">${L.ok} מתוך ${L.qs.length} נכון (${pct}%)</div><div class="text-xs text-slate-400 mt-1">${pct >= 80 ? 'שליטה טובה בנושא.' : 'כדאי לקרוא את הכלל שוב ולתרגל עוד סבב.'}</div><div class="flex gap-2 mt-2"><button class="g-btn pri" onclick="lStart('${L.id}')">עוד סבב</button><button class="g-btn" onclick="lq=null;render()">לכלל</button><button class="g-btn" onclick="lq=null;lsel='';render()">לרשימה</button></div></div>`; }
+        const q = L.qs[L.i]; return `<div class="text-[11px] text-slate-400 mb-1">שאלה ${L.i + 1} מתוך ${L.qs.length}</div><div class="rounded-2xl border border-amber-500/30 bg-slate-900/50 p-3"><div class="text-white text-lg font-bold mb-2" dir="ltr">${h(q.s)}</div>${q.opts.map(o => `<button class="lv-opt" dir="ltr" ${L.pick != null ? 'disabled' : ''} style="${L.pick != null ? (o === q.a ? 'border-color:#10b981;background:#064e3b' : o === L.pick ? 'border-color:#f43f5e;background:#4c0519' : '') : ''}" onclick="lPick('${h(o).replace(/'/g, "\\'")}')">${h(o)}</button>`).join('')}${L.pick != null ? `<div class="text-xs mt-2 ${L.pick === q.a ? 'text-emerald-300' : 'text-amber-300'}">${L.pick === q.a ? '✅ נכון. ' : '❌ התשובה: ' + h(q.a) + '. '}<span data-notr>${h(q.why)}</span></div><button class="g-btn pri mt-2" onclick="lq.i++;lq.pick=null;render()">הבא ←</button>` : ''}</div>`; }
+    function lPick(o) { const q = lq.qs[lq.i]; if (lq.pick != null) return; lq.pick = o; if (o === q.a) { lq.ok++; award(['write'], 3); } render(); }
+    render();
+    </script>
+</body>
+</html>

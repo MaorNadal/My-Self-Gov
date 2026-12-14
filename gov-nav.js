@@ -21,8 +21,12 @@
         { file: 'insights.html', icon: '🔍', title: 'תובנות ואמינות', desc: 'תובנות שבועיות, הצהרה מול התנהגות וביקורת הציון. מחושב בקוד, בלי AI.' },
         { file: 'book.html', icon: '📖', title: 'ספר הממשלה', desc: 'סיכום חודש להדפסה או לשמירה כ-PDF.' },
         { file: 'index.html', icon: '🏠', title: 'לוח בקרה', desc: 'היום, החודש והסוגיות שעל הפרק במקום אחד.' },
+        { file: 'calendar.html', icon: '📅', title: 'לוח שנה ואימונים', desc: 'לוח חודשי לאירועים ולאימונים: בוחרים אימונים, מתכננים ליום, מסמנים בוצע ועוקבים אחרי הרצף.' },
         { file: 'schedule.html', icon: '🗓️', title: 'לוח זמן', desc: 'יומן זמן ממשלתי, ניצול זמן ופגישות.', sections: [['sch-today', 'היום'], ['sch-pie', 'חלוקת זמן'], ['sch-events', 'פגישות']] },
         { file: 'plan.html', icon: '🗺️', title: 'תכנון שבועי', desc: 'בלוקי זמן מראש, יעד שעות לתיק והשוואה לביצוע בפועל.', sections: [['pl-grid', 'השבוע'], ['pl-cmp', 'תכנון מול ביצוע'], ['pl-tg', 'יעדי שעות'], ['pl-alloc', 'עדיפויות בין תיקים']] },
+        { file: 'media.html', icon: '🗞️', title: 'חדר חדשות', desc: 'גיליון יומי בשלושה קווי עריכה (מקורב, ביקורתי, עובדות), בריף בוקר וערב, מדד אמינות וארכיון. הכול מנתוני אמת.' },
+        { file: 'campaign.html', icon: '🗳️', title: 'מרכז הבחירות', desc: 'מד אמון, סקר שבועי מחושב, מסרי קמפיין ועימות בין מפלגות (AI אופציונלי). הדמיה, לא ציבור אמיתי.' },
+        { file: 'street.html', icon: '🗣️', title: 'הרחוב', desc: 'רשת חברתית מדומה: דמויות מגיבות לאירועי היום מהנתונים, טרנדים ומד רעש. הדמיה בלבד.' },
         { file: 'press.html', icon: '📰', title: 'עיתונות', desc: 'עיתון שבועי מנתוני אמת ומסיבת עיתונאים עם שאלות קשות.', sections: [['pr-paper', 'העיתון'], ['pr-conf', 'מסיבת עיתונאים'], ['pr-hist', 'היסטוריה']] },
         { file: 'elections.html', icon: '🏛️', title: 'מפלגות ובחירות', desc: 'מפלגות פנימיות עם מצע, בחירות לחודש הבא והפיכת הזוכה לדוקטרינה.', sections: [['e-parties', 'מפלגות'], ['e-open', 'בחירות חדשות'], ['e-list', 'בחירות']] },
         { file: 'parliament.html', icon: '📜', title: 'פרלמנט והצעות חוק', desc: 'חוקים שאני מחייב את עצמי בהם: הצעה, יתרונות וחסרונות, התנגדויות והכרעה.', sections: [['pa-new', 'הצעה חדשה'], ['pa-list', 'הצעות החוק']] },
@@ -40,6 +44,13 @@
         { file: 'operations.html', icon: '🚀', title: 'מבצעים ורפורמות', desc: 'יחידות גדולות עם שלבים, שמאגדות סוגיות והבטחות. משקל כפול בציון.', sections: [['op-add', 'מבצע חדש'], ['op-list', 'המבצעים'], ['op-detail', 'פירוט']] },
         { file: 'player.html', icon: '🪪', title: 'כרטיס אישי וקו"ח', desc: 'דירוג יכולות לכל תחום, אישיות וקורות חיים מתפתחים בציר זמן.', sections: [['pl-hero', 'הכרטיס'], ['pl-domains', 'תחומים'], ['pl-traits', 'אישיות'], ['pl-cv', 'קורות חיים']] },
         { file: 'career.html', icon: '🧭', title: 'סימולטור קריירה', desc: 'מטרה, דרישות, פער מול הכרטיס האישי, מסלול ותאריך משוער.', sections: [['list', 'מטרות'], ['detail', 'סימולציה']] },
+        { file: 'lesson.html', icon: '📘', title: 'שיעור שפה', desc: 'שיעור של כ-15 דקות לפי הרמה: חימום, כלל חדש, מילים עם אסוציאציה, תרגול, האזנה, דיבור וכתיבה עם ציון. פורטוגזית ואנגלית.' },
+        { file: 'methods.html', icon: '🧰', title: 'שיטות לימוד', desc: 'תרגולים לכל מיומנות: הכתבה, שיקוף, תרגום בעל פה, דקה על נושא, סידור משפט, השלמת מילה וכתיבה חופשית, בפורטוגזית ובאנגלית. מזין את הרמה האוטומטית.' },
+        { file: 'vocab-en.html', icon: '📖', title: 'אוצר מילים באנגלית', desc: 'עיון וחיפוש בכל הביטויים והמילים המתקדמים באנגלית: לפי קבוצה ורמה, עם הקראה ורשימה אישית מסומנת.' },
+        { file: 'tutor.html', icon: '🧑‍🏫', title: 'מורה פרטי', desc: 'צ\'אט חופשי עם מורה של Gemini באנגלית (ובפורטוגזית) ברמה שלך. תיקון אחרי כל הודעה, יומן טעויות ותרגול הטעויות. מזין את רמת הכתיבה.' },
+        { file: 'write.html', icon: '✍️', title: 'כתיבה עם ציון', desc: 'כתיבת סיפורים, מכתבים וחוות דעת בפורטוגזית ובאנגלית. Gemini נותן ציון מורכב מדקדוק, אוצר מילים, מבנה, עמידה במשימה וכתיב, עם תיקונים וגרסה משופרת. מזין את רמת הכתיבה.' },
+        { file: 'grammar.html', icon: '🧩', title: 'דקדוק והטיות', desc: 'אלפבית וצלילים, הטיות של כ-70 פעלים בפורטוגזית ב-4 זמנים עם תרגול בהקלדה, וכללי דקדוק A1-C1 עם תרגול. מזין את רמת הכתיבה.' },
+        { file: 'level.html', icon: '🏅', title: 'רמה ומבחנים', desc: 'רמת CEFR אוטומטית לכל מיומנות, נקודות, מיון ומבחני עליית רמה. פורטוגזית ואנגלית (B2 ומעלה).' },
         { file: 'lang.html', icon: '🗣️', title: 'לימוד שפות', desc: 'רמת CEFR לכל מיומנות, יעד, יומן לימוד, רצף, קצב שבועי ותחזית סיום.', sections: [['list', 'שפות'], ['detail', 'פירוט']] },
         { file: 'vocab.html', icon: '🇧🇷', title: 'פורטוגזית', desc: 'מילים עם הקראה, מבחנים, תרגול רציף ותרגום משפטים לטיול.' },
         { file: 'talk.html', icon: '🎭', title: 'שיחה עם דמויות', desc: 'שיחה אמיתית בפורטוגזית בסיטואציות מגוונות, לפחות שתי דקות, עם פידבק.' },
@@ -66,10 +77,10 @@
     // תפריט מקובץ: כפתורים שנפתחים (קבוצה = כפתור). דף חדש מוסיפים ל-PAGES ולקבוצה המתאימה כאן.
     const GROUPS = [
         { id: 'home', icon: '🏠', title: 'בית', files: ['index.html', 'today.html', 'week.html', 'printweek.html', 'health.html', 'habits.html', 'log.html', 'goals.html', 'nutrition.html', 'search.html', 'live.html'] },
-        { id: 'today', icon: '🗓️', title: 'היום והזמן', files: ['schedule.html', 'plan.html', 'tasks.html', 'wish.html'] },
+        { id: 'today', icon: '🗓️', title: 'היום והזמן', files: ['calendar.html', 'schedule.html', 'plan.html', 'tasks.html', 'wish.html'] },
         { id: 'goals', icon: '🎯', title: 'יעדים', files: ['promises.html', 'issues.html', 'operations.html', 'portfolios.html'] },
-        { id: 'gov', icon: '🏛️', title: 'ממשל', files: ['cabinet.html', 'treaties.html', 'people.html', 'ministers.html', 'council.html', 'press.html', 'vote.html', 'elections.html', 'parliament.html', 'voice.html', 'opinion.html'] },
-        { id: 'me', icon: '🪪', title: 'אני', files: ['player.html', 'backup.html', 'data.html', 'cases.html', 'stances.html', 'career.html', 'lang.html', 'vocab.html', 'boost.html', 'talk.html', 'articles.html', 'lab.html', 'quiz.html', 'elements.html', 'central.html'] },
+        { id: 'gov', icon: '🏛️', title: 'ממשל', files: ['cabinet.html', 'treaties.html', 'people.html', 'ministers.html', 'council.html', 'media.html', 'street.html', 'campaign.html', 'press.html', 'vote.html', 'elections.html', 'parliament.html', 'voice.html', 'opinion.html'] },
+        { id: 'me', icon: '🪪', title: 'אני', files: ['player.html', 'backup.html', 'data.html', 'cases.html', 'stances.html', 'career.html', 'lesson.html', 'level.html', 'grammar.html', 'write.html', 'tutor.html', 'vocab-en.html', 'methods.html', 'lang.html', 'vocab.html', 'boost.html', 'talk.html', 'articles.html', 'lab.html', 'quiz.html', 'elements.html', 'central.html'] },
         { id: 'life', icon: '🧭', title: 'חיים', files: ['money.html', 'budget.html', 'trip.html'] },
         { id: 'score', icon: '📊', title: 'ציון והישגים', files: ['review.html', 'trends.html', 'insights.html', 'book.html', 'year.html', 'partner.html', 'wins.html'] }
     ];
@@ -146,11 +157,12 @@ body{overflow-x:clip}
     })();
 
     // אם נטען gov-core.js ישן (מטמון, או קובץ שלא הועלה): מציגים הודעה ברורה במקום דף ריק
-    if (!window.GOV || window.GOV.VERSION !== '0.46.0') { window.addEventListener('DOMContentLoaded', () => { document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:2000;background:#7f1d1d;color:#fff;padding:10px 14px;font:14px Rubik,sans-serif;direction:rtl;text-align:right">⚠️ גרסאות הקבצים לא תואמות (נטען gov-core.js ' + ((window.GOV && window.GOV.VERSION) || 'ישן') + ', נדרש 0.46.0). פתרון: ודא שהעלית את כל הקבצים מה-zip (בעיקר gov-core.js) ל-GitHub, המתן דקה-שתיים, ורענן בלי מטמון (באנדרואיד: הגדרות הדפדפן ← נקה נתוני אתר מטמון בלבד, לא "נתוני אתר" כי זה ימחק את הנתונים!).</div>'); }); }
-    document.write('<script src="gov-vault.js?v=0.46.0"><\/script>');   // כספת המפתחות (נטענת לפני הסנכרון וה-AI)
-    document.write('<script src="gov-sync.js?v=0.46.0"><\/script>');
-    document.write('<script src="gov-ai.js?v=0.46.0"><\/script>');
-    document.write('<script src="gov-review.js?v=0.46.0"><\/script>');    // הערכת ביטול (סוגיות והבטחות)    // שכבת AI משותפת (מפתח Gemini של המשתמש)    // סנכרון לענן: נטען סינכרונית בכל דף, כדי שכל שמירה תופעל אוטומטית
+    if (!window.GOV || window.GOV.VERSION !== '0.60.28') { window.addEventListener('DOMContentLoaded', () => { document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:2000;background:#7f1d1d;color:#fff;padding:10px 14px;font:14px Rubik,sans-serif;direction:rtl;text-align:right">⚠️ גרסאות הקבצים לא תואמות (נטען gov-core.js ' + ((window.GOV && window.GOV.VERSION) || 'ישן') + ', נדרש 0.60.28). פתרון: ודא שהעלית את כל הקבצים מה-zip (בעיקר gov-core.js) ל-GitHub, המתן דקה-שתיים, ורענן בלי מטמון (באנדרואיד: הגדרות הדפדפן ← נקה נתוני אתר מטמון בלבד, לא "נתוני אתר" כי זה ימחק את הנתונים!).</div>'); }); }
+    document.write('<script src="gov-vault.js?v=0.60.28"><\/script>');   // כספת המפתחות (נטענת לפני הסנכרון וה-AI)
+    document.write('<script src="gov-sync.js?v=0.60.28"><\/script>');
+    document.write('<script src="gov-autotrack.js?v=0.60.28"><\/script>');   // מעקב אוטומטי מדדים -> הבטחות/סוגיות/משימות
+    document.write('<script src="gov-ai.js?v=0.60.28"><\/script>');
+    document.write('<script src="gov-review.js?v=0.60.28"><\/script>');    // הערכת ביטול (סוגיות והבטחות)    // שכבת AI משותפת (מפתח Gemini של המשתמש)    // סנכרון לענן: נטען סינכרונית בכל דף, כדי שכל שמירה תופעל אוטומטית
 
 
     // מכשיר חדש: קישור חיבור (#setup=...) או gov-config.enc.json. מזינים סיסמה: מפענחים, קובעים אותה כסיסמת כניסה, שומרים את הכתובת והמפתח בכספת ומושכים נתונים.
@@ -221,4 +233,23 @@ window.GOV_REC = (function () {
 })();
 
 // טעינת מעבר השפה (v0.38): נטען בכל דף דרך gov-nav.js כדי לא לערוך כל דף
-(function () { try { const s = document.createElement('script'); s.src = 'gov-i18n.js?v=0.46.0'; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
+(function () { try { const s = document.createElement('script'); s.src = 'gov-i18n.js?v=0.60.28'; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
+
+// ריבוי בעברית (v0.60.28): "1 משימות" -> "משימה אחת". פועל רק בעברית, על צמתי טקסט, כדי לא לערוך כל דף.
+(function () {
+    try { if (localStorage.getItem('gov_lang') === 'en') return; } catch (e) { }
+    const W = { 'משימות': 'משימה אחת', 'הבטחות': 'הבטחה אחת', 'סוגיות': 'סוגיה אחת', 'שלבים': 'שלב אחד', 'ימים': 'יום אחד', 'שעות': 'שעה אחת', 'דקות': 'דקה אחת', 'תוצאות': 'תוצאה אחת', 'מילים': 'מילה אחת', 'שאלות': 'שאלה אחת', 'פעמים': 'פעם אחת', 'חודשים': 'חודש אחד', 'שבועות': 'שבוע אחד', 'שנים': 'שנה אחת', 'ישיבות': 'ישיבה אחת', 'החלטות': 'החלטה אחת', 'הצעות': 'הצעה אחת', 'אירועים': 'אירוע אחד', 'פגישות': 'פגישה אחת', 'מפלגות': 'מפלגה אחת', 'בחירות': 'בחירה אחת', 'טעויות': 'טעות אחת', 'משפטים': 'משפט אחד', 'קולות': 'קול אחד' };
+    const RE = new RegExp('(^|[^\\d/.:%\\-])(ב-|ל-|מ-)?1 (' + Object.keys(W).join('|') + ')(?![א-ת])', 'g');
+    const fix = t => t.replace(RE, (m, a, p, w) => a + (p ? p.slice(0, -1) : '') + W[w]);
+    function walk(n) { if (n.nodeType === 3) { const v = n.nodeValue; if (v && v.indexOf('1 ') >= 0) { const f = fix(v); if (f !== v) n.nodeValue = f; } return; } if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(n.tagName) || n.hasAttribute('data-notr')) return; for (let c = n.firstChild; c; c = c.nextSibling) walk(c); }
+    let busy = false, tm = 0;
+    const run = () => { if (!document.body) return; busy = true; try { walk(document.body); } catch (e) { } busy = false; };
+    const start = () => { run(); try { new MutationObserver(() => { if (busy) return; clearTimeout(tm); tm = setTimeout(run, 60); }).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) { } };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+// גרסאות מקומיות אוטומטיות (v0.61): טוען את gov-backup.js בכל דף כדי שהצילום היומי יפעל בלי קשר לדף שנפתח
+(function () { try { if (window.GOVBACKUP || document.querySelector('script[src^="gov-backup.js"]')) return; const s = document.createElement('script'); s.src = 'gov-backup.js?v=0.60.28'; (document.head || document.documentElement).appendChild(s); } catch (e) { } })();
+
+// חדר חדשות (v0.60.28): טוען את gov-media.js בכל דף כדי שצילום הציון היומי יפעל בלי קשר לדף שנפתח
+(function () { try { if (window.GOVMEDIA || document.querySelector('script[src^="gov-media.js"]')) return; const s = document.createElement('script'); s.src = 'gov-media.js?v=0.60.28'; (document.head || document.documentElement).appendChild(s); } catch (e) { } })();
