@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>אוצר מילים באנגלית - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .lv-tab { background: #1e293b; border: 1px solid #475569; color: #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+        .lv-tab.on { background: #fbbf24; color: #0f172a; border-color: #fbbf24; }
+        .lv-ta { width: 100%; background: #020617; border: 1px solid #475569; border-radius: 12px; color: #fff; padding: 10px 12px; font-size: 16px; line-height: 1.6; font-family: inherit; box-sizing: border-box; min-height: 200px; }
+        .lv-ta:focus { outline: none; border-color: #fbbf24; }
+        .wr-bar { height: 8px; border-radius: 999px; background: #1e293b; overflow: hidden; } .wr-bar i { display: block; height: 100%; border-radius: 999px; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-vocab-data.js?v=0.60.28"></script>
+    <script src="gov-vocab.js?v=0.60.28"></script>
+    <script src="gov-en-data.js?v=0.60.28"></script>
+    <script src="gov-en-more.js?v=0.60.28"></script>
+    <script src="gov-en-more2.js?v=0.60.28"></script>
+    <script src="gov-en-ex.js?v=0.60.28"></script>
+    <script src="gov-en-adult.js?v=0.60.28"></script>
+    <main class="max-w-2xl mx-auto px-4 pt-4" id="app"></main>
+    <script>
+    const G = window.GOV, E = window.GOV_EN, h = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), $ = id => document.getElementById(id);
+    const KEY = 'venb', LVS = ['B2', 'C1', 'C2'];
+    const clean = v => { const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {}; return { fav: (Array.isArray(o.fav) ? o.fav : []).filter(x => typeof x === 'string' && x.length < 20).slice(0, 2000) }; };
+    let ST = clean(G.rd(KEY, {})); const save = () => G.wr(KEY, ST);
+    let q = '', grp = '', lv = '', onlyFav = false, shown = 60;
+    const norm = s => String(s).toLowerCase();
+    function list() { const n = norm(q.trim()); return E.EXPR.filter(x => (!grp || x.g === grp) && (!lv || x.lv === lv) && (!onlyFav || ST.fav.includes(x.id)) && (!n || norm(x.en).includes(n) || (x.he || '').includes(n) || norm(x.ex || '').includes(n))); }
+    function say(t) { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { } }
+    function sayId(id) { const x = E.EXPR.find(y => y.id === id); if (x) say(x.ex ? x.en + '. ' + x.ex : x.en); }
+    function fav(id) { const i = ST.fav.indexOf(id); if (i >= 0) ST.fav.splice(i, 1); else ST.fav.push(id); save(); render(); }
+    function set(k, v) { if (k === 'q') q = v; if (k === 'grp') grp = v; if (k === 'lv') lv = v; if (k === 'fav') onlyFav = v; shown = 60; render(); if (k === 'q') { const i = $('qs'); i.focus(); i.setSelectionRange(v.length, v.length); } }
+    function more() { shown += 60; render(); }
+    function render() {
+        const L = list(), gk = Object.keys(E.GROUPS || {});
+        const cnt = {}; E.EXPR.forEach(x => { const k = x.g || ''; cnt[k] = (cnt[k] || 0) + 1; });
+        const rows = L.slice(0, shown).map(x => `<div class="rounded-xl border border-slate-700 bg-slate-900/50 p-3 mb-2"><div class="flex items-start gap-2"><div class="flex-1"><div data-notr class="text-white font-bold text-base" dir="ltr">${h(x.en)} <span class="text-[10px] text-amber-300 font-normal">${h(x.lv)}</span></div><div data-notr class="text-sky-200 text-sm">${h(x.he)}</div>${x.ex ? `<div data-notr class="text-slate-400 text-xs mt-1" dir="ltr">${h(x.ex)}</div>` : ''}</div><button class="text-sky-300 text-lg" onclick="sayId('${h(x.id)}')">🔊</button><button class="text-lg" onclick="fav('${h(x.id)}')">${ST.fav.includes(x.id) ? '⭐' : '☆'}</button></div></div>`).join('');
+        $('app').innerHTML = `<h1 class="text-lg font-black text-white mb-1">📖 אוצר מילים באנגלית</h1><p class="text-slate-400 text-xs mb-3">עיון וחיפוש בכל הביטויים והמילים המתקדמים (B2–C2): לפי קבוצה, רמה, או טקסט חופשי באנגלית או בעברית. אפשר להאזין, וסימון ⭐ שומר רשימה אישית.</p>
+        <input id="qs" class="lv-ta mb-2" style="min-height:0;height:44px" placeholder="חיפוש באנגלית או בעברית" value="${h(q)}" oninput="set('q',this.value)">
+        <div class="flex gap-1.5 flex-wrap mb-2"><button class="lv-tab ${!grp ? 'on' : ''}" style="padding:4px 10px;font-size:12px" onclick="set('grp','')">הכול</button>${gk.map(k => `<button class="lv-tab ${grp === k ? 'on' : ''}" style="padding:4px 10px;font-size:12px" onclick="set('grp','${k}')">${h(E.GROUPS[k])} <span data-notr>(${cnt[k] || 0})</span></button>`).join('')}</div>
+        <div class="flex gap-1.5 flex-wrap mb-3 items-center">${['', ...LVS].map(k => `<button data-notr class="lv-tab ${lv === k ? 'on' : ''}" style="padding:4px 10px;font-size:12px" onclick="set('lv','${k}')">${k || 'All'}</button>`).join('')}<label class="text-xs text-slate-300 flex items-center gap-1 ms-2"><input type="checkbox" ${onlyFav ? 'checked' : ''} onchange="set('fav',this.checked)"> ⭐ רק המסומנים</label></div>
+        <div class="text-[11px] text-slate-400 mb-2"><span data-notr>${L.length}</span> תוצאות מתוך <span data-notr>${E.EXPR.length}</span></div>${rows || '<div class="text-slate-400 text-sm">לא נמצאו תוצאות.</div>'}${L.length > shown ? '<button class="g-btn w-full" onclick="more()">הצג עוד</button>' : ''}`; }
+    render();
+    </script>
+</body>
+</html>

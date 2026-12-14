@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>הרחוב - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .post { border: 1px solid #334155; background: #1e293b80; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+        .tn-good { border-inline-start: 4px solid #34d399 } .tn-bad { border-inline-start: 4px solid #f87171 } .tn-neutral { border-inline-start: 4px solid #94a3b8 }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-media.js?v=0.60.28"></script>
+    <script src="gov-street.js?v=0.60.28"></script>
+    <main class="max-w-2xl mx-auto px-4 pt-4" id="app"></main>
+    <script>
+    const G = window.GOV, S = window.GOVSTREET, $ = id => document.getElementById(id), EN = (() => { try { return localStorage.getItem('gov_lang') === 'en'; } catch (e) { return false; } })();
+    const h = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const todayS = G.localDate(); let date = todayS, openId = '', msg = '';
+    function nav(n) { date = G.addDays(date, n); if (date > todayS) date = todayS; openId = ''; render(); }
+    function lk(id) { S.like(id); render(); }
+    function openReply(id) { openId = openId === id ? '' : id; msg = ''; render(); if (openId) setTimeout(() => { const el = $('rp'); if (el) el.focus(); }, 30); }
+    function sendReply(id) { const r = S.reply(date, id, $('rp').value); if (!r.ok) { msg = r.error; render(); return; } openId = ''; msg = ''; render(); }
+    function post(p) {
+        const mc = p.tone === 'good' ? 'tn-good' : p.tone === 'bad' ? 'tn-bad' : 'tn-neutral';
+        return `<div class="post ${mc}"><div class="flex items-center gap-2 mb-1"><span class="text-xl">${p.e}</span><b data-notr class="text-white text-sm">${h(p.name)}</b><span data-notr dir="ltr" class="text-[11px] text-slate-400">${h(p.handle)}</span><span data-notr dir="ltr" class="text-[11px] text-slate-500 ms-auto">${h(p.time)}</span></div>
+          <div class="text-sm mb-2"><span data-notr>${h(p.pre)}</span>${p.h ? `<span>${h(p.h)}</span>` : ''}<span data-notr>${h(p.post)}</span></div>
+          ${p.replies.map(r => `<div class="text-xs bg-slate-900/60 rounded px-2 py-1 mb-1"><div class="text-sky-200">↩ <span data-notr>${h(r.text)}</span></div><div class="text-slate-300 mt-0.5" data-notr>${p.e} ${h(r.re)}</div></div>`).join('')}
+          <div class="flex gap-4 text-xs text-slate-400"><button onclick="lk('${h(p.id)}')" class="${p.liked ? 'text-pink-300' : ''}">${p.liked ? '❤️' : '🤍'} <span data-notr>${p.likes}</span></button><span>🔁 <span data-notr>${p.shares}</span></span><button onclick="openReply('${h(p.id)}')" class="text-sky-300">תגובה</button></div>
+          ${openId === p.id ? `<div class="mt-2"><input id="rp" maxlength="200" class="lv-ta" style="min-height:0;height:40px;width:100%" placeholder="התגובה שלי"><button class="g-btn mt-1" onclick="sendReply('${h(p.id)}')">שלח</button> <span class="text-xs text-red-300">${h(msg)}</span></div>` : ''}</div>`;
+    }
+    function render() {
+        const f = S.feed(date), tr = S.trends(date), nz = S.noise(date), mo = S.mood(date);
+        const col = nz.key === 'storm' ? '#f87171' : nz.key === 'tense' ? '#fbbf24' : '#34d399';
+        $('app').innerHTML = `<h1 class="text-xl font-black text-white mb-1">🗣️ הרחוב</h1>
+          <div class="text-[11px] rounded bg-amber-900/40 text-amber-200 px-3 py-1.5 mb-3">הדמיה: כל הדמויות והמספרים מדומים. זה לא ציבור אמיתי ולא מדידה, אלא ניסוח של הנתונים שלך בקול של רשת חברתית.</div>
+          <div class="flex items-center justify-between gap-2 mb-3"><button class="g-btn" onclick="nav(-1)">→</button><div data-notr dir="ltr" class="text-white font-bold">${h(date)}</div><button class="g-btn" onclick="nav(1)" ${date >= todayS ? 'disabled style="opacity:.4"' : ''}>←</button></div>
+          <div class="post"><div class="flex items-center justify-between mb-1"><b class="text-white text-sm">מד הרעש</b><b data-notr style="color:${col}">${h(nz.label[EN ? 1 : 0])} · ${nz.v}</b></div><div class="h-2 rounded bg-slate-700 overflow-hidden"><div style="width:${nz.v}%;background:${col}" class="h-2"></div></div>
+          <div class="text-[11px] text-slate-400 mt-1">מחושב מחומרת הנתונים: משימות שהוחמצו, תחקירים ומבזקים שליליים.</div></div>
+          ${tr.length ? `<div class="post"><b class="text-white text-sm">טרנדים</b>${tr.map((t, i) => `<div class="flex justify-between text-sm mt-1"><span data-notr>${i + 1}. ${h(t.tag)}</span><span data-notr class="text-slate-400">${t.n}</span></div>`).join('')}</div>` : ''}
+          <div class="text-[11px] text-slate-400 mb-2">רוח הרחוב: <span data-notr>${mo.good}</span> <span>חיוביים</span> · <span data-notr>${mo.bad}</span> <span>שליליים</span> · <span data-notr>${mo.total - mo.good - mo.bad}</span> <span>ניטרליים</span></div>
+          ${f.map(post).join('')}`;
+    }
+    render();
+    </script>
+</body>
+</html>

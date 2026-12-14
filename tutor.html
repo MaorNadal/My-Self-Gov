@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מורה פרטי - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .lv-tab { background: #1e293b; border: 1px solid #475569; color: #cbd5e1; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+        .lv-tab.on { background: #fbbf24; color: #0f172a; border-color: #fbbf24; }
+        .lv-ta { width: 100%; background: #020617; border: 1px solid #475569; border-radius: 12px; color: #fff; padding: 10px 12px; font-size: 16px; line-height: 1.6; font-family: inherit; box-sizing: border-box; min-height: 200px; }
+        .lv-ta:focus { outline: none; border-color: #fbbf24; }
+        .wr-bar { height: 8px; border-radius: 999px; background: #1e293b; overflow: hidden; } .wr-bar i { display: block; height: 100%; border-radius: 999px; }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.60.28"></script>
+    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-vocab-data.js?v=0.60.28"></script>
+    <script src="gov-vocab-more.js?v=0.60.28"></script>
+    <script src="gov-vocab-more2.js?v=0.60.28"></script>
+    <script src="gov-vocab-more3.js?v=0.60.28"></script>
+    <script src="gov-vocab-more4.js?v=0.60.28"></script>
+    <script src="gov-vocab-more5.js?v=0.60.28"></script>
+    <script src="gov-vocab-more6.js?v=0.60.28"></script>
+    <script src="gov-vocab-more7.js?v=0.60.28"></script>
+    <script src="gov-vocab-more8.js?v=0.60.28"></script>
+    <script src="gov-vocab-more9.js?v=0.60.28"></script>
+    <script src="gov-vocab-more11.js?v=0.60.28"></script>
+    <script src="gov-vocab-fix.js?v=0.60.28"></script>
+    <script src="gov-vocab-more10.js?v=0.60.28"></script>
+    <script src="gov-vocab-more12.js?v=0.60.28"></script>
+    <script src="gov-vocab-more13.js?v=0.60.28"></script>
+    <script src="gov-vocab-more14.js?v=0.60.28"></script>
+    <script src="gov-vocab-en.js?v=0.60.28"></script>
+    <script src="gov-vocab.js?v=0.60.28"></script>
+    <script src="gov-en-data.js?v=0.60.28"></script>
+    <script src="gov-en-more.js?v=0.60.28"></script>
+    <script src="gov-en-more2.js?v=0.60.28"></script>
+    <script src="gov-en-ex.js?v=0.60.28"></script>
+    <script src="gov-en-adult.js?v=0.60.28"></script>
+    <script src="gov-level.js?v=0.60.28"></script>
+        <script src="gov-ai.js?v=0.60.28"></script>
+    <main class="max-w-2xl mx-auto px-4 pt-4" id="app"></main>
+    <script>
+    const G = window.GOV, h = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), $ = id => document.getElementById(id);
+    const KEY = 'tutor', LVN = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    const TOPICS = { en: ['Free chat', 'My day', 'Work and career', 'Travel plans', 'News and opinions', 'Explain something I know', 'Job interview practice'], pt: ['Conversa livre', 'Meu dia', 'Comida', 'Viagem', 'Família', 'Trabalho'] };
+    const START = { role: 'user', text: 'Please start the conversation with a friendly opening question about the topic.' };
+    const ci = (x, a, b, d) => { const n = Math.round(Number(x)); return isFinite(n) ? Math.max(a, Math.min(b, n)) : d; };
+    const str = (x, n) => String(x == null ? '' : x).slice(0, n);
+    const clean = v => { const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+        const ms = (Array.isArray(o.mistakes) ? o.mistakes : []).filter(m => m && typeof m === 'object' && str(m.original, 1) && str(m.fixed, 1)).slice(-80).map(m => ({ lang: m.lang === 'pt' ? 'pt' : 'en', original: str(m.original, 300), fixed: str(m.fixed, 300), why: str(m.why, 300), cat: str(m.cat, 30), date: /^\d{4}-\d{2}-\d{2}$/.test(m.date) ? m.date : G.localDate(), n: ci(m.n, 1, 99, 1), ok: ci(m.ok, 0, 99, 0) }));
+        const ss = (Array.isArray(o.sessions) ? o.sessions : []).filter(s => s && typeof s === 'object').slice(-60).map(s => ({ date: /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : G.localDate(), lang: s.lang === 'pt' ? 'pt' : 'en', turns: ci(s.turns, 0, 999, 0), words: ci(s.words, 0, 99999, 0), errors: ci(s.errors, 0, 999, 0) }));
+        return { lang: o.lang === 'pt' ? 'pt' : 'en', mistakes: ms, sessions: ss }; };
+    let ST = clean(G.rd(KEY, {})); const save = () => G.wr(KEY, ST);
+    let lang = ST.lang, mode = 'chat', topic = '', chat = null, busy = false, msg = '', rev = null;
+    const LVE = () => lang === 'en' ? window.GOV_LEVEL_EN : window.GOV_LEVEL;
+    const LV = () => { const k = G.langLevel && G.langLevel(lang); return k && k.overall ? Math.max(1, Math.min(6, k.overall)) : (lang === 'en' ? 4 : 1); };
+    const LN = () => lang === 'en' ? 'English' : 'Brazilian Portuguese';
+    const wc = t => (String(t).trim().match(/[\p{L}\p{N}'’-]+/gu) || []).length;
+    function sysPrompt() { return 'You are a warm, patient private ' + LN() + ' tutor chatting with a Hebrew-speaking adult learner (CEFR level about ' + LVN[LV()] + '). Topic: ' + (topic || TOPICS[lang][0]) + '. Keep each reply to 1-3 short sentences in ' + LN() + ' at that level (slightly above it), react to what the learner said, and end with one natural question. If the learner writes in Hebrew, answer simply in ' + LN() + ' and encourage trying in ' + LN() + '. Never invent facts about the learner. Output JSON only: {"reply":"your message in ' + LN() + '","corrections":[{"original":"the learner\'s exact wrong phrase","fixed":"corrected phrase","why":"one short explanation in Hebrew","cat":"one of: tense, article, preposition, word-order, agreement, spelling, vocabulary, other"}],"tip":"optional one-line tip in Hebrew or empty"}. Correct only real mistakes in the learner\'s LAST message (at most 3, most important first); empty array if none. Do not correct punctuation or capitalisation unless it changes meaning.'; }
+    function parseJ(t) { try { return JSON.parse(String(t).replace(/^```(?:json)?\s*|\s*```$/g, '')); } catch (e) { const m = String(t).match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : null; } catch (x) { return null; } } }
+    function render() { const tabs = `<div class="flex gap-2 mb-3">${[['en', '🇬🇧 אנגלית'], ['pt', '🇧🇷 פורטוגזית']].map(t => `<button class="lv-tab ${lang === t[0] ? 'on' : ''}" onclick="setLang('${t[0]}')">${t[1]}</button>`).join('')}</div>`;
+        const mt = `<div class="flex gap-2 mb-3">${[['chat', '💬 שיחה'], ['review', '🔁 תרגול הטעויות'], ['log', '📒 יומן טעויות']].map(t => `<button class="lv-tab ${mode === t[0] ? 'on' : ''}" onclick="setMode('${t[0]}')">${t[1]}</button>`).join('')}</div>`;
+        $('app').innerHTML = `<h1 class="text-lg font-black text-white mb-1">🧑‍🏫 מורה פרטי</h1><p class="text-slate-400 text-xs mb-3">צ'אט חופשי עם מורה של Gemini ברמה שלך. המורה עונה, שואל ומתקן אחרי כל הודעה שלך. הטעויות נשמרות ביומן ואפשר לתרגל אותן.</p>${tabs}${mt}${msg ? `<div class="text-amber-300 text-xs mb-2">${h(msg)}</div>` : ''}${mode === 'chat' ? chatView() : mode === 'review' ? reviewView() : logView()}
+        <p class="text-[10px] text-slate-500 mt-4">המורה הוא מודל שפה ועלול לטעות, גם בתיקונים. כל הודעה שולחת את השיחה עד כה לשרתי Google (אישור פעם אחת בתחילת השיחה). אל תכתוב פרטים אישיים. נשמרים רק ביטויים שתוקנו וסיכומי שיחות, לא תמלול מלא.</p>`;
+        const c = $('chat'); if (c) c.scrollTop = c.scrollHeight; }
+    function setLang(l) { if (chat) end(true); lang = l; ST.lang = l; save(); topic = ''; rev = null; msg = ''; render(); }
+    function setMode(m) { if (chat && m !== 'chat') end(true); mode = m; rev = null; msg = ''; render(); }
+    function chatView() { if (!chat) return `<div class="rounded-2xl border border-slate-700 bg-slate-900/50 p-3"><div class="text-sm text-white font-bold mb-2">נושא לשיחה</div><div class="flex flex-wrap gap-2 mb-3">${TOPICS[lang].map((t, i) => `<button class="lv-tab ${(topic || TOPICS[lang][0]) === t ? 'on' : ''}" data-notr onclick="setTopic(${i})">${h(t)}</button>`).join('')}</div><div class="text-[11px] text-slate-400 mb-2">רמה נוכחית: ${LVN[LV()]} (לפי הרמה האוטומטית שלך).</div><button class="g-btn pri" onclick="begin()">▶️ התחל שיחה</button></div>`;
+        return `<div id="chat" class="rounded-2xl border border-slate-700 bg-slate-900/50 p-3 mb-2" style="max-height:55vh;overflow:auto">${chat.turns.map((t, i) => bubble(t, i)).join('')}${busy ? '<div class="text-slate-400 text-xs">המורה כותב…</div>' : ''}</div>
+            <textarea id="inp" class="lv-ta" dir="ltr" rows="2" maxlength="600" placeholder="${lang === 'en' ? 'Write your message…' : 'Escreva sua mensagem…'}" ${busy ? 'disabled' : ''}></textarea>
+            <div class="flex gap-2 mt-2"><button class="g-btn pri" ${busy ? 'disabled' : ''} onclick="send()">שלח</button><button class="g-btn" onclick="end(false)">🏁 סיים</button><span class="text-[11px] text-slate-500 self-center">${chat.users} הודעות · ${chat.errors} תיקונים</span></div>`; }
+    function bubble(t, i) { if (t.role === 'user') return `<div class="mb-2 text-left" dir="ltr"><div class="inline-block max-w-[90%] rounded-xl bg-sky-900/60 px-3 py-2 text-sm text-white" data-notr>${h(t.text)}</div>${(t.corr || []).map(c => `<div class="text-[11px] mt-1 text-amber-200 text-right" dir="rtl"><span dir="ltr" data-notr class="line-through opacity-70">${h(c.original)}</span> ← <b dir="ltr" data-notr>${h(c.fixed)}</b><div class="text-slate-400">${h(c.why)}</div></div>`).join('')}${t.corr && !t.corr.length && t.checked ? '<div class="text-[11px] text-emerald-300 text-right" dir="rtl">✅ בלי טעויות</div>' : ''}</div>`;
+        return `<div class="mb-2 text-left" dir="ltr"><div class="inline-block max-w-[90%] rounded-xl bg-slate-800 px-3 py-2 text-sm text-slate-100" data-notr>${h(t.text)}</div>${t.tip ? `<div class="text-[11px] text-slate-400 text-right" dir="rtl">💡 ${h(t.tip)}</div>` : ''}</div>`; }
+    function setTopic(i) { topic = TOPICS[lang][i]; render(); }
+    async function begin() { if (!window.GOVAI.hasKey()) { alert('צריך להגדיר מפתח Gemini בלוח הבקרה (פעם אחת).'); return; } chat = { sid: 'tutor-' + Date.now(), turns: [], users: 0, errors: 0, words: 0, xp: 0 }; msg = ''; busy = true; render();
+        const r = await call([START], true); busy = false; if (!r) { chat = null; render(); return; } chat.turns.push({ role: 'model', text: r.reply, tip: r.tip }); render(); }
+    async function call(turns, first) { const r = await window.GOVAI.converse({ sessionId: chat.sid, title: 'מורה פרטי', system: sysPrompt(), json: true, temperature: .6, turns, note: 'זו שיחה עם מורה: בכל הודעה נשלחת לשרתי Google השיחה עד כה (כולל מה שאתה כותב). האישור תקף עד סוף השיחה. אל תכתוב פרטים אישיים.' });
+        if (!r.ok) { msg = r.cancelled ? 'בוטל.' : '⚠️ ' + r.error; return null; } const j = parseJ(r.text); if (!j || typeof j.reply !== 'string') return { reply: str(r.text, 600), corr: [], tip: '', raw: true };
+        const corr = (Array.isArray(j.corrections) ? j.corrections : []).filter(c => c && typeof c === 'object' && str(c.original, 1) && str(c.fixed, 1) && str(c.original, 300).trim() !== str(c.fixed, 300).trim()).slice(0, 3).map(c => ({ original: str(c.original, 300), fixed: str(c.fixed, 300), why: str(c.why, 300), cat: str(c.cat, 30) }));
+        return { reply: str(j.reply, 800), corr, tip: str(j.tip, 200) }; }
+    function logMistake(c) { const m = ST.mistakes.find(x => x.lang === lang && x.fixed.toLowerCase() === c.fixed.toLowerCase()); if (m) { m.n = Math.min(99, m.n + 1); m.original = c.original; m.why = c.why || m.why; m.date = G.localDate(); } else ST.mistakes.push({ lang, original: c.original, fixed: c.fixed, why: c.why, cat: c.cat, date: G.localDate(), n: 1, ok: 0 }); ST.mistakes = ST.mistakes.slice(-80); }
+    async function send() { if (busy || !chat) return; const el = $('inp'), text = (el.value || '').trim(); if (!text) return; busy = true; msg = '';
+        const ut = { role: 'user', text }; chat.turns.push(ut); chat.users++; chat.words += wc(text); render();
+        const r = await call([START].concat(chat.turns.map(t => ({ role: t.role, text: t.text }))), false); busy = false;
+        if (!r) { chat.turns.pop(); chat.users--; chat.words -= wc(text); render(); const e2 = $('inp'); if (e2) e2.value = text; return; }
+        ut.corr = r.raw ? [] : r.corr; ut.checked = !r.raw; r.corr && r.corr.forEach(c => { logMistake(c); chat.errors++; });
+        const n = wc(text), base = Math.min(5, Math.round(n / 4)), xp = Math.max(1, Math.round(base * (ut.corr.length ? .7 : 1))); chat.xp += xp; try { LVE().award(['write'], xp, 'tutor'); } catch (e) { }
+        chat.turns.push({ role: 'model', text: r.reply, tip: r.tip }); save(); render(); }
+    function end(silent) { if (!chat) return; const c = chat; if (c.users > 0) { ST.sessions.push({ date: G.localDate(), lang, turns: c.users, words: c.words, errors: c.errors }); ST.sessions = ST.sessions.slice(-60); save(); if (!silent) msg = `השיחה נשמרה: ${c.users} הודעות, ${c.words} מילים, ${c.errors} תיקונים, ${c.xp} נקודות.`; }
+        try { window.GOVAI.endSession(c.sid); } catch (e) { } chat = null; busy = false; render(); }
+    function due() { return ST.mistakes.filter(m => m.lang === lang).sort((a, b) => (a.ok - b.ok) || (b.n - a.n)).slice(0, 8); }
+    function reviewView() { const L = due(); if (!L.length) return '<div class="text-slate-400 text-sm">אין עדיין טעויות ב' + (lang === 'en' ? 'אנגלית' : 'פורטוגזית') + '. אחרי שיחה עם מורה הן יופיעו כאן לתרגול.</div>';
+        if (!rev) rev = { i: 0, ok: 0, res: '' }; if (rev.i >= L.length) return `<div class="rounded-2xl border border-emerald-500/30 p-3 text-sm text-white">סיימת: ${rev.ok} מתוך ${L.length} נכון.<div class="mt-2"><button class="g-btn" onclick="rev=null;render()">שוב</button></div></div>`;
+        const m = L[rev.i]; return `<div class="rounded-2xl border border-slate-700 bg-slate-900/50 p-3"><div class="text-[11px] text-slate-400 mb-1">${rev.i + 1} מתוך ${L.length} · כתוב את הנוסח הנכון של הביטוי השגוי:</div><div class="text-white font-bold text-sm mb-1" dir="ltr" data-notr>${h(m.original)}</div><div class="text-[11px] text-slate-400 mb-2">${h(m.why)}</div>
+            <input id="rv" class="lv-ta" dir="ltr" style="min-height:0" autocomplete="off" autocapitalize="off" spellcheck="false" ${rev.res ? 'disabled' : ''}>
+            <div class="mt-2 flex gap-2">${rev.res ? `<button class="g-btn pri" onclick="rev.i++;rev.res='';render()">הבא</button>` : `<button class="g-btn pri" onclick="chk()">בדוק</button>`}</div>${rev.res ? `<div class="text-sm mt-2 ${rev.good ? 'text-emerald-300' : 'text-rose-300'}" dir="ltr" data-notr>${h(rev.res)}</div>` : ''}</div>`; }
+    function chk() { const L = due(), m = L[rev.i], v = ($('rv').value || '').trim(); if (!v) return; const r = window.GOV_VOCAB && GOV_VOCAB.check ? GOV_VOCAB.check(v, [m.fixed], lang).res : (v.toLowerCase() === m.fixed.toLowerCase() ? 'exact' : 'wrong'); const good = r === 'exact' || r === 'accent'; rev.good = good; const real = ST.mistakes.find(x => x.lang === m.lang && x.fixed === m.fixed);
+        if (good) { rev.ok++; if (real) real.ok = Math.min(99, real.ok + 1); try { LVE().award(['write'], 2, 'tutor'); } catch (e) { } rev.res = '✅ ' + m.fixed; } else { if (real) real.ok = Math.max(0, real.ok - 1); rev.res = '❌ ' + m.fixed; } save(); render(); }
+    function logView() { const ms = ST.mistakes.filter(m => m.lang === lang).slice().reverse(); const cats = {}; ms.forEach(m => { const k = m.cat || 'other'; cats[k] = (cats[k] || 0) + m.n; }); const top = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 4);
+        const ss = ST.sessions.filter(s => s.lang === lang), tw = ss.reduce((a, s) => a + s.words, 0), tt = ss.reduce((a, s) => a + s.turns, 0);
+        return `<div class="text-xs text-slate-300 mb-2">${ss.length} שיחות · ${tt} הודעות · ${tw} מילים שכתבת${top.length ? ' · סוגי טעויות נפוצים: ' + top.map(t => `<span data-notr>${h(t[0])}</span> (${t[1]})`).join(', ') : ''}</div>` + (ms.length ? ms.map((m, i) => `<div class="rounded-xl border border-slate-700 bg-slate-900/50 p-2 mb-2 text-xs"><span dir="ltr" data-notr class="line-through opacity-70">${h(m.original)}</span> ← <b dir="ltr" data-notr>${h(m.fixed)}</b> <span class="text-slate-500">×${m.n}</span><div class="text-slate-400">${h(m.why)}</div></div>`).join('') + '<button class="g-btn" onclick="clr()">🗑️ מחק את היומן</button>' : '<div class="text-slate-400 text-sm">היומן ריק.</div>'); }
+    function clr() { if (!confirm('למחוק את יומן הטעויות של השפה הזו?')) return; ST.mistakes = ST.mistakes.filter(m => m.lang !== lang); save(); render(); }
+    render();
+    </script>
+</body>
+</html>
