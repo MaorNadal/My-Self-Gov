@@ -14,13 +14,14 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.60.28"></script>
-    <script src="gov-nav.js?v=0.60.28"></script>
-    <script src="gov-insights.js?v=0.60.28"></script>
+    <script src="gov-core.js?v=0.60.46"></script>
+    <script src="gov-nav.js?v=0.60.46"></script>
+    <script src="gov-insights.js?v=0.60.46"></script>
+    <script src="gov-ui.js?v=0.60.46"></script>
     <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🗓️ סקירה שבועית</h1>
         <p id="w-range" class="text-slate-400 text-sm mt-1"></p></header>
     <main class="max-w-3xl mx-auto px-4 space-y-4 mt-4">
-        <section class="g-card" id="w-done"></section><section class="g-card" id="w-stuck"></section><section class="g-card" id="w-attn"></section>
+        <section class="g-card" id="w-clock"></section><section class="g-card" id="w-done"></section><section class="g-card" id="w-stuck"></section><section class="g-card" id="w-attn"></section>
         <section class="g-card space-y-2"><h2 class="font-bold text-white text-sm">הסקירה שלי</h2>
             <textarea id="w-wins" rows="2" maxlength="600" placeholder="מה הלך טוב השבוע?" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"></textarea>
             <textarea id="w-stuckt" rows="2" maxlength="600" placeholder="מה נתקע ולמה?" class="w-full bg-slate-900 border border-slate-600 rounded px-3 py-2 text-sm"></textarea>
@@ -34,6 +35,16 @@
     <script>
         const G = window.GOV, I = window.GOVINS, h = G.esc, $ = id => document.getElementById(id), td = G.localDate(), ws = I.week.start(td), we = G.addDays(ws, 6), nxt = G.addDays(ws, 7);
         $('w-range').textContent = ws + ' עד ' + we;
+        (function renderClock() {
+            const U = window.GOVUI, el = $('w-clock'); if (!U) return; U.inject();
+            const PAL = ['#f472b6', '#fbbf24', '#34d399', '#38bdf8', '#a78bfa', '#fb923c', '#2dd4bf', '#f87171'], pids = {}, col = pid => { if (!(pid in pids)) pids[pid] = PAL[Object.keys(pids).length % PAL.length]; return pids[pid]; };
+            const tm = x => { const [a, b] = x.split(':'); return Number(a) * 60 + Number(b); }, rows = []; let tot = 0; const used = {};
+            for (let i = 6; i >= 0; i--) { const d = G.addDays(td, -i), L = G.timelog.on(d); const segs = L.map(x => { let s = tm(x.start), e = tm(x.end); if (e <= s) e = 1440; const po = x.pid && G.portfolios.get(x.pid); tot += e - s; used[x.pid || ''] = po ? po.icon + ' ' + po.name : U.L('ללא תיק', 'No portfolio'); return { s, e, c: col(x.pid || ''), tip: h(x.text || '') + '<br>' + h(x.start + '–' + x.end) + (po ? '<br>' + po.icon + ' ' + h(po.name) : '') }; }); rows.push({ l: d.slice(5) + (i === 0 ? ' (' + U.L('היום', 'today') + ')' : ''), segs }); }
+            if (!tot) { el.innerHTML = '<h2 class="font-bold text-white text-sm">' + U.L('⏱️ שעון השבוע', '⏱️ The week clock') + '</h2><p class="text-xs text-slate-500 mt-1">' + U.L('אין עדיין רישומי זמן ב-7 הימים האחרונים. רישום ביומן הזמן ב"לוח זמנים" יצייר כאן את השבוע כטבעות.', 'No time-log entries in the last 7 days yet. Entries logged in "Schedule" will draw your week here as rings.') + '</p>'; return; }
+            el.innerHTML = '<h2 class="font-bold text-white text-sm">' + U.L('⏱️ שעון השבוע: איך הזמן שלי התחלק', '⏱️ The week clock: how my time was spent') + '</h2><p class="text-[11px] text-slate-400 mb-1">' + U.L('כל טבעת היא יום (היום בחוץ, לפני שישה ימים בפנים). חצות למעלה, והצבע הוא התיק.', 'Each ring is a day (today outermost, six days ago innermost). Midnight is at the top; colour is the portfolio.') + '</p>'
+                + U.clock(rows, { center: (Math.round(tot / 6) / 10) + U.L(' ש׳', ' h'), sub: U.L('נרשמו ב-7 ימים', 'logged in 7 days'), label: U.L('שעון השבוע', 'Week clock') })
+                + '<div class="gu-leg" style="justify-content:center;gap:.7rem;flex-wrap:wrap">' + Object.keys(used).map(k => `<span><b style="background:${pids[k]}"></b> ${h(used[k])}</span>`).join('') + '</div>'; U.bind(el);
+        })();
         const wk = I.weekly(td), done = G.tasks.all().filter(t => t.done && t.doneAt >= ws && t.doneAt <= we);
         $('w-done').innerHTML = '<h2 class="font-bold text-white text-sm">1. מה הושלם</h2>' + '<div class="text-xs text-slate-300 mt-1">' + wk.insights.map(i => h(i.text)).join('<br>') + '</div>' + (done.length ? '<ul class="text-xs text-slate-400 mt-2 list-disc pr-4">' + done.slice(0, 10).map(t => '<li>' + h(t.text) + '</li>').join('') + '</ul>' : '');
         const late = G.tasks.all().filter(t => !t.done && !t.cancelled && !t.expired && t.due && t.due < td);

@@ -36,29 +36,14 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen">
-    <script src="gov-core.js?v=0.60.28"></script>
-    <script src="gov-nav.js?v=0.60.28"></script>
-    <script src="gov-vocab-data.js?v=0.60.28"></script>
-    <script src="gov-vocab-more.js?v=0.60.28"></script>
-    <script src="gov-vocab-more2.js?v=0.60.28"></script>
-    <script src="gov-vocab-more3.js?v=0.60.28"></script>
-    <script src="gov-vocab-more4.js?v=0.60.28"></script>
-    <script src="gov-vocab-more5.js?v=0.60.28"></script>
-    <script src="gov-vocab-more6.js?v=0.60.28"></script>
-    <script src="gov-vocab-more7.js?v=0.60.28"></script>
-    <script src="gov-vocab-more8.js?v=0.60.28"></script>
-    <script src="gov-vocab-more9.js?v=0.60.28"></script>
-    <script src="gov-vocab-more11.js?v=0.60.28"></script>
-    <script src="gov-vocab-fix.js?v=0.60.28"></script>
-    <script src="gov-vocab-more10.js?v=0.60.28"></script>
-    <script src="gov-vocab-more12.js?v=0.60.28"></script>
-    <script src="gov-vocab-more13.js?v=0.60.28"></script>
-    <script src="gov-vocab-more14.js?v=0.60.28"></script>
-    <script src="gov-vocab-en.js?v=0.60.28"></script>
-    <script src="gov-vocab.js?v=0.60.28"></script>
-    <script src="gov-articles.js?v=0.60.28"></script>
-    <script src="gov-articles2.js?v=0.60.28"></script>
-    <script src="gov-level.js?v=0.60.28"></script>
+    <script src="gov-core.js?v=0.60.46"></script>
+    <script src="gov-nav.js?v=0.60.46"></script>
+    <script src="gov-vocab-all.js?v=0.60.46"></script>
+    <script src="gov-vocab.js?v=0.60.46"></script>
+    <script src="gov-ui.js?v=0.60.46"></script>
+    <script src="gov-articles.js?v=0.60.46"></script>
+    <script src="gov-articles2.js?v=0.60.46"></script>
+    <script src="gov-level.js?v=0.60.46"></script>
     <div class="vq-wrap">
         <header class="vq-head">
             <h1>🇧🇷 פורטוגזית לטיול</h1>
@@ -83,6 +68,7 @@
         function render() {
             tabs(); const f = { home, learn: learnV, practice: practiceV, sents: sentsV, words: wordsV, end: endV }[view] || home; $('app').innerHTML = (msg && view !== 'home' && view !== 'words' ? `<div class="vq-fb mid">${h(msg)}</div>` : '') + f();
             const i = $('vqIn'); if (i && !i.disabled) i.focus();
+            if (window.GOVUI) GOVUI.bind($('app'));
         }
 
         // ---------- ראשי ----------
@@ -92,6 +78,19 @@
             return `${msg ? `<div class="vq-fb mid">${h(msg)}</div>` : ''}
             <div class="g-card"><div class="vq-grid"><div class="vq-stat"><b>${s.learned}/${s.total}</b><span>מילים שנלמדו (${pct}%)</span></div><div class="vq-stat"><b>${s.mastered}</b><span>מילים שאתה שולט בהן</span></div><div class="vq-stat"><b>${s.due}</b><span>מילים לחזרה היום</span></div><div class="vq-stat"><b>${s.todayMins}</b><span>דקות תרגול היום</span></div></div>
                 <div class="vq-prog"><i style="width:${pct}%"></i></div></div>
+            ${(() => { const U = window.GOVUI; if (!U) return ''; U.inject(); const st = V.state(), mastered = s.mastered, learning = Math.max(0, s.learned - s.mastered), fresh = Math.max(0, s.total - s.learned), days = [];
+                for (let i = 13; i >= 0; i--) { const d = G.addDays(G.localDate(), -i), secs = st.sessions.filter(x => x.date === d).reduce((a, x) => a + (x.secs || 0), 0), n = st.sessions.filter(x => x.date === d).reduce((a, x) => a + x.n, 0), m = Math.round(secs / 60); days.push({ l: d.slice(8), v: m, tip: U.L(m + ' דקות, ' + n + ' שאלות', m + ' min, ' + n + ' questions') }); }
+                const wk = days.slice(7).reduce((a, d) => a + d.v, 0), act = days.filter(d => d.v > 0).length, lee = V.leeches().map(id => V.byId(id)).filter(Boolean).slice(0, 6), dl = V.dueList();
+                return `<div class="gu-card" style="margin-top:12px"><div class="gu-title"><i>📊</i><span>${U.L('תמונת מצב: אוצר המילים', 'Snapshot: vocabulary')}</span></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center" style="margin-top:.5rem"><div>${U.ring([{ l: U.L('שולט', 'Mastered'), v: mastered, c: '#34d399' }, { l: U.L('בלימוד', 'Learning'), v: learning, c: '#fbbf24' }, { l: U.L('חדש', 'New'), v: fresh, c: '#334155' }], { center: pct + '%', sub: U.L('נלמדו', 'learned'), label: U.L('התקדמות באוצר המילים', 'Vocabulary progress') })}
+                    <div class="gu-leg" style="justify-content:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.8rem"><span><b style="background:#34d399"></b> ${U.L('שולט', 'Mastered')} ${mastered}</span><span><b style="background:#fbbf24"></b> ${U.L('בלימוד', 'Learning')} ${learning}</span><span><b style="background:#334155"></b> ${U.L('חדש', 'New')} ${fresh}</span></div></div>
+                    <div><div class="gu-sub" style="margin-bottom:.2rem">${U.L('דקות תרגול ב-14 הימים האחרונים', 'Practice minutes in the last 14 days')}</div>${U.columns(days, { label: U.L('דקות תרגול ליום', 'Practice minutes per day') })}</div></div>
+                <div style="margin-top:.9rem"><div class="gu-sub" style="text-align:center">🌸 ${U.L('פריחת אוצר המילים: כל עלה הוא נושא (לחיצה מתחילה למידה בנושא)', 'Vocabulary bloom: each petal is a topic (click to learn it)')}</div>${U.bloom(s.byCat.slice().sort((x, y) => y.total - x.total).map(b => { const k = CAT[b.cat]; return { id: b.cat, l: k.l, total: b.total, a: b.learned, b: b.mastered, c: k.col || ['#f472b6', '#fbbf24', '#34d399', '#38bdf8', '#a78bfa', '#fb923c'][Math.abs([...b.cat].reduce((x, ch) => x + ch.charCodeAt(0), 0)) % 6], tip: '<b>' + h(k.ic + ' ' + k.l) + '</b><br>' + U.L(b.learned + ' מתוך ' + b.total + ' נלמדו, ' + b.mastered + ' נשלטות', b.learned + ' of ' + b.total + ' learned, ' + b.mastered + ' mastered') }; }), { click: 'startLearn', center: pct + '%', sub: U.L('נלמדו', 'learned'), label: U.L('פריחת אוצר המילים לפי נושא', 'Vocabulary bloom by topic') })}
+                <div class="gu-leg" style="justify-content:center;gap:.8rem;flex-wrap:wrap"><span><b style="background:rgba(148,163,184,.35)"></b> ${U.L('גודל הנושא', 'Topic size')}</span><span><b style="background:#fbbf24"></b> ${U.L('נלמדו', 'Learned')}</span><span><b style="background:#fff"></b> ${U.L('נשלטות', 'Mastered')}</span></div></div>
+                <div class="gu-stats"><div class="gu-stat"><b>${wk}</b><span>${U.L('דקות בשבוע האחרון', 'Minutes this week')}</span></div><div class="gu-stat"><b>${act}/14</b><span>${U.L('ימי תרגול', 'Practice days')}</span></div><div class="gu-stat"><b>${dl.length}</b><span>${U.L('מילים שהגיע זמנן', 'Words due')}</span></div></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" style="margin-top:.8rem"><div><div class="gu-sub" style="margin-bottom:.3rem">${U.L('תחזית חזרות ל-7 הימים הקרובים', 'Review forecast, next 7 days')}</div>${U.columns(V.forecast(7).map((f, i) => ({ l: i ? f.date.slice(8) : U.L('היום', 'Now'), v: f.n, tip: U.L(f.n + ' מילים לחזרה', f.n + ' words due') })), { label: U.L('תחזית חזרות', 'Review forecast') })}</div>
+                <div><div class="gu-sub" style="margin-bottom:.3rem">${U.L('שליטה לפי נושא (10 הנושאים המתקדמים ביותר)', 'Mastery by topic (top 10 by progress)')}</div>${U.hbars(s.byCat.filter(b => b.learned > 0).sort((a, b) => b.learned / b.total - a.learned / a.total).slice(0, 10).map(b => { const k = CAT[b.cat]; return { l: k.ic + ' ' + k.l, total: b.total, parts: [{ v: b.mastered, c: '#34d399' }, { v: Math.max(0, b.learned - b.mastered), c: '#fbbf24' }], num: Math.round(b.learned / b.total * 100) + '%', tip: U.L(b.mastered + ' נשלטות, ' + (b.learned - b.mastered) + ' בלימוד מתוך ' + b.total, b.mastered + ' mastered, ' + (b.learned - b.mastered) + ' learning of ' + b.total) }; }), { label: U.L('שליטה לפי נושא', 'Mastery by topic') })}</div></div>
+                ${lee.length ? `<div style="margin-top:.7rem"><div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;justify-content:space-between"><div class="gu-sub">🧲 ${U.L('מילים עיקשות (טעית בהן הרבה): כדאי לחזור עליהן עם משפט', 'Stubborn words (missed often): review them with a sentence')}</div><button class="g-btn pri" onclick="startPractice(V.leeches())">${U.L('תרגל רק אותן', 'Practice only these')}</button></div><div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.3rem">${lee.map(w => `<span class="g-chip" style="border-color:#f472b6;color:#f9a8d4" data-tip="${h(w.he)}"><bdi dir="ltr" lang="pt">${h(V.ptOf(w))}</bdi></span>`).join('')}</div></div>` : ''}</div>`; })()}
             <div class="vq-grid" style="margin-top:12px">
                 <div class="g-card"><h2 class="font-bold text-white mb-1">📖 למד מילים חדשות</h2><p class="vq-note" style="margin:0 0 8px">${c.batch} מילים חדשות כל פעם: כרטיסיות עם הקראה, ואחריהן מבחן על אותן מילים.</p><button class="g-btn pri" style="width:100%" onclick="startLearn('')" ${s.learned >= s.total ? 'disabled' : ''}>התחל (${c.batch} מילים)</button></div>
                 <div class="g-card"><h2 class="font-bold text-white mb-1">♾️ מרכז תרגול רציף</h2><p class="vq-note" style="margin:0 0 8px">שאלה אחרי שאלה בלי הפסקה, מכל המילים שנלמדו, עם דגש על מה שחלש או הגיע זמנו לחזרה.</p><button class="g-btn pri" style="width:100%" onclick="startPractice()">התחל תרגול</button></div>
@@ -130,6 +129,7 @@
                 return `<div class="g-card"><div style="display:flex;justify-content:space-between;font-size:12px;color:#94a3b8"><span>כרטיסייה ${LS.i + 1} מתוך ${LS.ids.length}</span><span>${k.ic} ${h(k.l)}</span></div><div class="vq-prog"><i style="width:${Math.round((LS.i + 1) / LS.ids.length * 100)}%"></i></div>
                     <div class="vq-big" style="font-size:40px">${P(V.ptOf(w))}</div><div class="vq-row" style="margin-top:0">${sayBtn(V.ptOf(w))}${sayBtn(V.ptOf(w), true)}</div>
                     <div class="vq-big" style="font-size:26px;color:#fbbf24">${h(w.he)}</div>
+                    ${(() => { const ex = V.examples(w.id, 2); return ex.length ? `<div style="margin:6px 0 10px;padding:8px 10px;border-radius:12px;background:rgba(15,23,42,.6);border:1px solid rgba(148,163,184,.18);text-align:start"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px">💬 במשפט</div>${ex.map(id => { const x = V.sById(id); return `<div style="margin-bottom:5px"><div style="font-size:14px;color:#e2e8f0;direction:ltr;text-align:left">${P(V.sPt(x))} ${sayBtn(V.sPt(x))}</div><div style="font-size:12px;color:#94a3b8">${h(x.he)}</div></div>`; }).join('')}</div>` : ''; })()}
                     <div class="vq-row"><button class="g-btn" ${LS.i === 0 ? 'disabled' : ''} onclick="lcard(-1)">→ הקודמת</button><button class="g-btn" onclick="know()" title="אני כבר מכיר את המילה">✓ כבר מכיר</button>${last ? '<button class="g-btn ok" id="vqNext" onclick="startTest()">התחל מבחן ←</button>' : '<button class="g-btn pri" id="vqNext" onclick="lcard(1)">הבאה ←</button>'}</div></div>
                     <p class="vq-note">לחץ על הרמקול לשמיעה, ועל הצב לשמיעה לאט. בסוף הקבוצה יהיה מבחן על ${LS.ids.length} המילים האלה. מקשים: Enter להמשך.</p>`;
             }
@@ -165,8 +165,8 @@
         function lnext() { LS.queue.shift(); msg = ''; nextQ(); }
 
         // ---------- תרגול רציף ----------
-        function startPractice() {
-            if (V.hasSession()) V.endSession(); V.startSession('practice'); PS = { n: 0, ok: 0, streak: 0, best: 0, recent: [], q: null, answered: null, count: 0 }; view = 'practice'; logged = false; msg = ''; pnextQ(); window.scrollTo(0, 0);
+        function startPractice(ids) {
+            V.setFocus(Array.isArray(ids) ? ids : null); if (V.hasSession()) V.endSession(); V.startSession('practice'); PS = { n: 0, ok: 0, streak: 0, best: 0, recent: [], q: null, answered: null, count: 0 }; view = 'practice'; logged = false; msg = ''; pnextQ(); window.scrollTo(0, 0);
         }
         function pnextQ() {
             PS.count++; let q; if (PS.sentMix && PS.count % 6 === 0) { const ids = V.pickSents(1, PS.recentS || []); if (ids.length) { q = V.sentQ(ids[0]); (PS.recentS = PS.recentS || []).push(ids[0]); PS.recentS = PS.recentS.slice(-8); } }

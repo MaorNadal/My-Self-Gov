@@ -13,8 +13,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.60.28"></script>
-    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-core.js?v=0.60.46"></script>
+    <script src="gov-nav.js?v=0.60.46"></script>
+    <script src="gov-ui.js?v=0.60.46"></script>
 
     <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">📜 הבטחות הממשלה</h1>
@@ -29,6 +30,7 @@
         </div>
         <div id="banner"></div>
         <div id="summary" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+        <div id="snap"></div>
 
         <section id="promises-add" class="g-card"></section>
         <section id="promises-list" class="space-y-3"></section>
@@ -45,6 +47,21 @@
         function shift(n) { mk = G.addMonths(mk, n); render(); }
         function goNow() { mk = NOW_MK; render(); }
 
+        function renderSnap() {
+            const U = window.GOVUI, el = $('snap'); if (!U) return; U.inject();
+            const ps = G.promises.all().filter(p => p.month === mk);
+            if (!ps.length) { el.innerHTML = ''; return; }
+            const ST = G.STATUS, cnt = {}; ps.forEach(p => { cnt[p.status] = (cnt[p.status] || 0) + 1; });
+            const seg = Object.keys(ST).filter(k => cnt[k]).map(k => ({ l: ST[k].l, v: cnt[k], c: ST[k].c }));
+            const act = ps.filter(p => p.status !== 'dropped'), avg = act.length ? Math.round(act.reduce((a, p) => a + (p.progress || 0), 0) / act.length) : 0;
+            const by = {}; act.forEach(p => { const k = p.pid || ''; (by[k] = by[k] || []).push(p); });
+            const rows = Object.keys(by).map(k => { const po = pById(k), arr = by[k], a = Math.round(arr.reduce((s, p) => s + (p.progress || 0), 0) / arr.length), done = arr.filter(p => p.status === 'done').length;
+                return { l: (po ? po.icon + ' ' + po.name : U.L('ללא תיק', 'No portfolio')), total: 100, parts: [{ v: a, c: a >= 70 ? '#34d399' : a >= 35 ? '#fbbf24' : '#fb7185' }], num: a + '%', tip: U.L(arr.length + ' הבטחות, ' + done + ' בוצעו, התקדמות ממוצעת ' + a + '%', arr.length + ' promises, ' + done + ' done, average progress ' + a + '%'), n: arr.length }; }).sort((a, b) => b.n - a.n).slice(0, 8);
+            el.innerHTML = `<div class="gu-card" style="margin-top:.75rem"><div class="gu-title"><i>📊</i><span>${U.L('תמונת מצב: ההבטחות', 'Snapshot: promises')}</span></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center" style="margin-top:.5rem"><div>${U.ring(seg, { center: avg + '%', sub: U.L('התקדמות ממוצעת', 'avg progress'), label: U.L('הבטחות לפי מצב', 'Promises by status') })}<div class="gu-leg" style="justify-content:center;gap:.6rem;flex-wrap:wrap">${seg.map(s => `<span><b style="background:${s.c}"></b> ${h(s.l)} ${s.v}</span>`).join('')}</div></div>
+                <div><div class="gu-sub" style="margin-bottom:.3rem">${U.L('התקדמות ממוצעת לפי תיק', 'Average progress by portfolio')}</div>${U.hbars(rows, { label: U.L('התקדמות לפי תיק', 'Progress by portfolio') })}</div></div></div>`;
+            U.bind(el);
+        }
         function renderTop() {
             $('monthLabel').textContent = G.monthLabel(mk);
             const cl = closed(), past = mk < NOW_MK;
@@ -53,6 +70,7 @@
             const sc = G.score(mk), g = sc.total != null ? G.gradeFor(sc.total) : null;
             const card = (v, l, c) => `<div class="g-card text-center" style="padding:10px"><div class="text-2xl font-black" style="color:${c}">${v}</div><div class="text-[11px] text-slate-400">${l}</div></div>`;
             $('summary').innerHTML = card(sc.promisesN, 'הבטחות פעילות', '#fbbf24') + card(sc.doneN, 'בוצעו', '#34d399') + card(sc.droppedN, 'הוסרו בנימוק', '#a78bfa') + card(g ? g.l : '—', g ? 'ציון עד כה (' + sc.total + ')' : 'אין מספיק נתונים לציון', g ? g.c : '#64748b');
+            renderSnap();
         }
 
         function renderAdd() {

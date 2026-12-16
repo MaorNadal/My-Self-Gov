@@ -33,36 +33,20 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.60.28"></script>
-    <script src="gov-nav.js?v=0.60.28"></script>
-    <script src="gov-ai.js?v=0.60.28"></script>
-    <script src="gov-vocab-data.js?v=0.60.28"></script>
-    <script src="gov-vocab-more.js?v=0.60.28"></script>
-    <script src="gov-vocab-more2.js?v=0.60.28"></script>
-    <script src="gov-vocab-more3.js?v=0.60.28"></script>
-    <script src="gov-vocab-more4.js?v=0.60.28"></script>
-    <script src="gov-vocab-more5.js?v=0.60.28"></script>
-    <script src="gov-vocab-more6.js?v=0.60.28"></script>
-    <script src="gov-vocab-more7.js?v=0.60.28"></script>
-    <script src="gov-vocab-more8.js?v=0.60.28"></script>
-    <script src="gov-vocab-more9.js?v=0.60.28"></script>
-    <script src="gov-vocab-more11.js?v=0.60.28"></script>
-    <script src="gov-vocab-fix.js?v=0.60.28"></script>
-    <script src="gov-vocab-more10.js?v=0.60.28"></script>
-    <script src="gov-vocab-more12.js?v=0.60.28"></script>
-    <script src="gov-vocab-more13.js?v=0.60.28"></script>
-    <script src="gov-vocab-more14.js?v=0.60.28"></script>
-    <script src="gov-vocab-en.js?v=0.60.28"></script>
-    <script src="gov-vocab.js?v=0.60.28"></script>
-    <script src="gov-level.js?v=0.60.28"></script>
-    <script src="gov-en-data.js?v=0.60.28"></script>
-    <script src="gov-en-more.js?v=0.60.28"></script>
-    <script src="gov-en-more2.js?v=0.60.28"></script>
-    <script src="gov-en-ex.js?v=0.60.28"></script>
-    <script src="gov-en-adult.js?v=0.60.28"></script>
-    <script src="gov-talk-data.js?v=0.60.28"></script>
-    <script src="gov-talk-data-en.js?v=0.60.28"></script>
-    <script src="gov-talk.js?v=0.60.28"></script>
+    <script src="gov-core.js?v=0.60.46"></script>
+    <script src="gov-nav.js?v=0.60.46"></script>
+    <script src="gov-ai.js?v=0.60.46"></script>
+    <script src="gov-vocab-all.js?v=0.60.46"></script>
+    <script src="gov-vocab.js?v=0.60.46"></script>
+    <script src="gov-level.js?v=0.60.46"></script>
+    <script src="gov-en-data.js?v=0.60.46"></script>
+    <script src="gov-en-more.js?v=0.60.46"></script>
+    <script src="gov-en-more2.js?v=0.60.46"></script>
+    <script src="gov-en-ex.js?v=0.60.46"></script>
+    <script src="gov-en-adult.js?v=0.60.46"></script>
+    <script src="gov-talk-data.js?v=0.60.46"></script>
+    <script src="gov-talk-data-en.js?v=0.60.46"></script>
+    <script src="gov-talk.js?v=0.60.46"></script>
     <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 class="text-3xl font-black text-white">🎭 שיחה עם דמויות</h1>
         <p class="text-slate-400 text-sm mt-1">שיחה אמיתית בפורטוגזית (לפחות שתי דקות) או באנגלית ברמה גבוהה (4 עד 5.5 דקות, בכמה שלבים), בסיטואציות שקורות בחיים. הדמות משתמשת במילים שצברת, והתיקונים מגיעים בסוף.</p></header>
     <main class="max-w-3xl mx-auto px-4"><div id="app"></div>
@@ -150,6 +134,7 @@
             S.finishing = true; clearInterval(tick); render(); $('chat') && ($('chat').innerHTML += '<div class="tk-b ch"><span class="tk-dots"><span></span><span></span><span></span></span> מכין סיכום...</div>');
             const convo = S.turns.slice(); const r = await GOVAI.converse({ sessionId: S.sid, title: 'סיכום שיחה', system: 'You are a precise ' + (T.langOf(S.sc) === 'en' ? 'English' : 'Portuguese (Brazil)') + ' teacher. Output JSON only.', json: true, temperature: 0.2, turns: [{ role: 'user', text: T.debriefPrompt(S.sc, convo, S.words) }] });
             let d = r.ok ? T.parseDebrief(r.text) : null; const used = S.words.filter((w, i) => S.used[i]).length;
+            if (ok && T.langOf(S.sc) !== 'en') S.credited = T.credit(S.words, S.used);
             T.record({ sc: S.sc.id, secs: s, turns: S.users, score: d ? d.score : null, goal: d ? d.goalMet : false, used, of: S.words.length, counted: ok });
             debrief = { phase: S.phase, d, ok, secs: s, err: d ? '' : (r.cancelled ? 'הסיכום בוטל.' : (r.error || 'הסיכום נכשל או חזר בפורמט לא תקין.')), used, words: S.words.slice(), usedFlags: Object.assign({}, S.used), sc: S.sc, users: S.users, saved: {} }; S.finishing = false; GOVAI.endSession(S.sid); const keep = S; S = null; clearInterval(tick); window._lastS = keep; render(); window.scrollTo(0, 0);
         }

@@ -13,8 +13,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.60.28"></script>
-    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-core.js?v=0.60.46"></script>
+    <script src="gov-nav.js?v=0.60.46"></script>
+    <script src="gov-ui.js?v=0.60.46"></script>
     <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">🎖️ שרים והיסטוריית ממשלות</h1>
         <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">שר מכהן בתיק מרגע שמינית אותו בדף התיקים, ועד שהחלפת אותו. הדירוג נגזר מפעילות אמיתית בתיק (משימות, הבטחות, רעיונות, סוגיות והחלטות). ציוני האישיות הם דמיוניים ובהגרלה, ולא נגזרים ממך.</p>
@@ -84,7 +85,8 @@
         function renderHistory() {
             const hs = G.history(), byPm = {};
             hs.forEach(x => { const b = byPm[x.pm] = byPm[x.pm] || { n: 0, sc: [], done: 0, total: 0 }; b.n++; if (x.score != null && x.closed) b.sc.push(x.score); b.done += x.done; b.total += x.total; });
-            $('min-history').innerHTML = `<h2 class="font-bold text-white text-sm">🏛️ היסטוריית הממשלות</h2>` + (hs.length ? `<div class="space-y-2">${hs.map(x => { const g = x.score == null ? null : G.gradeFor(x.score), t = x.term;
+            const U = window.GOVUI, tl = U && hs.length >= 2 ? (U.inject(), '<div class="g-card"><h3 class="font-bold text-slate-200 text-sm mb-1">' + U.L('📈 ציר הממשלות: ציון לפי חודש', '📈 Government timeline: score by month') + '</h3>' + U.timeline(hs.slice().sort((a, b) => a.mk.localeCompare(b.mk)).map(x => { const g = x.score == null ? null : G.gradeFor(x.score); return { l: x.mk.slice(2), s: g ? g.l : '', v: x.score, c: g ? g.c : '#475569', tip: '<b>' + h(G.monthLabel(x.mk)) + '</b><br>' + h(x.pm) + '<br>' + (x.score == null ? U.L('ללא ציון', 'No score') : U.L('ציון ' + x.score + ' (' + g.l + ')', 'Score ' + x.score + ' (' + g.l + ')')) + '<br>' + U.L('הבטחות: ' + x.done + '/' + x.total, 'Promises: ' + x.done + '/' + x.total) }; }), { label: U.L('ציר ציוני הממשלות', 'Government score timeline') }) + '</div>') : '';
+            $('min-history').innerHTML = tl + `<h2 class="font-bold text-white text-sm">🏛️ היסטוריית הממשלות</h2>` + (hs.length ? `<div class="space-y-2">${hs.map(x => { const g = x.score == null ? null : G.gradeFor(x.score), t = x.term;
                 return `<div class="g-card" style="border-right:4px solid ${g ? g.c : '#475569'};padding:12px"><div class="flex flex-wrap items-center justify-between gap-2"><div><div class="font-bold text-white">ממשלת ${h(G.monthLabel(x.mk))} • ראש הממשלה <button class="underline text-amber-300" onclick="openPM(${h(JSON.stringify(x.pm)).replace(/&quot;/g, '&#34;')})">${h(x.pm)}</button></div><div class="text-[11px] text-slate-400">הושבעה ${h(t.startAt.replace('T', ' ').slice(0, 16))} • ${x.closed ? 'הסתיימה ' + h(t.endAt.replace('T', ' ')) : 'מכהנת (תסתיים ' + h(t.endAt.replace('T', ' ').slice(0, 16)) + ')'} • דרך הקמה: ${h(G.METHODS[t.method])}</div></div>
                     <div class="text-center">${g ? `<div class="text-2xl font-black" style="color:${g.c}">${g.l} ${x.score}</div>` : '<div class="text-xs text-slate-500">ללא ציון</div>'}<div class="text-[10px] text-slate-500">${x.closed ? 'ציון סופי' : 'ציון נוכחי'}</div></div></div>
                     ${t.doctrine ? `<div class="text-[11px] text-slate-300 mt-1">📌 ${G.nl(t.doctrine)}</div>` : ''}<div class="text-[11px] text-slate-300 mt-1">📜 הבטחות שבוצעו: ${x.done}/${x.total}${x.wins.length ? ' — ' + x.wins.map(h).join(' • ') : ''}</div>
@@ -140,7 +142,7 @@
             $('min-msgs').innerHTML = `<div class="g-card"><h2 class="font-bold text-white text-sm">📨 דו"חות מצב משרי ה-AI</h2><p class="text-[11px] text-slate-400 mt-1">כל שר/ה כותב/ת דו"ח על התיק לפי הנתונים שלו (משימות, הבטחות, סוגיות, זמן ועמדות שלך), עם המלצות שאתה מאשר אחת אחת להפוך למשימות. הטקסט המדויק שיישלח ל-Gemini מוצג לאישור, ושמות מוחלפים בכינויים. ${key ? '' : '<b class="text-amber-300">לא הוגדר מפתח Gemini (פעם אחת בלוח הבקרה).</b>'}</p>
                 <div class="flex flex-wrap gap-2 mt-2">${cur.map(x => `<button class="g-btn" ${busy ? 'disabled' : ''} onclick="askMinister('${h(x.id)}')">${busy === x.id ? '⏳ כותב…' : avatar(x) + ' ' + h(x.name) + ' · ' + h(pf(x.pid).name.replace('תיק ', ''))}</button>`).join('') || '<span class="text-xs text-slate-500">אין שרים מכהנים. מנה שרים בדף התיקים.</span>'}</div>${aiMsg ? `<div class="text-xs text-amber-300 mt-2">${h(aiMsg)}</div>` : ''}</div>${ms.map(g => msgHtml(g)).join('')}${G.minMsgs.all().length > 6 ? '<p class="text-[11px] text-slate-500">מוצגים 6 דו"חות אחרונים.</p>' : ''}`;
         }
-        function render() { renderPM(); renderUnas(); renderMsgs(); renderList(); renderHistory(); renderDiff(); }
+        function render() { renderPM(); renderUnas(); renderMsgs(); renderList(); renderHistory(); renderDiff(); if (window.GOVUI) { GOVUI.bind($('min-history')); GOVUI.endScroll($('min-history')); } }
         window.addEventListener('DOMContentLoaded', render); window.addEventListener('storage', render);
     </script>
 </body>

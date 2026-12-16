@@ -14,8 +14,9 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.60.28"></script>
-    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-core.js?v=0.60.46"></script>
+    <script src="gov-nav.js?v=0.60.46"></script>
+    <script src="gov-ui.js?v=0.60.46"></script>
 
     <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">📊 ציון הממשלה</h1>
@@ -29,6 +30,7 @@
             <button class="g-btn" onclick="shift(1)">←</button>
         </div>
         <section id="review-current" class="space-y-4"></section>
+        <section id="review-viz"></section>
         <section id="review-fix" class="g-card"></section>
         <section id="review-progress" class="g-card"></section>
         <section id="review-history" class="g-card"></section>
@@ -174,7 +176,21 @@
                 + (fixMsg ? `<div class="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2 mb-2">⚠️ ${h(fixMsg)}</div>` : '') + body
                 + (lg.length ? `<details class="mt-3 text-[11px] text-slate-400"><summary class="cursor-pointer">🧾 יומן תיקונים בחודש (${lg.length})</summary><ul class="mt-1 space-y-0.5">${lg.map(x => `<li>${h(x.date)} • ${KIND[x.kind] || ''}: ${h(x.text)} ${x.on ? '(סומן בדיעבד)' : '(הסימון בוטל)'} <span class="text-slate-600">נרשם ${h(x.at)}</span></li>`).join('')}</ul></details>` : '');
         }
-        function render() { renderCurrent(); renderFix(); renderProgress(); renderHistory(); }
+        function renderViz() {
+            const U = window.GOVUI, el = $('review-viz'); if (!U) return; U.inject();
+            const rv = G.review.get(mk), live = G.score(mk), snap = rv.closed && rv.snapshot ? rv.snapshot : null, parts = snap ? snap.parts : live.parts, total = snap ? snap.total : live.total;
+            const nm = { promises: ['הבטחות', 'Promises'], daily: ['עקביות', 'Consistency'], self: ['הערכה עצמית', 'Self-review'], issues: ['סוגיות', 'Issues'], learn: ['שפות', 'Languages'], tasks: ['משימות', 'Tasks'], plan: ['תכנון', 'Planning'] };
+            const items = parts.filter(p => nm[p.id]).map(p => ({ id: p.id, l: U.L(nm[p.id][0], nm[p.id][1]), v: p.v, w: p.w, t: U.L('משקל בציון: ' + p.w + '%', 'Weight in the score: ' + p.w + '%') }));
+            if (items.filter(x => x.v != null).length < 3) { el.innerHTML = ''; return; }
+            const col = v => v >= 70 ? '#34d399' : v >= 40 ? '#fbbf24' : '#fb7185';
+            const rows = items.filter(x => x.v != null && x.w > 0).map(x => ({ l: x.l, v: x.v * x.w / 100, max: x.w, x })).sort((a, b) => b.max - a.max).map(r => ({ l: r.l, total: 100, parts: [{ v: r.v, c: col(r.x.v) }, { v: Math.max(0, r.max - r.v), c: '#1e293b' }], num: r.v.toFixed(1) + '/' + r.max, tip: U.L('ציון ' + Math.round(r.x.v) + ' מתוך 100, משקל ' + r.x.w + '%: תורם ' + r.v.toFixed(1) + ' נקודות מתוך ' + r.max, 'Score ' + Math.round(r.x.v) + '/100, weight ' + r.x.w + '%: contributes ' + r.v.toFixed(1) + ' of ' + r.max + ' points') }));
+            el.innerHTML = `<div class="gu-card"><div class="gu-title"><i>🕸️</i><span>${U.L('תמונת מצב: מאיפה בא הציון', 'Snapshot: where the score comes from')}${snap ? ' ' + U.L('(מוקפא)', '(frozen)') : ''}</span></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center" style="margin-top:.5rem"><div>${U.radar(items, { label: U.L('רדאר ציון הממשלה לפי תחומים', 'Government score radar by area') })}</div>
+                <div><div class="gu-sub" style="margin-bottom:.3rem">${U.L('תרומה לציון הסופי (נקודות מתוך המשקל של כל רכיב)', 'Contribution to the final score (points out of each part\'s weight)')}</div>${U.hbars(rows, { label: U.L('תרומת הרכיבים לציון', 'Score contribution by part') })}
+                ${total != null ? `<div class="gu-sub" style="margin-top:.6rem">${U.L('סה"כ לפני בונוסים וקנסות שפה ואימון: ', 'Total before language and training adjustments: ')}<b>${Math.round(rows.reduce((a, r) => a + parseFloat(r.num), 0))}</b></div>` : ''}</div></div></div>`;
+            U.bind(el);
+        }
+        function render() { renderCurrent(); renderViz(); renderFix(); renderProgress(); renderHistory(); }
         window.addEventListener('DOMContentLoaded', render);
     </script>
 </body>
