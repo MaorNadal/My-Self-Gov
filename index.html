@@ -14,11 +14,15 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.60.28"></script>
-    <script src="gov-nav.js?v=0.60.28"></script>
-    <script src="gov-level.js?v=0.60.28"></script>
-    <script src="gov-train-data.js?v=0.60.28"></script>
-    <script src="gov-train.js?v=0.60.28"></script>
+    <script src="gov-core.js?v=0.60.46"></script>
+    <script src="gov-nav.js?v=0.60.46"></script>
+    <script src="gov-level.js?v=0.60.46"></script>
+    <script src="gov-train-data.js?v=0.60.46"></script>
+    <script src="gov-train.js?v=0.60.46"></script>
+    <script src="gov-ui.js?v=0.60.46"></script>
+    <script src="gov-track.js?v=0.60.46"></script>
+    <script src="gov-nutrition.js?v=0.60.46"></script>
+    <script src="gov-alerts.js?v=0.60.46"></script>
 
     <header class="max-w-6xl mx-auto px-4 pt-8 pb-4">
         <div class="text-[11px] font-bold text-amber-400 tracking-wider">☀️ לוח הבקרה של הממשלה</div>
@@ -27,6 +31,8 @@
     </header>
 
     <main class="max-w-6xl mx-auto px-4 space-y-5">
+        <section id="heroBox"></section>
+        <section id="alertBox" class="space-y-3"></section>
         <section id="elBanner"></section>
         <section id="lawBox"></section>
         <section id="term" class="g-card border-amber-500/30"><div id="termBox"></div><div id="polBox" class="mt-3 pt-3 border-t border-slate-700/50"></div></section>
@@ -37,6 +43,7 @@
             <section id="scoreBox" class="g-card"></section>
             <section id="langBox" class="g-card lg:col-span-2"></section>
             <section id="trainBox" class="g-card"></section>
+            <section id="infoBox" class="lg:col-span-3"></section>
             <section id="promisesBox" class="g-card lg:col-span-2"></section>
             <section id="issuesBox" class="g-card"></section>
             <section id="agenda" class="g-card lg:col-span-2"></section>
@@ -190,7 +197,7 @@
             else if (src === 'task') G.tasks.toggle(id);
             else if (src === 'event') { const e = G.events.get(id); if (e) { e.done = !e.done; G.events.save(e); } }
             else if (src === 'crit') { const p = G.promises.get(id); if (p && G.critStatus(p).last !== TODAY) G.promises.logCrit(id, 1); else alert('כבר סומן ביצוע היום. לביטול השתמש בדף ההבטחות.'); }
-            renderDaily(); renderAgenda(); renderPromises(); renderIssues(); renderScore(); renderAlerts();
+            renderDaily(); renderAgenda(); renderPromises(); renderIssues(); renderScore(); renderInfo(); renderAlerts();
         }
         function addDaily() { const t = $('dText').value.trim(); if (!t) return; const due = $('dDue').value; if (due) { G.tasks.save({ text: t, pid: $('dPid').value, due, time: $('dTime').value }); renderDaily(); renderAgenda(); return; } const l = G.daily.get(TODAY); l.push({ id: G.uid(), text: t, done: false, pid: $('dPid').value }); G.daily.set(TODAY, l); renderDaily(); renderScore(); renderAlerts(); }
         function toggleDaily(id) { const l = G.daily.get(TODAY), x = l.find(i => i.id === id); if (x) { x.done = !x.done; G.daily.set(TODAY, l); } renderDaily(); renderScore(); renderAlerts(); }
@@ -358,6 +365,34 @@
             if (!T.length) { b.innerHTML = '<div class="flex items-center gap-3 flex-wrap"><div class="text-2xl">🗣️</div><div class="flex-1"><div class="font-bold text-white text-sm">לימוד שפה</div><div class="text-[11px] text-slate-400">עוד לא התחלת. שיעור קצר מסמן את הרמה שלך ומתחיל רצף.</div></div><a href="lesson.html" class="g-btn pri">לשיעור</a><a href="level.html#test" class="g-btn">מיון רמה</a></div>'; return; }
             b.innerHTML = '<div class="flex items-center justify-between mb-2"><h2 class="font-bold text-white text-sm">🗣️ לימוד שפה: איפה אני והרצף</h2><a href="lesson.html" class="g-btn pri">▶ לשיעור של היום</a></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">' + T.map(x => { const s = x.s, today = s.todayXp > 0; return `<a href="${x.k === 'en' ? 'level.html#en' : 'level.html'}" class="block bg-slate-900/60 border ${today ? 'border-emerald-500/50' : 'border-slate-700'} rounded-xl p-3"><div class="flex items-center gap-3"><div class="text-3xl">${x.f}</div><div class="flex-1"><div class="font-bold text-white">${x.n}: רמה ${h(s.name)}</div><div class="text-[11px] text-slate-400">${s.tests ? s.passed + ' מבחנים עברת מתוך ' + s.tests : 'עוד לא נבחנת'} · ${s.weekXp} נק׳ ב-7 ימים</div></div><div class="text-center"><div class="text-2xl">🔥</div><b class="text-white">${s.streak}</b><div class="text-[9px] text-slate-400">ימי רצף</div></div></div><div class="text-[11px] mt-2 ${today ? 'text-emerald-300' : 'text-amber-300'}">${today ? '✅ למדת היום (' + s.todayXp + ' נק׳)' : s.streak ? '⚠️ עוד לא למדת היום, הרצף של ' + s.streak + ' ימים בסכנה' : 'עוד לא למדת היום'}</div></a>`; }).join('') + '</div>';
         }
+        function renderInfo() {
+            const U = window.GOVUI, el = $('infoBox'); if (!U || !el) return; U.inject();
+            const sc = G.score(MK), nm = { promises: ['הבטחות', 'Promises'], daily: ['עקביות', 'Consistency'], self: ['הערכה עצמית', 'Self-review'], issues: ['סוגיות', 'Issues'], learn: ['שפות', 'Languages'], tasks: ['משימות', 'Tasks'], plan: ['תכנון', 'Planning'] };
+            const items = sc.parts.filter(p => nm[p.id]).map(p => ({ id: p.id, l: U.L(nm[p.id][0], nm[p.id][1]), v: p.v, t: U.L('משקל בציון: ' + p.w + '%', 'Weight in the score: ' + p.w + '%') }));
+            const rd = items.filter(x => x.v != null).length >= 3 ? U.radar(items, { label: U.L('רדאר ציון הממשלה לפי תחומים', 'Government score radar by area') }) : `<p class="gu-sub" style="text-align:center;padding:2rem 0">${U.L('הרדאר יופיע כשיהיו נתונים לפחות בשלושה תחומים.', 'The radar appears once at least three areas have data.')}</p>`;
+            const data = {}; let full = 0, any = 0; const days = [];
+            for (let i = 370; i >= 0; i--) { const ds = G.addDays(TODAY, -i), st = G.dayStat(ds); if (!st.planned) { days.push(null); continue; } const v = st.done / st.planned; data[ds] = { v, t: U.L(st.done + ' מתוך ' + st.planned + ' הושלמו', st.done + ' of ' + st.planned + ' done') }; days.push(v); if (v > 0) any++; if (v >= 0.999) full++; }
+            let streak = 0; for (let i = days.length - 1; i >= 0; i--) { if (i === days.length - 1 && days[i] == null) continue; if (days[i] != null && days[i] >= 0.5) streak++; else break; }
+            const hm = U.heat(data, { today: TODAY, label: U.L('מפת חום של עמידה במשימות היומיות בשנה האחרונה', 'Heat map of daily task completion over the past year') });
+            el.innerHTML = `<div class="gu-card"><div class="gu-title"><i>🎯</i><span>${U.L('תמונת מצב: ציון לפי תחומים ושנה אחורה', 'Snapshot: score by area and the past year')}</span></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center mt-2"><div class="gu-wrap">${rd}</div>
+                <div><div class="gu-sub" style="margin-bottom:.3rem">${U.L('עמידה במשימות היומיות, שנה אחרונה', 'Daily task completion, past year')}</div>${hm.svg}${U.legend()}
+                <div class="gu-stats"><div class="gu-stat"><b data-n="${any}">0</b><span>${U.L('ימים עם ביצוע', 'Days with progress')}</span></div><div class="gu-stat"><b data-n="${full}">0</b><span>${U.L('ימים מלאים', 'Full days')}</span></div><div class="gu-stat"><b data-n="${streak}">0</b><span>${U.L('רצף (50% ומעלה)', 'Streak (50%+)')}</span></div></div></div></div>
+                <p class="gu-sub" style="margin-top:.6rem">${U.L('המפה מחשבת לכל יום את חלק המשימות היומיות והשגרות שסומנו כבוצעו. ימים בלי משימות מתוכננות נשארים ריקים, ולכן הם לא נחשבים כימים רעים. עוברים עם העכבר או נוגעים כדי לראות פרטים.', 'Each day shows the share of daily tasks and routines marked done. Days with no planned tasks stay empty and do not count as bad days. Hover or tap for details.')}</p></div>`;
+            U.bind(el); U.endScroll(el); el.querySelectorAll('.gu-stat b').forEach(b => U.countUp(b, b.getAttribute('data-n'), 900));
+        }
+        function renderHero() {
+            const U = window.GOVUI, el = $('heroBox'); if (!U || !el) return; U.inject(); const sc = G.score(MK), g = sc.total != null ? G.gradeFor(sc.total) : null, ds = G.dayStat(TODAY);
+            const ps = G.promises.all().filter(p => p.month === MK && p.status !== 'dropped'), avg = ps.length ? Math.round(ps.reduce((a, p) => a + (p.progress || 0), 0) / ps.length) : 0;
+            const tg = (G.policy.get(MK).tTarget) || 3, b = new Date(TODAY + 'T00:00:00Z'); b.setUTCDate(b.getUTCDate() - b.getUTCDay()); let wk = 0; if (window.GOVTRAIN) for (let i = 0; i < 7; i++) { const d = G.addDays(b.toISOString().slice(0, 10), i); if (d <= TODAY && GOVTRAIN.day(d).some(x => x.d)) wk++; }
+            const iss = G.issues.all().filter(i => i.status !== 'resolved' && i.status !== 'dropped').length;
+            const tiles = [
+                { href: 'schedule.html', icon: '✅', label: U.L('משימות היום', "Today's tasks"), n: ds.done, of: ds.planned, pct: ds.planned ? ds.done / ds.planned * 100 : 0, color: '#34d399', sub: ds.planned ? '' : U.L('אין משימות מתוכננות', 'Nothing planned') },
+                { href: 'promises.html', icon: '📜', label: U.L('התקדמות הבטחות החודש', 'Promise progress this month'), n: avg, of: 100, pct: avg, color: '#fbbf24', sub: U.L(ps.length + ' הבטחות פעילות', ps.length + ' active promises') },
+                { href: 'calendar.html', icon: '🏋️', label: U.L('אימונים השבוע', 'Workouts this week'), n: wk, of: tg, pct: tg ? wk / tg * 100 : 0, color: '#e879f9', sub: U.L('יעד הממשלה: ' + tg + ' בשבוע', 'Government target: ' + tg + ' a week') },
+                { href: 'issues.html', icon: '🚨', label: U.L('סוגיות פתוחות', 'Open issues'), n: iss, pct: iss ? Math.min(100, iss * 20) : 0, color: iss ? '#fb7185' : '#34d399', sub: iss ? '' : U.L('אין סוגיות פתוחות', 'No open issues') }];
+            el.innerHTML = U.hero({ v: sc.total, letter: g ? g.l : '', color: g ? g.c : '#fbbf24', cap: U.L('ציון הממשלה החי', 'Live government score') }, tiles); U.heroGo(el);
+        }
         function renderScore() {
             const sc = G.score(MK), names = { promises: 'הבטחות', daily: 'עקביות יומית', self: 'הערכה עצמית', issues: 'סוגיות ומבצעים', learn: 'יציבות בלימוד שפות', tasks: 'ביצוע משימות', plan: 'עמידה בתכנון שבועי' };
             const g = sc.total != null ? G.gradeFor(sc.total) : null, day = Number(TODAY.slice(8)), dim = G.daysInMonth(MK);
@@ -435,7 +470,7 @@
         function doImport(ev) { const f = ev.target.files[0]; if (!f) return; G.importAll(f, (n, err) => { if (err) alert(err); else { alert('שוחזרו ' + n + ' רשומות.'); render(); } }); ev.target.value = ''; }
 
         // כל אזור מוצג בנפרד: תקלה באחד לא מורידה את השאר, והשגיאה מוצגת בבירור (כדי שאפשר יהיה לצלם ולדווח)
-        const SECTIONS = [['greet', renderHeader], ['term', () => { renderTerm(); renderPol(); }], ['elBanner', renderElBanner], ['lawBox', renderLaws], ['alerts', renderAlerts], ['today', renderDaily], ['promisesBox', renderPromises], ['issuesBox', renderIssues], ['agenda', renderAgenda], ['routinesBox', renderRoutines], ['langBox', renderLang], ['trainBox', () => { $('trainBox').innerHTML = window.GOVTRAIN ? GOVTRAIN.widgetHtml() : ''; }], ['scoreBox', renderScore], ['govBox', renderGov], ['viz', renderViz], ['cloud', renderCloud], ['aiCard', renderAi], ['settings', renderSettings]];
+        const SECTIONS = [['greet', renderHeader], ['term', () => { renderTerm(); renderPol(); }], ['elBanner', renderElBanner], ['lawBox', renderLaws], ['alerts', renderAlerts], ['today', renderDaily], ['promisesBox', renderPromises], ['issuesBox', renderIssues], ['agenda', renderAgenda], ['routinesBox', renderRoutines], ['langBox', renderLang], ['trainBox', () => { $('trainBox').innerHTML = window.GOVTRAIN ? GOVTRAIN.widgetHtml() : ''; }], ['heroBox', renderHero], ['alertBox', () => { if (window.GOVALERT) GOVALERT.render($('alertBox')); }], ['scoreBox', renderScore], ['infoBox', renderInfo], ['govBox', renderGov], ['viz', renderViz], ['cloud', renderCloud], ['aiCard', renderAi], ['settings', renderSettings]];
         function trTg(id) { GOVTRAIN.toggle(G.localDate(), id); render(); }
         function renderElBanner() { const d = G.elections.due(); $('elBanner').innerHTML = d ? `<a href="elections.html" class="block g-card" style="border-color:#fbbf24"><b class="text-amber-300">🗳️ הגיע הזמן לבחירות</b> <span class="text-xs text-slate-300">נשארו ${d.daysLeft} ימים לחודש, ועוד לא נפתחו בחירות ל-${h(G.monthLabel(d.mk))}. בחר איזו מפלגה תוביל את החודש הבא.</span></a>` : ''; }
         function lawMark(id, kept) { const note = kept ? '' : (prompt('מה קרה? (אפשר להשאיר ריק)') || ''); const r = G.bills.mark(id, G.localDate(), kept, note); if (!r.ok) alert(r.error); render(); }

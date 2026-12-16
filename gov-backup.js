@@ -2,7 +2,7 @@
    שכחת סיסמה = הגיבוי אבוד. סודות (נעילה, מפתח AI, כתובת הענן, כספת) אינם נכללים, בדיוק כמו בגיבוי הרגיל. */
 (function () {
     'use strict';
-    const G = window.GOV, META = 'gov_backup', ITER = 600000, SKIP = ['gov_lock', 'gov_sync', 'gov_ai', 'gov_vault', 'gov_lang', 'gov_backup', 'gov_notify']; if (!G) return;
+    const G = window.GOV, META = 'gov_backup', ITER = 600000, SKIP = ['gov_lock', 'gov_sync', 'gov_ai', 'gov_vault', 'gov_lang', 'gov_backup', 'gov_notify', 'gov_alertsnooze', 'gov_aian', 'gov_platai']; if (!G) return;
     const b64 = u => { let s = ''; u.forEach(x => { s += String.fromCharCode(x); }); return btoa(s); }, unb = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
     const meta = () => { try { const v = JSON.parse(localStorage.getItem(META) || 'null'); return { last: v && /^\d{4}-\d\d-\d\d$/.test(v.last) ? v.last : '', days: v && [7, 14, 30].includes(v.days) ? v.days : 7, snapOff: !!(v && v.snapOff), snapDay: v && /^\d{4}-\d\d-\d\d$/.test(v.snapDay) ? v.snapDay : '' }; } catch (e) { return { last: '', days: 7, snapOff: false, snapDay: '' }; } };
     const setMeta = p => { const m = Object.assign(meta(), p); try { localStorage.setItem(META, JSON.stringify(m)); } catch (e) {} return m; };

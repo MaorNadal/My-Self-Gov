@@ -20,13 +20,18 @@
     const noAcc = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '');
     const toks = s => noAcc(String(s).toLowerCase()).replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
     S.toks = toks;
+    // זיכוי חזרה במילון: מילה שנאמרה בשיחה שנספרה נחשבת הצלחה בשליפה (פעם אחת לשיחה, רק מילים אישיות בפורטוגזית)
+    S.credit = (words, used) => { let n = 0; words.forEach((w, i) => { if (used[i] && w.id && w.mine && V.byId(w.id) && V.answerWord(w.id, true, 'write')) n++; }); return n; };
     S.pickWords = (n, scn) => {
         n = n || 6;
         if (scn && scn.lang === 'en') { // אנגלית: ביטויי היעד של התרחיש, ובנוסף ביטויים מרשימת הביטויים המתקדמת
             const kw = scn.kw.map(k => ({ id: '', pt: k[0], he: k[1], mine: false })), E = (window.GOV_EN && window.GOV_EN.EXPR) || [], ex = E.filter(x => x.en && String(x.en).length <= 28 && !scn.kw.some(k => k[0] === x.en)).sort(() => Math.random() - .5).slice(0, 3).map(x => ({ id: x.id, pt: x.en, he: x.he, mine: true }));
             return kw.slice(0, Math.max(0, n - ex.length)).concat(ex).slice(0, n);
         } const s = V.state(), t = today(), cand = V.learned().filter(w => w.pt && String(w.pt).length <= 24);
-        cand.sort((a, b) => { const A = s.w[a.id], B = s.w[b.id], sa = (5 - A.b) + (A.due && A.due <= t ? 3 : 0) + Math.random(), sb = (5 - B.b) + (B.due && B.due <= t ? 3 : 0) + Math.random(); return sb - sa; });
+        const lee = new Set(V.leeches ? V.leeches() : []);   // מילים עיקשות קודמות: עד שתיים בכל שיחה
+        const pre = cand.filter(w => lee.has(w.id)).sort(() => Math.random() - .5).slice(0, 2);
+        if (pre.length) { const rest = cand.filter(w => !pre.includes(w)); cand.length = 0; rest.sort((a, b) => { const A = s.w[a.id], B = s.w[b.id], sa = (5 - A.b) + (A.due && A.due <= t ? 3 : 0) + Math.random(), sb = (5 - B.b) + (B.due && B.due <= t ? 3 : 0) + Math.random(); return sb - sa; }); pre.forEach(w => cand.push(w)); rest.forEach(w => cand.push(w)); }
+        else cand.sort((a, b) => { const A = s.w[a.id], B = s.w[b.id], sa = (5 - A.b) + (A.due && A.due <= t ? 3 : 0) + Math.random(), sb = (5 - B.b) + (B.due && B.due <= t ? 3 : 0) + Math.random(); return sb - sa; });
         const out = cand.slice(0, n).map(w => ({ id: w.id, pt: String(w.pt).split(' / ')[0].replace(/\.\.\./g, '').trim(), he: w.he, mine: true }));
         if (out.length < n && scn) scn.kw.slice(0, n - out.length).forEach(k => { if (!out.some(o => o.pt === k[0])) out.push({ id: '', pt: k[0], he: k[1], mine: false }); });
         return out;

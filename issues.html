@@ -13,8 +13,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.60.28"></script>
-    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-core.js?v=0.60.46"></script>
+    <script src="gov-nav.js?v=0.60.46"></script>
+    <script src="gov-ui.js?v=0.60.46"></script>
     <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">🔥 סוגיות על הפרק</h1>
         <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">סוגיה עולה על הפרק, מסומנת לפי חומרה, מקושרת להבטחות ולמשימות שמטפלות בה, ונסגרת רק בתיעוד מה טופל ואיך, ורק אחרי שהמשימות המקושרות הושלמו.</p>
@@ -27,6 +28,7 @@
                     <select id="nKind" class="g-inp" style="margin:0"><option value="issue">🔥 סוגיה לטיפול</option><option value="distraction">🚫 פעולה פסולה / הסחת דעת למיגור</option></select>
                     <select id="nHor" class="g-inp" style="margin:0" onchange="$('nTarget').style.display=this.value==='date'?'':'none'">${Object.entries(G.HORIZON).map(([k, l]) => `<option value="${k}">טווח: ${l}</option>`).join('')}</select><input id="nTarget" type="date" class="g-inp" style="margin:0;display:none" title="תאריך יעד"></div>
                 <button class="g-btn pri mt-2" onclick="addIssue()">הוסף</button></div>
+            <div id="isnap"></div>
             <div id="list" class="space-y-1.5"></div>
         </section>
         <section id="iss-detail" class="lg:col-span-3"></section>
@@ -36,6 +38,19 @@
         let sel = (location.hash.match(/^#i=(.+)$/) || [])[1] || null, showResolved = false;
         const sevI = { 3: '🔴', 2: '🟠', 1: '🟡' };
         const pOpts = s => '<option value="">ללא תיק</option>' + G.portfolios.all().map(p => `<option value="${h(p.id)}"${p.id === s ? ' selected' : ''}>${p.icon} ${h(p.name)}</option>`).join('');
+        function renderSnap() {
+            const U = window.GOVUI, el = $('isnap'); if (!U) return; U.inject();
+            const all = G.issues.all(); if (!all.length) { el.innerHTML = ''; return; }
+            const ST = G.ISSUE_STATUS, cnt = {}; all.forEach(i => { cnt[i.status] = (cnt[i.status] || 0) + 1; });
+            const seg = Object.keys(ST).filter(k => cnt[k]).map(k => ({ l: ST[k].l, v: cnt[k], c: ST[k].c })), act = all.filter(i => i.status !== 'resolved' && i.status !== 'dropped');
+            const SV = { 3: [U.L('חמורה', 'Severe'), '#fb7185'], 2: [U.L('רגילה', 'Regular'), '#fb923c'], 1: [U.L('קלה', 'Minor'), '#facc15'] };
+            const rows = [3, 2, 1].map(n => { const arr = act.filter(i => Number(i.severity) === n), t = arr.reduce((a, i) => { const p = G.issues.progress(i.id); a.n += p.n; a.d += p.done; return a; }, { n: 0, d: 0 }), old = arr.filter(i => i.created && (new Date(NOW) - new Date(i.created)) / 864e5 >= 14).length;
+                return { l: SV[n][0], total: Math.max(1, t.n), parts: t.n ? [{ v: t.d, c: '#34d399' }, { v: t.n - t.d, c: SV[n][1] }] : (arr.length ? [{ v: 1, c: SV[n][1] + '55' }] : []), num: arr.length ? String(arr.length) : '0', tip: U.L(arr.length + ' פתוחות, ' + t.d + '/' + t.n + ' משימות טיפול בוצעו, ' + old + ' פתוחות מעל שבועיים', arr.length + ' open, ' + t.d + '/' + t.n + ' handling tasks done, ' + old + ' open for over two weeks') }; });
+            el.innerHTML = `<div class="gu-card"><div class="gu-title"><i>📊</i><span>${U.L('תמונת מצב: סוגיות', 'Snapshot: issues')}</span></div>
+                <div class="grid grid-cols-1 gap-3 items-center" style="margin-top:.5rem">${U.ring(seg, { center: String(act.length), sub: U.L('פתוחות', 'open'), label: U.L('סוגיות לפי מצב', 'Issues by status') })}<div class="gu-leg" style="justify-content:center;gap:.6rem;flex-wrap:wrap">${seg.map(s => `<span><b style="background:${s.c}"></b> ${h(s.l)} ${s.v}</span>`).join('')}</div>
+                <div><div class="gu-sub" style="margin-bottom:.3rem">${U.L('סוגיות פתוחות לפי חומרה (ירוק: משימות טיפול שבוצעו)', 'Open issues by severity (green: handling tasks done)')}</div>${U.hbars(rows, { label: U.L('סוגיות לפי חומרה', 'Issues by severity') })}</div></div></div>`;
+            U.bind(el);
+        }
         function renderList() {
             $('nPid').innerHTML = pOpts('');
             const all = G.issues.all().sort((a, b) => b.severity - a.severity || a.created.localeCompare(b.created)), act = all.filter(i => i.status !== 'resolved' && i.status !== 'dropped'), res = all.filter(i => i.status === 'resolved' || i.status === 'dropped'), ds = G.dropStats();
@@ -100,7 +115,7 @@
             if (!r.ok) { alert(r.error); return; } render();
         }
         function delI() { if (confirm('למחוק את הסוגיה לגמרי? מחיקה היא הדרך היחידה שבה סוגיה לא נשמרת בהיסטוריה, ומיועדת לסוגיה שנפתחה בטעות. אם הסוגיה כבר לא רלוונטית, עדיף לבטל אותה בנימוק. (משימות מקושרות יישארו ללא סוגיה)')) { G.issues.remove(sel); sel = null; history.replaceState(null, '', location.pathname); render(); } }
-        function render() { renderList(); renderDetail(); }
+        function render() { renderSnap(); renderList(); renderDetail(); }
         window.addEventListener('DOMContentLoaded', render); window.addEventListener('storage', render);
     </script>
 </body>

@@ -1,4 +1,4 @@
-/* זמנים נוספים לפעלים בפורטוגזית ברזילאית (v0.60.28): condicional, presente do subjuntivo, futuro do subjuntivo.
+/* זמנים נוספים לפעלים בפורטוגזית ברזילאית (v0.60.46): condicional, presente do subjuntivo, futuro do subjuntivo.
    הצורות נגזרות מהטבלאות הקיימות (מקור, גוף ראשון בהווה, עבר פשוט ברבים) ולא נכתבות ידנית, ולכן יוצאי דופן מוגדרים במפורש.
    נכתב על ידי Claude ולא נבדק על ידי דובר שפת אם. */
 (function () {

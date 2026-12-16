@@ -17,8 +17,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
-    <script src="gov-core.js?v=0.60.28"></script>
-    <script src="gov-nav.js?v=0.60.28"></script>
+    <script src="gov-core.js?v=0.60.46"></script>
+    <script src="gov-nav.js?v=0.60.46"></script>
     <header class="max-w-6xl mx-auto px-4 pt-6 pb-2 text-center">
         <h1 class="text-3xl font-black text-white">🧭 סימולטור קריירה ולימודים</h1>
         <p class="text-slate-400 text-sm mt-1 max-w-2xl mx-auto">הצהר לאן אתה רוצה להגיע ומה זה דורש (תחום, שם, רמה נדרשת). הסימולטור משווה לכרטיס האישי שלך, מחשב מוכנות ופערים, בונה מסלול לפי השעות הפנויות שלך, ואומר אם היעד ריאלי. הערכות הזמן הן כלל אצבע (שעות לכל רמה לפי תחום), לא תחזית.</p>
@@ -122,7 +122,7 @@
         function loadScen(sid) { const sc = C.get(sel).scenarios.find(x => x.id === sid); if (!sc) return; hpw = sc.hpw; order = sc.order; skip = new Set(sc.skip); renderReqs(); renderSim(); }
         // ---------- נתוני שוק: קלט של המשתמש (ממקור שהוא מציין) והערכת AI כללית ----------
 
-        // ---------- מקורות וקישורים (v0.60.28) ----------
+        // ---------- מקורות וקישורים (v0.60.46) ----------
         let smsg = '', cmsg = '', found = [];
         const cvBadge = rid => { const st = C.cvStats(sel), y = st && st.byReq[rid]; return y ? `<span class="text-[10px] text-sky-300 whitespace-nowrap" title="שנים דומות מקורות החיים: שנות ניסיון כפול דמיון, לפי הערכת מודל">📄 ${y} שנ' דומות</span>` : ''; };
         function renderSrc() {
@@ -148,7 +148,7 @@
             const have = new Set(C.get(sel).links.map(l => l.url)); found = (r.sources || []).filter(x => x.url && !have.has(x.url)); smsg = found.length ? 'נמצאו ' + found.length + ' מקורות.' : 'Gemini לא החזיר מקורות לשמירה.'; mmsg = r.text ? 'סיכום החיפוש: ' + r.text.slice(0, 900) : mmsg; renderSrc(); renderMkt();
         }
 
-        // ---------- קורות חיים (v0.60.28) ----------
+        // ---------- קורות חיים (v0.60.46) ----------
         let cvFile = null;
         function renderCv() {
             const c = C.get(sel), box = $('cvBox'); if (!c || !box) return; const st = C.cvStats(sel), cv = c.cv;

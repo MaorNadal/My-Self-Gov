@@ -539,7 +539,7 @@
         if (p.crit.type === 'recurring' && p.crit.log.some(x => x.at === date)) return ERR0('כבר סומן ביצוע בתאריך הזה.');
         p.crit.log = p.crit.log.concat([{ at: date, value: v }]); promises.save(p); syncPromise(id); return { ok: true };
     };
-    // מעקב אוטומטי (v0.60.28): החלפת רשומות הביצוע האוטומטיות של הבטחה (auto:true), בלי לגעת ברשומות ידניות. entries: [{at,value}]
+    // מעקב אוטומטי (v0.60.46): החלפת רשומות הביצוע האוטומטיות של הבטחה (auto:true), בלי לגעת ברשומות ידניות. entries: [{at,value}]
     promises.setAuto = function (id, entries) {
         const p = promises.get(id), td = localDate(); if (!p || p.crit.type !== 'count' || review.isClosed(p.month) || ['done', 'failed', 'dropped', 'expired'].includes(p.status)) return false;
         const keep = p.crit.log.filter(x => !x.auto), add = (entries || []).filter(e => DATE_RE.test(e.at) && e.at <= td && e.at.slice(0, 7) === p.month && e.value >= 1).map(e => ({ at: e.at, value: Math.min(100000, Math.round(e.value)), auto: true }));
@@ -674,7 +674,8 @@
         forDay(ds) { const d = routines.doneIds(ds); return routines.dueOn(ds).map(r => ({ r, done: d.includes(r.id) })); },
         setDone(ds, id, on) { if (!DATE_RE.test(ds) || ds > localDate()) return false; const d = routines.doneIds(ds).filter(x => x !== id); if (on) d.push(id); if (!d.length) { del('rdone_' + ds); return true; } return wr('rdone_' + ds, d); }
     };
-    const dayItems = ds => daily.get(ds).concat(routines.forDay(ds).map(x => ({ done: x.done })));   // לציון העקביות היומית
+    const dayItems = ds => daily.get(ds).concat(routines.forDay(ds).map(x => ({ done: x.done })));
+    const dayStat = ds => { const l = DATE_RE.test(ds || '') ? dayItems(ds) : []; return { planned: l.length, done: l.filter(x => x.done).length }; };   // לאינפוגרפיקה (v0.60.46)   // לציון העקביות היומית
 
     // ---------- מבצעים ורפורמות: יחידה גבוהה מסוגיה, עם שלבים, שמאגדת סוגיות והבטחות. משקלה בציון 2 × חשיבות (ראו issuesScore) ----------
     const OP_STATUS = { active: { l: 'פעיל', c: '#38bdf8' }, done: { l: 'הושלם', c: '#34d399' }, dropped: { l: 'בוטל', c: '#a78bfa' } };
@@ -1022,7 +1023,7 @@
         return { demand: n(o.demand, 1, 5), salaryNow: n(o.salaryNow, 0, 10000000), salaryTarget: n(o.salaryTarget, 0, 10000000), note: str(o.note, 400), source: str(o.source, 160), at: dateOr(o.at, '') }; };
     const cleanMarketAi = v => { const o = base(v); if (!Object.keys(o).length) return null; const n = (x, lo, hi) => { const q = numOrNull(x); return q == null || q < lo || q > hi ? null : Math.round(q); };
         return { demand: n(o.demand, 1, 5), salaryLow: n(o.salaryLow, 0, 10000000), salaryHigh: n(o.salaryHigh, 0, 10000000), skills: (Array.isArray(o.skills) ? o.skills : []).slice(0, 8).map(x => str(x, 60)).filter(Boolean), risks: str(o.risks, 400), paths: str(o.paths, 400), note: str(o.note, 500), at: dateOr(o.at, localDate()) }; };
-    // v0.60.28: קישורים ממקורות (שהמשתמש הוסיף או ש-Gemini מצא) עם משקל 1-5, וניתוח קורות חיים: פריטי ניסיון עם דמיון לדרישה (0-1) ושנים; "שנים דומות" = סכום שנים*דמיון.
+    // v0.60.46: קישורים ממקורות (שהמשתמש הוסיף או ש-Gemini מצא) עם משקל 1-5, וניתוח קורות חיים: פריטי ניסיון עם דמיון לדרישה (0-1) ושנים; "שנים דומות" = סכום שנים*דמיון.
     const cleanUrl = u => { const t = String(u || '').trim().slice(0, 500); return /^https?:\/\/[^\s<>"']{4,}$/i.test(t) ? t : ''; };
     const cleanLinks = v => { const seen = new Set(); return (Array.isArray(v) ? v : []).slice(0, 30).map(x => { const o = base(x), url = cleanUrl(o.url); return { id: str(o.id, 40) || uid(), url, title: str(o.title, 140), note: str(o.note, 300), weight: clampInt(o.weight, 1, 5, 3), by: o.by === 'ai' ? 'ai' : 'user', use: o.use !== false, at: dateOr(o.at, localDate()) }; }).filter(x => x.url && !seen.has(x.url) && seen.add(x.url)); };
     const cleanCv = v => { const o = base(v); if (!o.items) return null; const items = (Array.isArray(o.items) ? o.items : []).slice(0, 30).map(x => { const q = base(x), yr = numOrNull(q.years), sm = numOrNull(q.similarity); return { role: str(q.role, 100), org: str(q.org, 100), domain: CAP_DOMAINS[q.domain] ? q.domain : 'experience', years: yr == null ? 0 : Math.max(0, Math.min(50, Math.round(yr * 10) / 10)), similarity: sm == null ? 0 : Math.max(0, Math.min(1, Math.round(sm * 20) / 20)), reqId: str(q.reqId, 40), reason: str(q.reason, 240) }; }).filter(x => x.role); return { at: dateOr(o.at, localDate()), src: o.src === 'file' ? 'file' : 'paste', items, note: str(o.note, 600) }; };
@@ -1140,16 +1141,16 @@
     // שפה נכנסת רק אם מהשבוע הראשון שבו תועד לימוד עברו לפחות 6 שבועות בחלון, ולפחות 5 מהם עם לימוד כלשהו. הערך = ממוצע (מוגבל ל-100%) של מה שנלמד מול היעד השבועי.
     // רצף ימים לא נספר (קל לנפח אותו בדקה ביום). בלי שפה שעומדת בתנאים הרכיב לא קיים והמשקלים נשארים כמקודם.
     const LEARN_MIN_WEEKS = 6, LEARN_MIN_ACTIVE = 5;
-    // ---------- בונוס/קנס לימוד שפה (v0.60.28): עד +4 לנפח לימוד אמיתי, עד -4 לאי-לימוד. תקף רק לשפה פעילה עם יעד שבועי ואחרי 14 ימי רישום ===
+    // ---------- בונוס/קנס לימוד שפה (v0.60.46): עד +4 לנפח לימוד אמיתי, עד -4 לאי-לימוד. תקף רק לשפה פעילה עם יעד שבועי ואחרי 14 ימי רישום ===
     // דקות = המקסימום בין דקות שנרשמו ביומן לבין הערכה אוטומטית מנקודות הלימוד (כ-4 נקודות לדקה, מגבלה: הערכה גסה).
     const LANG_AUTO_PTS_PER_MIN = 4;
-    // מדיניות ציון החודש (v0.60.28): הממשלה בוחרת בכל חודש אם בונוס/קנס הלימוד פעיל (ברירת מחדל: כבוי, לא אוטומטי), כמה נקודות כל צד, על איזה חלון ימים ואחרי כמה ימי חסד.
+    // מדיניות ציון החודש (v0.60.46): הממשלה בוחרת בכל חודש אם בונוס/קנס הלימוד פעיל (ברירת מחדל: כבוי, לא אוטומטי), כמה נקודות כל צד, על איזה חלון ימים ואחרי כמה ימי חסד.
     const POL_DEF = { lang: false, bonus: true, penalty: true, bonusMax: 4, penaltyMax: 4, win: 28, grace: 14, train: true, tBonus: true, tPenalty: true, tBonusMax: 3, tPenaltyMax: 3, tTarget: 3, tPhase: 'recomp', tWin: 28, tGrace: 14 };
     const cleanPol = v => { const o = base(v); return { lang: o.lang === true, bonus: o.bonus !== false, penalty: o.penalty !== false, bonusMax: clampInt(o.bonusMax, 0, 8, 4), penaltyMax: clampInt(o.penaltyMax, 0, 8, 4), win: clampInt(o.win, 7, 90, 28), grace: clampInt(o.grace, 0, 60, 14),
-        // אימונים (v0.60.28): ברירת מחדל פעיל, אבל מדיניות ישנה ששמורה בלי השדות האלה נשארת כבויה, כדי לא לשנות חודשים קיימים
+        // אימונים (v0.60.46): ברירת מחדל פעיל, אבל מדיניות ישנה ששמורה בלי השדות האלה נשארת כבויה, כדי לא לשנות חודשים קיימים
         train: o.train === undefined ? false : o.train === true, tBonus: o.tBonus !== false, tPenalty: o.tPenalty !== false, tBonusMax: clampInt(o.tBonusMax, 0, 8, 3), tPenaltyMax: clampInt(o.tPenaltyMax, 0, 8, 3), tTarget: clampInt(o.tTarget, 1, 5, 3), tPhase: ['mass', 'recomp', 'cut'].includes(o.tPhase) ? o.tPhase : 'recomp', tWin: clampInt(o.tWin, 14, 90, 28), tGrace: clampInt(o.tGrace, 0, 60, 14) }; };
     const policy = { DEF: POL_DEF, get(mk) { const own = rd('policy_' + mk, null); if (own) return cleanPol(own); const prev = keysWith('policy_').map(k => k.slice(7)).filter(m => MONTH_RE.test(m) && m < mk).sort().pop(); return cleanPol(prev ? rd('policy_' + prev, POL_DEF) : POL_DEF); }, own(mk) { return rd('policy_' + mk, null) != null; }, set(mk, v) { return wr('policy_' + mk, cleanPol(v)); }, copyFrom(mk) { return policy.set(mk, policy.get(addMonths(mk, -1))); } };
-    // ---------- בונוס/קנס אימונים (v0.60.28): לפי ימים שבהם סומן "בוצע" מול יעד ימי אימון בשבוע, בחלון אחורה. ברירת מחדל פעיל ובחירת הממשלה לשנות.
+    // ---------- בונוס/קנס אימונים (v0.60.46): לפי ימים שבהם סומן "בוצע" מול יעד ימי אימון בשבוע, בחלון אחורה. ברירת מחדל פעיל ובחירת הממשלה לשנות.
     // תקף רק מחודש 2026-12 ואילך, ורק אחרי tGrace ימים מהיום הראשון שבו תועד אימון שבוצע (מי שלא מתעד אימונים לא נענש). ביטול בחודש = אין השפעה בכלל.
     const TRAIN_FROM = '2026-12';
     function trainAdj(mk) {
@@ -1673,5 +1674,5 @@
         calibration() { const l = opCol.all().filter(m => m.score != null); if (l.length < 3) return { n: l.length, ok: false }; const d = l.map(m => m.avg - m.score); return { n: l.length, ok: true, bias: Math.round(d.reduce((x, y) => x + y, 0) / d.length), mad: Math.round(d.reduce((x, y) => x + Math.abs(y), 0) / d.length) }; },
         trend() { return opCol.all().sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)).slice(-24).map(x => ({ at: x.at, avg: x.avg, n: x.voters.length })); }
     };
-    window.GOV = { policy, council, habits, minMsgs, speeches, opinion, cases, bills, parties, elections, press, refs, stances, plan, wins, monthfix, VERSION: '0.60.28', esc, uid, pad, localDate, monthOf, addDays, addMonths, monthLabel, daysInMonth, HEB_MONTHS, DATE_RE, MONTH_RE, STATUS, PRIORITY, gradeFor, portfolios: Object.assign({}, portfolios, { save(p) { const r = portfolios.save(p); ministers.ensure(); return r; }, remove(id) { const r = portfolios.remove(id); ministers.ensure(); return r; } }), promises, ideas, daily, term, review, profile, score, lock, exportAll, importAll, rd, wr, TREATY_STATUS, PARTY_KIND, LEVEL, DECISION_STATUS, treaties, decisions, impactItem, optionImpact, nl, gauge, critStatus, wish, DROP_SCALE, dropStats, HORIZON, historyItems, pmProfile, tasks, routines, dayItems, issues: issues, ISSUE_STATUS, events, timelog, ministers, difficulty, history, METHODS, DOW, dowOf, cleanDays, people, relEvents, REL, closeness, contactStatus, relationAlerts, treatyTimeline, SECRET_KEYS, ops, caps, careers, langs, quiz, learnScore, LEARN_SHARE, DROP_CATS, DROP_MIN, progressRange, progressSummary };
+    window.GOV = { dayStat, policy, council, habits, minMsgs, speeches, opinion, cases, bills, parties, elections, press, refs, stances, plan, wins, monthfix, VERSION: '0.60.46', esc, uid, pad, localDate, monthOf, addDays, addMonths, monthLabel, daysInMonth, HEB_MONTHS, DATE_RE, MONTH_RE, STATUS, PRIORITY, gradeFor, portfolios: Object.assign({}, portfolios, { save(p) { const r = portfolios.save(p); ministers.ensure(); return r; }, remove(id) { const r = portfolios.remove(id); ministers.ensure(); return r; } }), promises, ideas, daily, term, review, profile, score, lock, exportAll, importAll, rd, wr, TREATY_STATUS, PARTY_KIND, LEVEL, DECISION_STATUS, treaties, decisions, impactItem, optionImpact, nl, gauge, critStatus, wish, DROP_SCALE, dropStats, HORIZON, historyItems, pmProfile, tasks, routines, dayItems, issues: issues, ISSUE_STATUS, events, timelog, ministers, difficulty, history, METHODS, DOW, dowOf, cleanDays, people, relEvents, REL, closeness, contactStatus, relationAlerts, treatyTimeline, SECRET_KEYS, ops, caps, careers, langs, quiz, learnScore, LEARN_SHARE, DROP_CATS, DROP_MIN, progressRange, progressSummary };
 })();

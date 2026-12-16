@@ -1165,6 +1165,9 @@ window.GOVI18N_EN = {
 "השבועות האחרונים": "most recent weeks",
 "מסך אחד למה שחייב לקרות היום: פעולות, משימות, איחורים ואירועים.": "One screen for what must happen today: actions, tasks, overdue items and events.",
 "חיפוש מקומי בכל המערכת: הבטחות, משימות, סוגיות, עמדות, מקרים ועוד.": "Local search across the whole system: promises, tasks, issues, stances, cases and more.",
+"ניתוח וכיול": "Analysis & tuning",
+"קשרים בין שינה, מצב רוח, אימון והרגלים, וכיול ההתראות. חישוב בקוד, בלי AI.": "Relationships between sleep, mood, workouts and habits, and alert tuning. Computed in code, no AI.",
+"ניתוח וכיול - ממשל אישי": "Analysis & tuning - Personal Government",
 "תובנות ואמינות": "Insights & reliability",
 "תובנות שבועיות, הצהרה מול התנהגות וביקורת הציון. מחושב בקוד, בלי AI.": "Weekly insights, declared vs actual behavior, and an audit of the score. Computed in code, no AI.",
 "ספר הממשלה": "Government book",
@@ -2870,5 +2873,6 @@ window.GOVI18N_EN = {
 "צבא, ביטחון ודיפלומטיה":"Military, security and diplomacy",
 "🎖️ צבא, ביטחון ודיפלומטיה":"🎖️ Military, security and diplomacy",
 "טכנולוגיה מתקדמת ודיגיטל":"Advanced tech and digital",
-"🤖 טכנולוגיה מתקדמת ודיגיטל":"🤖 Advanced tech and digital"
+"🤖 טכנולוגיה מתקדמת ודיגיטל":"🤖 Advanced tech and digital",
+"💬 במשפט":"💬 In a sentence"
 };

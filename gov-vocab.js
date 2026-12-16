@@ -53,6 +53,8 @@
     api.markKnown = id => { if (!byId(id)) return null; const s = state(), t = today(), st = s.w[id] || (s.w[id] = stat()); st.at = st.at || t; st.b = Math.max(st.b, 3); st.adv = t; st.last = t; st.due = G.addDays(t, BOX_DAYS[st.b]); save(); return st; };
     api.setBox = (id, b) => { if (!byId(id)) return null; const s = state(), t = today(), st = s.w[id] || (s.w[id] = stat()); st.at = st.at || t; st.b = ci(b, 0, 5, 0); st.due = G.addDays(t, BOX_DAYS[st.b]); st.adv = ''; save(); return st; };
     api.answerSent = (id, ok, kind) => { if (!sById(id)) return null; XPA(kind === 'listen' ? ['listen', 'write'] : ['write', 'read'], ok ? 5 : 1, 'sent'); const s = state(), st = s.s[id] || (s.s[id] = stat()); advance(st, !!ok); if (s.sess) { s.sess.n++; if (ok) s.sess.ok++; } save(); return st; };
+    // תחזית חזרות: כמה מילים יגיעו לחזרה בכל אחד מ-n הימים הקרובים (היום כולל מאחרות)
+    api.forecast = n => { const s = state(), t = today(), out = Array.from({ length: n }, (_, i) => ({ date: G.addDays(t, i), n: 0 })); words().forEach(w => { const st = s.w[w.id]; if (!st || !st.at || !st.due) return; let i = st.due <= t ? 0 : out.findIndex(o => o.date === st.due); if (i >= 0) out[i].n++; }); return out; };
     api.summary = () => {
         const s = state(), t = today(), ws = words(), by = {}; let learned = 0, mastered = 0, due = 0;
         ws.forEach(w => { const st = s.w[w.id], b = by[w.cat] || (by[w.cat] = { cat: w.cat, total: 0, learned: 0, mastered: 0 }); b.total++; if (st && st.at) { learned++; b.learned++; if (st.b >= 4) { mastered++; b.mastered++; } if (st.due && st.due <= t) due++; } });
@@ -66,17 +68,37 @@
         if (!cat) { const rank = c => { const i = D.ORDER.indexOf(c); return i < 0 ? 99 : i; }; pool = pool.slice().sort((a, b) => rank(a.cat) - rank(b.cat)); }
         return pool.slice(0, n || s.cfg.batch).map(w => w.id);
     };
+    // ---------- תזמון חזרות (v0.60.46) ----------
+    // ימי איחור: כמה ימים עבר מועד החזרה. מילה "קשה" (leech): לפחות 4 טעויות ושיעור טעויות של 50% ומעלה.
+    const overdue = st => st && st.due && st.due <= today() ? Math.max(0, Math.round((Date.parse(today() + 'T00:00:00Z') - Date.parse(st.due + 'T00:00:00Z')) / 86400000)) : -1;
+    const isLeech = st => !!st && st.bad >= 4 && st.bad / Math.max(1, st.ok + st.bad) >= 0.5;
     function weight(w, st) {
         if (!st || !st.at) return 2;
-        const tot = st.ok + st.bad, bad = tot ? st.bad / tot : 0; return 1 + (5 - st.b) * 1.2 + bad * 4 + (st.due && st.due <= today() ? 2 : 0);
+        const tot = st.ok + st.bad, bad = tot ? st.bad / tot : 0; return 1 + (5 - st.b) * 1.2 + bad * 4 + (st.due && st.due <= today() ? 2 : 0) + (isLeech(st) ? 3 : 0);
     }
+    // מילים שהגיע זמנן, מהמאוחרת ביותר. מילים חדשות (שעוד לא נלמדו) לא נכללות.
+    api.dueList = () => { const s = state(); return words().filter(w => { const st = s.w[w.id]; return st && st.at && overdue(st) >= 0; }).map(w => ({ id: w.id, late: overdue(s.w[w.id]), leech: isLeech(s.w[w.id]) })).sort((a, b) => b.late - a.late); };
+    api.leeches = () => { const s = state(); return words().filter(w => isLeech(s.w[w.id])).map(w => w.id); };
+    // מיקוד תרגול: רשימת מזהים שרק מהם נבחרות שאלות (למשל המילים העיקשות). null מבטל. לא נשמר בין טעינות.
+    let focus = null; api.setFocus = ids => { focus = Array.isArray(ids) && ids.length ? new Set(ids) : null; }; api.hasFocus = () => !!focus;
     api.pickPractice = (exclude) => {
-        const s = state(), ex = new Set(exclude || []), all = words(); let pool = all.filter(w => s.w[w.id] && s.w[w.id].at);
+        const s = state(), ex = new Set(exclude || []), all = words(); if (focus) { const f = all.filter(w => focus.has(w.id)), c = f.filter(w => !ex.has(w.id)), l = c.length ? c : f; if (l.length) return l[Math.floor(api.rnd() * l.length)].id; }
+        let pool = all.filter(w => s.w[w.id] && s.w[w.id].at);
         if (s.cfg.unlearned || pool.length < 8) pool = all;
         const cand = pool.filter(w => !ex.has(w.id)); const list = cand.length ? cand : pool; if (!list.length) return null;
-        const ws = list.map(w => weight(w, s.w[w.id])), tot = ws.reduce((a, b) => a + b, 0); let r = api.rnd() * tot;
-        for (let i = 0; i < list.length; i++) { r -= ws[i]; if (r <= 0) return list[i].id; } return list[list.length - 1].id;
+        // קודם מה שהגיע זמנו (בכ-80% מהפעמים), עם משקל לאיחור ולטעויות; מה שנשאר: הבחירה המשוקללת הקודמת, כדי לשמור גיוון
+        const dueL = list.filter(w => overdue(s.w[w.id]) >= 0);
+        let src = list, wf = w => weight(w, s.w[w.id]);
+        if (dueL.length && api.rnd() < 0.8) { src = dueL; wf = w => { const st = s.w[w.id]; return 1 + Math.min(overdue(st), 30) * 0.4 + (st.bad / Math.max(1, st.ok + st.bad)) * 3 + (isLeech(st) ? 2 : 0); }; }
+        const ws = src.map(wf), tot = ws.reduce((a, b) => a + b, 0); let r = api.rnd() * tot;
+        for (let i = 0; i < src.length; i++) { r -= ws[i]; if (r <= 0) return src[i].id; } return src[src.length - 1].id;
     };
+    // משפטי דוגמה שמכילים את המילה (התאמה למילה שלמה, בלי הבדלי הטעמה). n ברירת מחדל 2; מדלג על מילים קצרות מדי
+    const nz = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    let SIDX = null;
+    api.examples = (id, n) => { const w = byId(id); if (!w) return []; if (!SIDX || SIDX.n !== D.SENTS.length) SIDX = { n: D.SENTS.length, a: D.SENTS.map(x => ({ id: x.id, t: ' ' + nz(x.pt).replace(/[^a-z0-9ç ]/g, ' ').replace(/\s+/g, ' ') + ' ' })) };
+        const forms = ptOf(w).split(' / ').map(p => nz(p).replace(/\.\.\./g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()).filter(p => p.length >= 3); if (!forms.length) return [];
+        const out = []; for (const e of SIDX.a) { if (out.length >= (n || 2)) break; if (forms.some(f => e.t.indexOf(' ' + f + ' ') >= 0)) out.push(e.id); } return out; };
     api.pickSents = (n, exclude) => {
         const s = state(), ex = new Set(exclude || []); const list = D.SENTS.filter(x => !ex.has(x.id)); const w = x => { const st = s.s[x.id]; return !st ? 3 : 1 + (5 - st.b) + (st.bad && st.bad >= st.ok ? 2 : 0); };
         const out = [], pool = list.slice(); while (out.length < n && pool.length) { const ws = pool.map(w), tot = ws.reduce((a, b) => a + b, 0); let r = api.rnd() * tot, i = 0; for (; i < pool.length - 1; i++) { r -= ws[i]; if (r <= 0) break; } out.push(pool.splice(i, 1)[0].id); }

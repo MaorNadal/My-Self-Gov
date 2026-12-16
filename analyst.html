@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ניתוח וכיול - ממשל אישי</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700;800;900&display=swap');
+        body { font-family: 'Rubik', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        @media print { .gn-bar, #gn-root, .gn-fab, .noprint { display: none !important; } }
+        .an-bar { height: 8px; border-radius: 4px; background: #334155; overflow: hidden } .an-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #34d399) }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen pb-12">
+    <script src="gov-core.js?v=0.60.46"></script>
+    <script src="gov-nav.js?v=0.60.46"></script>
+    <script src="gov-ui.js?v=0.60.46"></script>
+    <script src="gov-train-data.js?v=0.60.46"></script>
+    <script src="gov-train.js?v=0.60.46"></script>
+    <script src="gov-track.js?v=0.60.46"></script>
+    <script src="gov-nutrition.js?v=0.60.46"></script>
+    <script src="gov-alerts.js?v=0.60.46"></script>
+    <script src="gov-analyst.js?v=0.60.46"></script>
+    <header class="max-w-3xl mx-auto px-4 pt-6 pb-2 text-center"><h1 id="an-h" class="text-3xl font-black text-white"></h1><p id="an-sub" class="text-slate-400 text-sm mt-1"></p></header>
+    <main class="max-w-3xl mx-auto px-4 space-y-4 mt-4">
+        <section id="an-rib" class="g-card"></section>
+        <section id="an-trend" class="g-card"></section>
+        <section id="an-find" class="g-card"></section>
+        <section id="an-ai" class="g-card"></section>
+        <section id="an-cov" class="g-card"></section>
+        <section id="an-cfg" class="g-card"></section>
+    </main>
+    <script>
+        if (window.GOVUI) GOVUI.inject();
+        const G = window.GOV, A = window.GOVANALYST, AL = window.GOVALERT, $ = id => document.getElementById(id);
+        const en = () => { try { return localStorage.getItem('gov_lang') === 'en'; } catch (e) { return false; } }, L = (h, e) => en() ? e : h, esc = G.esc;
+        const CATN = { hab: ['הרגלים', 'Habits'], sleep: ['שינה', 'Sleep'], mood: ['מצב רוח', 'Mood'], loggap: ['פער ביומן היומי', 'Daily log gap'], train: ['אימונים', 'Training'], weight: ['שקילה', 'Weigh-ins'], nut: ['תזונה', 'Nutrition'], time: ['יומן זמן', 'Time log'], tasks: ['משימות באיחור', 'Overdue tasks'], rel: ['קשרים', 'Relationships'], prom: ['הבטחות', 'Promises'] };
+        const NUMS = [['hygHour', 'שעה שאחריה מתריעים על היגיינה שלא סומנה היום', 'Hour after which an unmarked hygiene habit triggers an alert today', ''], ['habitGap', 'ימים מלאים בלי סימון להרגל רגיל', 'Full days without a mark for a regular habit', ''], ['streakHour', 'שעה שאחריה רצף בסכנה מתריע', 'Hour after which an at-risk streak triggers an alert', ''], ['sleepAvg', 'ממוצע שינה (3 ימים) מתחת ל-', 'Average sleep (3 days) below', L('שעות', 'h')], ['sleepLast', 'שינה בלילה האחרון מתחת ל-', 'Last night sleep below', ''], ['moodMax', 'מצב רוח ממוצע (מתוך 5) עד', 'Average mood (out of 5) up to', ''], ['logGap', 'ימים בלי יומן יומי', 'Days without a daily log', ''], ['trainGap', 'ימים בלי אימון', 'Days without a workout', ''], ['weightDays', 'ימים בלי שקילה', 'Days without a weigh-in', ''], ['nutDays', 'ימים בלי רישום ארוחות', 'Days without meal logging', ''], ['timeDays', 'ימים בלי יומן זמן', 'Days without time log', '']];
+        function trend() {
+            const s = A.summary(), tr = s.trends, dir = { up: ['⬆️', 'עלייה', 'up'], down: ['⬇️', 'ירידה', 'down'], flat: ['➡️', 'יציב', 'stable'] };
+            $('an-trend').innerHTML = `<div class="font-black text-white mb-2">📈 ${L('מגמה: 14 ימים אחרונים מול 14 שלפניהם', 'Trend: last 14 days vs the 14 before')}</div>` + (tr.length ? tr.map(t => { const d = dir[t.dir]; return `<div class="flex justify-between text-sm py-1 border-t border-slate-700/40"><span>${d[0]} ${L(t.he, t.en)}</span><span class="text-slate-300">${t.before} → ${t.now} <b class="${t.dir === 'up' ? 'text-emerald-400' : t.dir === 'down' ? 'text-amber-400' : 'text-slate-400'}">${L(d[1], d[2])}</b></span></div>`; }).join('') : `<div class="text-sm text-slate-400">${L('אין עדיין מספיק ימים רשומים (לפחות 5 בכל תקופה).', 'Not enough logged days yet (at least 5 in each period).')}</div>`);
+        }
+        function find() {
+            const s = A.summary();
+            let h = `<div class="font-black text-white">🧠 ${L('קשרים שהמערכת מצאה בנתונים שלך', 'Relationships the system found in your data')}</div><p class="text-xs text-slate-400 mt-1">${L('אלה קשרים סטטיסטיים, לא הוכחה לסיבה ותוצאה. ייתכן שגורם שלישי מסביר את שניהם, ובכל מבחן כזה יש סיכוי לממצא מקרי. התייחס אליהם כהשערה לבדיקה.', 'These are statistical relationships, not proof of cause and effect. A third factor may explain both, and any such test can produce a chance finding. Treat them as hypotheses to check.')}</p>`;
+            if (!s.enough) h += `<div class="text-sm text-amber-300 mt-3">${L(`יש ${s.days} ימים ביומן היומי מתוך 30 האחרונים. צריך לפחות 14 כדי להתחיל לחפש קשרים. המערכת לא מנחשת לפני כן.`, `There are ${s.days} daily-log days in the last 30. At least 14 are needed before looking for relationships. The system does not guess before that.`)}</div>`;
+            else if (!s.findings.length) h += `<div class="text-sm text-slate-300 mt-3">${L(`לא נמצא קשר שעומד בספים (לפחות ${A.MIN_SIDE} ימים בכל צד, הפרש של ${A.DIFF_MIN} נקודה ומבחן t של ${A.T_MIN}). זו תוצאה אמיתית: או שאין קשר ברור, או שיש מעט מדי נתונים כדי לראות אותו.`, `No relationship met the thresholds (at least ${A.MIN_SIDE} days per side, a difference of ${A.DIFF_MIN} points and a t-test of ${A.T_MIN}). That is a real result: either there is no clear relationship or too little data to see one.`)}</div>`;
+            else h += s.findings.map(f => { const d = f.data, mk = /mood/.test(f.id) ? 'mood' : 'energy', g = f.kind === 'diff' ? GOVUI.duel({ a: { v: d.withAvg, n: d.nWith, l: L('עם', 'With') }, b: { v: d.withoutAvg, n: d.nWithout, l: L('בלי', 'Without') }, max: 5, label: L(f.he, f.en) }) : GOVUI.scatter(d.pts, { xmin: 3, xmax: 10, ymin: 1, ymax: 5, xl: L('שעות שינה', 'Sleep hours'), yl: L(d.yk === 'mood' ? 'מצב רוח' : 'אנרגיה', d.yk === 'mood' ? 'Mood' : 'Energy'), label: L(f.he, f.en) }); return `<div class="text-sm py-3 border-t border-slate-700/40 mt-2">${f.kind === 'corr' ? '📉' : '🔬'} ${esc(L(f.he, f.en))}${g}</div>`; }).join('');
+            $('an-find').innerHTML = h; GOVUI.bind($('an-find'));
+        }
+        function rib() { const rows = A.ribbonRows(30), any = rows.some(r => r.mood != null || r.sleep != null || r.trained);
+            $('an-rib').innerHTML = `<div class="font-black text-white mb-1">🎞️ ${L('סרט 30 הימים', 'The 30-day ribbon')}</div><p class="text-xs text-slate-400 mb-2">${L('צבע העמודה = מצב רוח (אדום נמוך, ירוק גבוה). הקו הלבן = שעות שינה (קו מקווקו = 7 שעות). נקודה זהובה = יום עם אימון. רחף או לחץ על עמודה לפרטים.', 'Column colour = mood (red low, green high). White line = hours of sleep (dashed = 7h). Gold dot = workout day. Hover or tap a column for details.')}</p>` + (any ? GOVUI.ribbon(rows, { label: L('סרט 30 הימים', '30-day ribbon') }) : `<div class="text-sm text-slate-400">${L('אין עדיין רישום ביומן היומי.', 'No daily log entries yet.')}</div>`); GOVUI.bind($('an-rib')); GOVUI.endScroll($('an-rib')); }
+        const AIK = 'gov_aian', fmtT = s => esc(s).replace(/\n/g, '<br>');
+        function aiText() { const s = A.summary(), rows = A.table(30).rows, hn = A.table(30).habits.length;
+            const tbl = rows.map(r => [r.ds, r.mood == null ? '-' : r.mood, r.energy == null ? '-' : r.energy, r.sleep == null ? '-' : r.sleep, r.trained == null ? '-' : r.trained, Object.keys(r.habit).length ? Object.values(r.habit).reduce((a, b) => a + b, 0) + '/' + Object.keys(r.habit).length : '-'].join(' | ')).join('\n');
+            return 'תאריך | מצב רוח (1-5) | אנרגיה (1-5) | שעות שינה | אימון (1/0) | הרגלים שסומנו\n' + tbl + '\n\nמגמות (14 ימים מול 14 שלפניהם):\n' + (s.trends.map(t => `${t.he}: ${t.before} -> ${t.now}`).join('\n') || 'אין') + '\n\nקשרים שחושבו בקוד:\n' + (s.findings.map(f => f.he).join('\n') || 'לא נמצאו קשרים שעוברים את הספים') + '\n\nכיסוי רישום (30 ימים): ' + s.coverage.map(c => `${c.he} ${c.days}/30`).join(', '); }
+        function aiCard() { let sv = null; try { sv = JSON.parse(localStorage.getItem(AIK) || 'null'); } catch (e) { sv = null; }
+            $('an-ai').innerHTML = `<div class="font-black text-white">🤖 ${L('ניתוח עמוק עם Gemini (אופציונלי, באישור)', 'Deep analysis with Gemini (optional, with consent)')}</div><p class="text-xs text-slate-400 mt-1">${L('בלחיצה יוצג לך הטקסט המדויק שיישלח לשרתי Google באמצעות המפתח שלך, ורק אחרי אישור שלך הוא יישלח. הנתונים כוללים שינה, מצב רוח ואימונים, ולכן הם רגישים. ה-AI לא מאבחן, יכול לטעות, ואינו מחליף איש מקצוע.', 'You will first see the exact text that would be sent to Google servers using your own key, and it is sent only after you approve. The data covers sleep, mood and workouts, so it is sensitive. The AI does not diagnose, can be wrong, and does not replace a professional.')}</p><div class="mt-2 flex flex-wrap gap-2 items-center"><button id="ai-go" class="g-btn">🤖 ${L('נתח לעומק', 'Analyse in depth')}</button><span id="ai-msg" class="text-xs text-slate-400"></span></div>` + (sv && sv.text ? `<div class="mt-3 text-sm bg-slate-900/60 border border-slate-700 rounded-xl p-3"><div class="text-[11px] text-slate-500 mb-1">${esc(sv.at)} · ${L('נכתב על ידי AI, לא נבדק. שמור במכשיר הזה בלבד.', 'Written by AI, not verified. Stored on this device only.')}</div>${fmtT(sv.text)}</div><button id="ai-del" class="text-xs text-slate-500 mt-1 underline">${L('מחק ניתוח שמור', 'Delete saved analysis')}</button>` : '');
+            $('ai-go').onclick = askAI; const d = $('ai-del'); if (d) d.onclick = () => { try { localStorage.removeItem(AIK); } catch (e) { /* חסום */ } aiCard(); }; }
+        async function askAI() { const m = $('ai-msg'); if (!window.GOVAI) { m.textContent = '⚠️ AI'; return; } const s = A.summary(); if (!s.enough) { m.textContent = L('אין מספיק ימים ביומן (לפחות 14) לניתוח.', 'Not enough log days (at least 14) for analysis.'); return; }
+            m.textContent = L('ממתין לאישור…', 'Waiting for your approval…');
+            const task = en() ? 'You are an honest, professional, non-flattering data analyst. Below are personal data the user logged on sleep, mood, energy, workouts and habits, plus statistical relationships computed in code. Write in English, up to 250 words: 1) what the numbers really show and what they do not (up to 4 points); 2) alternative explanations and confounders for each finding; 3) up to 3 small two-week experiments the user could run to test a hypothesis; 4) what is missing in the data. Do not diagnose any medical or mental condition and do not recommend medication. If the data is thin, say so.' : 'אתה אנליסט נתונים ישר, מקצועי ולא חנפן. להלן נתונים אישיים שהמשתמש רשם על שינה, מצב רוח, אנרגיה, אימונים והרגלים, יחד עם קשרים סטטיסטיים שחושבו בקוד. כתוב בעברית, עד 250 מילים: 1) מה המספרים באמת מראים ומה לא (עד 4 נקודות); 2) הסברים חלופיים ומשתנים מתערבים לכל ממצא; 3) עד 3 ניסויים קטנים של שבועיים שאפשר לעשות כדי לבדוק השערה; 4) מה חסר בנתונים. אל תאבחן מצב רפואי או נפשי ואל תמליץ על תרופות. אם הנתונים דלים, אמור זאת.';
+            const r = await GOVAI.ask({ title: L('ניתוח נתונים אישיים', 'Personal data analysis'), names: [], data: aiText(), task });
+            if (!r.ok) { m.textContent = r.cancelled ? L('בוטל.', 'Cancelled.') : '⚠️ ' + r.error; return; }
+            try { localStorage.setItem(AIK, JSON.stringify({ at: G.localDate(), text: r.text })); } catch (e) { /* חסום */ } aiCard(); }
+        function cov() { const c = A.coverage(); $('an-cov').innerHTML = `<div class="font-black text-white mb-1">🧾 ${L('כמה אתה מתעד (30 ימים אחרונים)', 'How much you log (last 30 days)')}</div><p class="text-xs text-slate-400 mb-2">${L('הניתוח טוב רק כמו הרישום. מקור עם מעט ימים לא יניב ממצאים.', 'The analysis is only as good as the logging. A source with few days will not yield findings.')}</p>` + c.map(x => `<div class="mt-2"><div class="flex justify-between text-xs"><span>${L(x.he, x.en)}</span><span>${x.days}/${x.of}</span></div><div class="an-bar"><i style="width:${Math.round(x.days / x.of * 100)}%"></i></div></div>`).join(''); }
+        function cfg() {
+            const c = AL.cfg();
+            $('an-cfg').innerHTML = `<div class="font-black text-white">🔔 ${L('כיול ההתראות', 'Alert settings')}</div><p class="text-xs text-slate-400 mt-1">${L('הספים נשמרים ומסונכרנים יחד עם שאר הנתונים שלך. כל התראה אפשר לכבות לגמרי.', 'Thresholds are stored and synced together with the rest of your data. Every alert type can be turned off.')}</p><div class="mt-3 grid gap-2">` + NUMS.map(([k, he, e2, u]) => `<label class="flex items-center justify-between gap-3 text-sm"><span>${L(he, e2)}</span><input id="cf-${k}" type="number" step="${k === 'moodMax' ? 0.5 : 1}" min="${AL.RANGE[k][0]}" max="${AL.RANGE[k][1]}" value="${c[k]}" class="w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-white text-center"></label>`).join('') + `</div><div class="mt-4 text-sm font-bold">${L('סוגי התראות', 'Alert types')}</div><div class="flex flex-wrap gap-3 mt-1">` + AL.CATS.map(k => `<label class="text-sm flex items-center gap-1"><input type="checkbox" id="co-${k}" ${c.off[k] ? '' : 'checked'}> ${L(CATN[k][0], CATN[k][1])}</label>`).join('') + `</div><div class="mt-4 flex gap-2"><button id="cf-save" class="px-3 py-1 rounded bg-sky-600 text-white text-sm">${L('שמור', 'Save')}</button><button id="cf-reset" class="px-3 py-1 rounded bg-slate-700 text-white text-sm">${L('אפס לברירת מחדל', 'Reset to default')}</button><span id="cf-msg" class="text-xs text-emerald-400 self-center"></span></div>`;
+            $('cf-save').onclick = () => { const o = { off: {} }; NUMS.forEach(([k]) => { o[k] = $('cf-' + k).value; }); AL.CATS.forEach(k => { o.off[k] = !$('co-' + k).checked; }); AL.setCfg(o); cfg(); $('cf-msg').textContent = L('נשמר', 'Saved'); };
+            $('cf-reset').onclick = () => { AL.resetCfg(); cfg(); $('cf-msg').textContent = L('אופס', 'Reset'); };
+        }
+        $('an-h').textContent = '🧠 ' + L('ניתוח וכיול', 'Analysis & tuning'); $('an-sub').textContent = L('מה הנתונים שלך אומרים, ומתי המערכת מתריעה. חישוב בקוד, בלי AI.', 'What your data says, and when the system alerts. Computed in code, no AI.');
+        rib(); trend(); find(); aiCard(); cov(); cfg();
+    </script>
+</body>
+</html>

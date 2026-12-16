@@ -1,4 +1,4 @@
-/* ממשל אישי - חדר חדשות (v0.60.28): גיליון יומי מנתוני אמת בשלושה קווי עריכה, בריף בוקר וערב, מדד אמינות וארכיון.
+/* ממשל אישי - חדר חדשות (v0.60.46): גיליון יומי מנתוני אמת בשלושה קווי עריכה, בריף בוקר וערב, מדד אמינות וארכיון.
    כל התוכן נבנה בקוד מהנתונים (ללא AI): אין שום עובדה שלא קיימת במערכת. הטון (הכותרת / המבקר) הוא ניסוח בלבד, והנתון תמיד כתוב כפי שהוא.
    נכתב על ידי Claude, בעברית ובאנגלית (בחירה לפי gov_lang). לא נבדק על קוראים אנושיים. */
 (function () {
@@ -108,7 +108,7 @@
         return { date, score: b.score, delta: b.delta, done: e.stats.done, missed, late: e.stats.late, hours: e.stats.hours, q, ans: day(date).ans };
     }
 
-    // ---------- תחקירים (v0.60.28): דפוסים שמזוהים בקוד מהנתונים, עם דרישת תגובה ----------
+    // ---------- תחקירים (v0.60.46): דפוסים שמזוהים בקוד מהנתונים, עם דרישת תגובה ----------
     const L2 = (he, en) => ({ he, en });
     function detect(date) {
         date = DATE.test(date || '') ? date : G.localDate(); const out = [], mk = G.monthOf(date), dom = Number(date.slice(8)), dim = G.daysInMonth(mk), wk = mk + '-w' + Math.floor((dom - 1) / 7);
@@ -151,7 +151,7 @@
     const archive = () => Object.keys(ST.days).sort().reverse().map(k => ({ date: k, score: ST.days[k].score, goal: ST.days[k].goal, ans: ST.days[k].ans, claims: ST.days[k].claims }));
     window.GOVMEDIA = { detect, investigations, register, respond, pressTrust, flash, build, commit, morning, evening, credibility, setGoal, answer, setCfg, cfg: () => ST.cfg, snap, archive, OUTLETS, state: () => ST, reload: () => { ST = clean(G.rd(KEY, {})); } };
 
-    // כרטיס "חדשות היום" בדף הבית (v0.60.28)
+    // כרטיס "חדשות היום" בדף הבית (v0.60.46)
     function homeCard() {
         try {
             if (!/(^|\/)(index\.html)?$/.test(location.pathname) && !/index\.html$/.test(location.pathname)) return; const host = document.getElementById('elBanner'); if (!host || document.getElementById('mediaCard')) return;

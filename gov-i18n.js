@@ -172,7 +172,7 @@
         doEl(root); let n; while ((n = tw.nextNode())) { if (n.nodeType === 3) doNode(n); else doEl(n); }
     }
     function untranslated(root) { const out = new Set(); const tw = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) { if (n.parentElement && !inSkip(n.parentElement) && HEB.test(n.nodeValue)) out.add(norm(n.nodeValue)); } return [...out]; }
-    function loadDict(cb) { if (window.GOVI18N_EN) { D = window.GOVI18N_EN; return cb(); } const s = document.createElement('script'); s.src = 'gov-i18n-en.js?v=0.60.28'; s.onload = () => { D = window.GOVI18N_EN || {}; cb(); }; s.onerror = () => { D = {}; cb(); }; document.head.appendChild(s); }
+    function loadDict(cb) { if (window.GOVI18N_EN) { D = window.GOVI18N_EN; return cb(); } const s = document.createElement('script'); s.src = 'gov-i18n-en.js?v=0.60.46'; s.onload = () => { D = window.GOVI18N_EN || {}; cb(); }; s.onerror = () => { D = {}; cb(); }; document.head.appendChild(s); }
     function apply() {
         document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; walk(document.body); if (HEB.test(document.title)) { const r = tr(document.title.replace(/\s*-\s*ממשל אישי$/, '')); if (r) document.title = r + ' - Personal Governance'; }
         let q = new Set(), t = 0; const flush = () => { t = 0; const l = [...q]; q = new Set(); l.forEach(walk); }; const mo = new MutationObserver(ms => { ms.forEach(m => { if (m.type === 'characterData') q.add(m.target); else { m.addedNodes.forEach(x => q.add(x)); if (m.type === 'attributes') q.add(m.target); } }); if (!t) t = requestAnimationFrame(flush); }); mo.observe(document.body, { childList: true, subtree: true, characterData: true });

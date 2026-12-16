@@ -19,7 +19,7 @@
             const bmr = 10 * t.weight + 6.25 * t.height - 5 * t.age + (t.sex === 'male' ? 5 : -161), tdee = bmr * Number(t.activity), f = t.goal === 'bulk' ? [1.15, 2.0] : t.goal === 'cut' ? [0.82, 2.2] : [1, 1.8];
             const calories = Math.round(tdee * f[0]), protein = Math.round(t.weight * f[1]); return { ok: true, bmr: Math.round(bmr), tdee: Math.round(tdee), calories, protein, perKg: f[1], goal: t.goal }; }
     };
-    // ---------- יומן משקל גוף (v0.60.28): משקל בוקר לפי תאריך, מגמה בשיפוע ליניארי ל-21 ימים והערכה מול שלב האימון ----------
+    // ---------- יומן משקל גוף (v0.60.46): משקל בוקר לפי תאריך, מגמה בשיפוע ליניארי ל-21 ימים והערכה מול שלב האימון ----------
     const BK = 'gov_bodyw', BMAX = 1500;
     const bw = {
         all() { const v = rd(BK, {}), o = {}; if (v && typeof v === 'object' && !Array.isArray(v)) Object.keys(v).forEach(k => { const n = Number(v[k]); if (G.DATE_RE.test(k) && Number.isFinite(n) && n >= 25 && n <= 350) o[k] = Math.round(n * 10) / 10; }); return o; },

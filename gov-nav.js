@@ -19,6 +19,7 @@
         { file: 'budget.html', icon: '💼', title: 'הוצאות לפי תיק', desc: 'מיפוי קטגוריות הוצאה לתיקי הממשל והשוואה לשעות מתועדות.' },
         { file: 'printweek.html', icon: '🖨️', title: 'שבוע להדפסה', desc: 'אירועים, משימות ושגרות של השבוע על דף אחד, עם תיבות סימון.' },
         { file: 'insights.html', icon: '🔍', title: 'תובנות ואמינות', desc: 'תובנות שבועיות, הצהרה מול התנהגות וביקורת הציון. מחושב בקוד, בלי AI.' },
+        { file: 'analyst.html', icon: '🧠', title: 'ניתוח וכיול', desc: 'קשרים בין שינה, מצב רוח, אימון והרגלים, וכיול ההתראות. חישוב בקוד, בלי AI.' },
         { file: 'book.html', icon: '📖', title: 'ספר הממשלה', desc: 'סיכום חודש להדפסה או לשמירה כ-PDF.' },
         { file: 'index.html', icon: '🏠', title: 'לוח בקרה', desc: 'היום, החודש והסוגיות שעל הפרק במקום אחד.' },
         { file: 'calendar.html', icon: '📅', title: 'לוח שנה ואימונים', desc: 'לוח חודשי לאירועים ולאימונים: בוחרים אימונים, מתכננים ליום, מסמנים בוצע ועוקבים אחרי הרצף.' },
@@ -82,7 +83,7 @@
         { id: 'gov', icon: '🏛️', title: 'ממשל', files: ['cabinet.html', 'treaties.html', 'people.html', 'ministers.html', 'council.html', 'media.html', 'street.html', 'campaign.html', 'press.html', 'vote.html', 'elections.html', 'parliament.html', 'voice.html', 'opinion.html'] },
         { id: 'me', icon: '🪪', title: 'אני', files: ['player.html', 'backup.html', 'data.html', 'cases.html', 'stances.html', 'career.html', 'lesson.html', 'level.html', 'grammar.html', 'write.html', 'tutor.html', 'vocab-en.html', 'methods.html', 'lang.html', 'vocab.html', 'boost.html', 'talk.html', 'articles.html', 'lab.html', 'quiz.html', 'elements.html', 'central.html'] },
         { id: 'life', icon: '🧭', title: 'חיים', files: ['money.html', 'budget.html', 'trip.html'] },
-        { id: 'score', icon: '📊', title: 'ציון והישגים', files: ['review.html', 'trends.html', 'insights.html', 'book.html', 'year.html', 'partner.html', 'wins.html'] }
+        { id: 'score', icon: '📊', title: 'ציון והישגים', files: ['review.html', 'trends.html', 'insights.html', 'analyst.html', 'book.html', 'year.html', 'partner.html', 'wins.html'] }
     ];
     const pg = f => PAGES.find(x => x.file === f);
     const itemHtml = p => `<a href="${p.file}" class="gn-item${p.file === cur ? ' on' : ''}"><span class="gn-ic">${p.icon}</span><span><b>${p.title}</b><small>${p.desc}</small></span></a>`;
@@ -124,6 +125,25 @@ body{overflow-x:clip}
 .gn-panel[hidden]{display:none}.gn-item{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;color:#e2e8f0;text-decoration:none}.gn-item:hover{background:#1e293b}.gn-item.on{background:#b4530933}
 .gn-item b{display:block;font-size:13px}.gn-item small{display:block;color:#94a3b8;font-size:11px;font-weight:400;line-height:1.35;margin-top:1px}.gn-ic{font-size:18px;line-height:1.2}
 @media (max-width:640px){.gn-grp{position:static}.gn-panel{position:fixed;right:12px;left:12px;top:64px;width:auto;max-height:70vh;overflow:auto}}
+/* ---- שכבת עיצוב רוחבית (v0.60.46): גרדיאנטים, צללים, מיקוד נגיש ומעברים חלקים. בלי הנפשת כניסה לכרטיסים כדי שרענון חלקי לא יהבהב ---- */
+html{scroll-behavior:smooth}
+body{background-image:radial-gradient(1100px 480px at 88% -8%,rgba(245,158,11,.10),transparent 60%),radial-gradient(900px 480px at -8% 8%,rgba(99,102,241,.09),transparent 55%);background-attachment:fixed}
+.g-card{background:linear-gradient(160deg,rgba(30,41,59,.66),rgba(15,23,42,.58));box-shadow:0 10px 26px -16px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.04);transition:border-color .2s,box-shadow .2s}
+.g-card:hover{border-color:#475569}
+.g-btn{transition:transform .08s,border-color .15s,background .15s,box-shadow .15s}
+.g-btn:hover:not(:disabled){background:#273449;box-shadow:0 0 0 3px rgba(251,191,36,.12)}
+.g-btn:active:not(:disabled){transform:translateY(1px) scale(.98)}
+.g-btn.pri{background:linear-gradient(135deg,#d97706,#b45309);box-shadow:0 8px 18px -10px rgba(245,158,11,.8)}
+.g-btn.ok{background:linear-gradient(135deg,#059669,#047857)}.g-btn.red{background:linear-gradient(135deg,#991b1b,#7f1d1d)}
+.g-btn.pri:hover:not(:disabled){background:linear-gradient(135deg,#f59e0b,#c2610c)}.g-btn.ok:hover:not(:disabled){background:linear-gradient(135deg,#10b981,#059669)}
+.g-inp{transition:border-color .15s,box-shadow .15s}.g-inp:focus{box-shadow:0 0 0 3px rgba(251,191,36,.18)}
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid #fbbf24;outline-offset:2px}
+.g-bar>i{transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.g-chip{backdrop-filter:blur(2px)}
+nav{backdrop-filter:blur(10px)}
+::selection{background:rgba(251,191,36,.35)}
+*{scrollbar-color:#475569 transparent;scrollbar-width:thin}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 @media print{nav,.no-print,button{display:none!important}body{background:#fff!important;color:#000!important}}`;
     document.head.appendChild(st);
     document.currentScript.insertAdjacentHTML('beforebegin', html);
@@ -157,12 +177,12 @@ body{overflow-x:clip}
     })();
 
     // אם נטען gov-core.js ישן (מטמון, או קובץ שלא הועלה): מציגים הודעה ברורה במקום דף ריק
-    if (!window.GOV || window.GOV.VERSION !== '0.60.28') { window.addEventListener('DOMContentLoaded', () => { document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:2000;background:#7f1d1d;color:#fff;padding:10px 14px;font:14px Rubik,sans-serif;direction:rtl;text-align:right">⚠️ גרסאות הקבצים לא תואמות (נטען gov-core.js ' + ((window.GOV && window.GOV.VERSION) || 'ישן') + ', נדרש 0.60.28). פתרון: ודא שהעלית את כל הקבצים מה-zip (בעיקר gov-core.js) ל-GitHub, המתן דקה-שתיים, ורענן בלי מטמון (באנדרואיד: הגדרות הדפדפן ← נקה נתוני אתר מטמון בלבד, לא "נתוני אתר" כי זה ימחק את הנתונים!).</div>'); }); }
-    document.write('<script src="gov-vault.js?v=0.60.28"><\/script>');   // כספת המפתחות (נטענת לפני הסנכרון וה-AI)
-    document.write('<script src="gov-sync.js?v=0.60.28"><\/script>');
-    document.write('<script src="gov-autotrack.js?v=0.60.28"><\/script>');   // מעקב אוטומטי מדדים -> הבטחות/סוגיות/משימות
-    document.write('<script src="gov-ai.js?v=0.60.28"><\/script>');
-    document.write('<script src="gov-review.js?v=0.60.28"><\/script>');    // הערכת ביטול (סוגיות והבטחות)    // שכבת AI משותפת (מפתח Gemini של המשתמש)    // סנכרון לענן: נטען סינכרונית בכל דף, כדי שכל שמירה תופעל אוטומטית
+    if (!window.GOV || window.GOV.VERSION !== '0.60.46') { window.addEventListener('DOMContentLoaded', () => { document.body.insertAdjacentHTML('afterbegin', '<div style="position:sticky;top:0;z-index:2000;background:#7f1d1d;color:#fff;padding:10px 14px;font:14px Rubik,sans-serif;direction:rtl;text-align:right">⚠️ גרסאות הקבצים לא תואמות (נטען gov-core.js ' + ((window.GOV && window.GOV.VERSION) || 'ישן') + ', נדרש 0.60.46). פתרון: ודא שהעלית את כל הקבצים מה-zip (בעיקר gov-core.js) ל-GitHub, המתן דקה-שתיים, ורענן בלי מטמון (באנדרואיד: הגדרות הדפדפן ← נקה נתוני אתר מטמון בלבד, לא "נתוני אתר" כי זה ימחק את הנתונים!).</div>'); }); }
+    document.write('<script src="gov-vault.js?v=0.60.46"><\/script>');   // כספת המפתחות (נטענת לפני הסנכרון וה-AI)
+    document.write('<script src="gov-sync.js?v=0.60.46"><\/script>');
+    document.write('<script src="gov-autotrack.js?v=0.60.46"><\/script>');   // מעקב אוטומטי מדדים -> הבטחות/סוגיות/משימות
+    document.write('<script src="gov-ai.js?v=0.60.46"><\/script>');
+    document.write('<script src="gov-review.js?v=0.60.46"><\/script>');    // הערכת ביטול (סוגיות והבטחות)    // שכבת AI משותפת (מפתח Gemini של המשתמש)    // סנכרון לענן: נטען סינכרונית בכל דף, כדי שכל שמירה תופעל אוטומטית
 
 
     // מכשיר חדש: קישור חיבור (#setup=...) או gov-config.enc.json. מזינים סיסמה: מפענחים, קובעים אותה כסיסמת כניסה, שומרים את הכתובת והמפתח בכספת ומושכים נתונים.
@@ -233,9 +253,9 @@ window.GOV_REC = (function () {
 })();
 
 // טעינת מעבר השפה (v0.38): נטען בכל דף דרך gov-nav.js כדי לא לערוך כל דף
-(function () { try { const s = document.createElement('script'); s.src = 'gov-i18n.js?v=0.60.28'; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
+(function () { try { const s = document.createElement('script'); s.src = 'gov-i18n.js?v=0.60.46'; (document.head || document.documentElement).appendChild(s); } catch (e) {} })();
 
-// ריבוי בעברית (v0.60.28): "1 משימות" -> "משימה אחת". פועל רק בעברית, על צמתי טקסט, כדי לא לערוך כל דף.
+// ריבוי בעברית (v0.60.46): "1 משימות" -> "משימה אחת". פועל רק בעברית, על צמתי טקסט, כדי לא לערוך כל דף.
 (function () {
     try { if (localStorage.getItem('gov_lang') === 'en') return; } catch (e) { }
     const W = { 'משימות': 'משימה אחת', 'הבטחות': 'הבטחה אחת', 'סוגיות': 'סוגיה אחת', 'שלבים': 'שלב אחד', 'ימים': 'יום אחד', 'שעות': 'שעה אחת', 'דקות': 'דקה אחת', 'תוצאות': 'תוצאה אחת', 'מילים': 'מילה אחת', 'שאלות': 'שאלה אחת', 'פעמים': 'פעם אחת', 'חודשים': 'חודש אחד', 'שבועות': 'שבוע אחד', 'שנים': 'שנה אחת', 'ישיבות': 'ישיבה אחת', 'החלטות': 'החלטה אחת', 'הצעות': 'הצעה אחת', 'אירועים': 'אירוע אחד', 'פגישות': 'פגישה אחת', 'מפלגות': 'מפלגה אחת', 'בחירות': 'בחירה אחת', 'טעויות': 'טעות אחת', 'משפטים': 'משפט אחד', 'קולות': 'קול אחד' };
@@ -249,7 +269,7 @@ window.GOV_REC = (function () {
 })();
 
 // גרסאות מקומיות אוטומטיות (v0.61): טוען את gov-backup.js בכל דף כדי שהצילום היומי יפעל בלי קשר לדף שנפתח
-(function () { try { if (window.GOVBACKUP || document.querySelector('script[src^="gov-backup.js"]')) return; const s = document.createElement('script'); s.src = 'gov-backup.js?v=0.60.28'; (document.head || document.documentElement).appendChild(s); } catch (e) { } })();
+(function () { try { if (window.GOVBACKUP || document.querySelector('script[src^="gov-backup.js"]')) return; const s = document.createElement('script'); s.src = 'gov-backup.js?v=0.60.46'; (document.head || document.documentElement).appendChild(s); } catch (e) { } })();
 
-// חדר חדשות (v0.60.28): טוען את gov-media.js בכל דף כדי שצילום הציון היומי יפעל בלי קשר לדף שנפתח
-(function () { try { if (window.GOVMEDIA || document.querySelector('script[src^="gov-media.js"]')) return; const s = document.createElement('script'); s.src = 'gov-media.js?v=0.60.28'; (document.head || document.documentElement).appendChild(s); } catch (e) { } })();
+// חדר חדשות (v0.60.46): טוען את gov-media.js בכל דף כדי שצילום הציון היומי יפעל בלי קשר לדף שנפתח
+(function () { try { if (window.GOVMEDIA || document.querySelector('script[src^="gov-media.js"]')) return; const s = document.createElement('script'); s.src = 'gov-media.js?v=0.60.46'; (document.head || document.documentElement).appendChild(s); } catch (e) { } })();

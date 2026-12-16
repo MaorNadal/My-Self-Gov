@@ -1,4 +1,4 @@
-/* משפטי דוגמה למילים בודדות באנגלית (v0.60.28), משלים את gov-en-more2.js. נכתב על ידי Claude, לא נבדק על ידי דובר שפת אם. */
+/* משפטי דוגמה למילים בודדות באנגלית (v0.60.46), משלים את gov-en-more2.js. נכתב על ידי Claude, לא נבדק על ידי דובר שפת אם. */
 (function () {
   'use strict';
   const E = window.GOV_EN; if (!E || !Array.isArray(E.EXPR)) return;
